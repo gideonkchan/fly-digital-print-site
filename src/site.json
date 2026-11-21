@@ -4,7 +4,7 @@
   "language": "en",
   "badge": false,
   "theme": {
-    "direction": "corporate-trust"
+    "direction": "bold-playful"
   },
   "navCta": {
     "label": "Request a quote",
@@ -83,8 +83,9 @@
       "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
       "sections": [
         {
-          "kind": "intro",
-          "tone": "tint",
+          "kind": "hero",
+          "variant": "type",
+          "mark": "FLY\nDIGITAL\nPRINT",
           "eyebrow": "Trade Only - No Retail Customers Please",
           "heading": "Wholesale Large Format Printing & Displays.",
           "body": "Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.",

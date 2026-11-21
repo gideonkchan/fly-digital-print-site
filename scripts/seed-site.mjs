@@ -108,6 +108,16 @@ const lines = (subs, slugs) => {
   });
 };
 
+// Home opens with a hero (design pass towards wow 8, #1852): his own trade-show picture (fly-173, his 8 ft pop-up display,
+// 3333x2500, the only large product photo in section 8) beside the words once its file is in and matches its hash; until
+// then a type-led hero with his name as the mark (no stock or invented picture, ever).
+const homeHero = () => {
+  const row = IMAGES.find((r) => r.file === 'fly-173.jpg');
+  return row && onDisk(row)
+    ? { kind: 'hero', variant: 'split', photo: { subject: row.line, alt: 'An 8 ft straight pop-up display with a printed graphic', src: `/images/${row.file}` } }
+    : { kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' };
+};
+
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
   return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
@@ -135,7 +145,7 @@ const site = {
   tagline: 'Wholesale Large Format Printing & Displays.',
   language: 'en',
   badge: false,
-  theme: { direction: 'corporate-trust' },
+  theme: { direction: 'bold-playful' },
   navCta: quote,
   footerVariant: 'simple',
   footerLines: [TRADE, '11400 Ramona Blvd. El Monte, CA 91731 · 626.448.7000 · support@flydigitalprint.com', HOURS[0]],
@@ -163,7 +173,7 @@ const site = {
   },
   pages: [
     { path: '/', title: 'Home', description: 'Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.', sections: [
-      { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
+      { ...homeHero(), eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
         { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
         { icon: 'spark', title: 'Colour', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
