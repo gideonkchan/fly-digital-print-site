@@ -8,7 +8,7 @@
   },
   "navCta": {
     "label": "Request a quote",
-    "page": "/get-a-quote"
+    "page": "get-a-quote"
   },
   "footerVariant": "simple",
   "footerLines": [
@@ -78,7 +78,7 @@
   },
   "pages": [
     {
-      "path": "/",
+      "path": "",
       "title": "Home",
       "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
       "sections": [
@@ -90,11 +90,11 @@
           "body": "Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "See all products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -126,75 +126,75 @@
           "heading": "What we print",
           "items": [
             {
-              "icon": "flag",
+              "icon": "arrow",
               "title": "Banners",
               "text": "Banners (Vinyl) · Mesh Banner · Supersmooth Banner · Blockout Banner · Backlit Banner · Propylene & Styrene · Street Banners",
               "cta": {
                 "label": "See Banners",
-                "page": "/banners"
+                "page": "banners"
               }
             },
             {
-              "icon": "shield",
+              "icon": "arrow",
               "title": "3M Products",
               "text": "Windows · Walls Graphics · Floors & Sidewalk · Vehicle Graphics",
               "cta": {
                 "label": "See 3M Products",
-                "page": "/3m-products"
+                "page": "3m-products"
               }
             },
             {
-              "icon": "spark",
+              "icon": "arrow",
               "title": "Adhesives",
               "text": "Adhesive Vinyls · Adhesive Textiles · Adhesive Poster Paper · Cut Vinyl",
               "cta": {
                 "label": "See Adhesives",
-                "page": "/adhesives"
+                "page": "adhesives"
               }
             },
             {
-              "icon": "star",
+              "icon": "arrow",
               "title": "Paper & Other",
               "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
-                "page": "/paper-and-other"
+                "page": "paper-and-other"
               }
             },
             {
-              "icon": "heart",
+              "icon": "arrow",
               "title": "Textiles",
               "text": "Canvas - Rolled · Canvas - Stretched · Textiles - Printed",
               "cta": {
                 "label": "See Textiles",
-                "page": "/textiles"
+                "page": "textiles"
               }
             },
             {
-              "icon": "shield",
+              "icon": "arrow",
               "title": "Rigids",
               "text": "Acrylic · Aluminum · Coroplast · Foam, PVC & Others · Magnetics · Propylene & Styrene · Giant Checks & Shakers · Mounted Products",
               "cta": {
                 "label": "See Rigids",
-                "page": "/rigids"
+                "page": "rigids"
               }
             },
             {
-              "icon": "star",
+              "icon": "arrow",
               "title": "Displays+Prints",
               "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
-                "page": "/displays-and-prints"
+                "page": "displays-and-prints"
               }
             },
             {
-              "icon": "clock",
+              "icon": "arrow",
               "title": "Hardware Only",
               "text": "Accessories · A Frames · Bars & Frames · Displays & Stands · Easels · Retractable Stands · X Stands",
               "cta": {
                 "label": "See Hardware Only",
-                "page": "/hardware-only"
+                "page": "hardware-only"
               }
             }
           ]
@@ -206,18 +206,18 @@
           "body": "Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "Call 626.448.7000",
-            "page": "/",
+            "page": "",
             "href": "tel:+16264487000"
           }
         }
       ]
     },
     {
-      "path": "/products",
+      "path": "products",
       "title": "Products",
       "description": "Every product Fly Digital Print prints, by category. Ask for a quote; trade only.",
       "sections": [
@@ -229,7 +229,7 @@
           "body": "Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           }
         },
         {
@@ -238,75 +238,75 @@
           "heading": "Categories",
           "items": [
             {
-              "icon": "flag",
+              "icon": "arrow",
               "title": "Banners",
               "text": "Banners (Vinyl) · Mesh Banner · Supersmooth Banner · Blockout Banner · Backlit Banner · Propylene & Styrene · Street Banners",
               "cta": {
                 "label": "See Banners",
-                "page": "/banners"
+                "page": "banners"
               }
             },
             {
-              "icon": "shield",
+              "icon": "arrow",
               "title": "3M Products",
               "text": "Windows · Walls Graphics · Floors & Sidewalk · Vehicle Graphics",
               "cta": {
                 "label": "See 3M Products",
-                "page": "/3m-products"
+                "page": "3m-products"
               }
             },
             {
-              "icon": "spark",
+              "icon": "arrow",
               "title": "Adhesives",
               "text": "Adhesive Vinyls · Adhesive Textiles · Adhesive Poster Paper · Cut Vinyl",
               "cta": {
                 "label": "See Adhesives",
-                "page": "/adhesives"
+                "page": "adhesives"
               }
             },
             {
-              "icon": "star",
+              "icon": "arrow",
               "title": "Paper & Other",
               "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
-                "page": "/paper-and-other"
+                "page": "paper-and-other"
               }
             },
             {
-              "icon": "heart",
+              "icon": "arrow",
               "title": "Textiles",
               "text": "Canvas - Rolled · Canvas - Stretched · Textiles - Printed",
               "cta": {
                 "label": "See Textiles",
-                "page": "/textiles"
+                "page": "textiles"
               }
             },
             {
-              "icon": "shield",
+              "icon": "arrow",
               "title": "Rigids",
               "text": "Acrylic · Aluminum · Coroplast · Foam, PVC & Others · Magnetics · Propylene & Styrene · Giant Checks & Shakers · Mounted Products",
               "cta": {
                 "label": "See Rigids",
-                "page": "/rigids"
+                "page": "rigids"
               }
             },
             {
-              "icon": "star",
+              "icon": "arrow",
               "title": "Displays+Prints",
               "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
-                "page": "/displays-and-prints"
+                "page": "displays-and-prints"
               }
             },
             {
-              "icon": "clock",
+              "icon": "arrow",
               "title": "Hardware Only",
               "text": "Accessories · A Frames · Bars & Frames · Displays & Stands · Easels · Retractable Stands · X Stands",
               "cta": {
                 "label": "See Hardware Only",
-                "page": "/hardware-only"
+                "page": "hardware-only"
               }
             }
           ]
@@ -324,7 +324,7 @@
                   "title": "Banners (Vinyl)",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -332,7 +332,7 @@
                   "title": "Mesh Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mesh Banner"
                   }
                 },
@@ -340,7 +340,7 @@
                   "title": "Supersmooth Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Supersmooth Banner"
                   }
                 },
@@ -348,7 +348,7 @@
                   "title": "Blockout Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Blockout Banner"
                   }
                 },
@@ -356,7 +356,7 @@
                   "title": "Backlit Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Banner"
                   }
                 },
@@ -364,7 +364,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -372,7 +372,7 @@
                   "title": "Street Banners",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Street Banners"
                   }
                 }
@@ -385,7 +385,7 @@
                   "title": "Windows",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Windows"
                   }
                 },
@@ -393,7 +393,7 @@
                   "title": "Walls Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Walls Graphics"
                   }
                 },
@@ -401,7 +401,7 @@
                   "title": "Floors & Sidewalk",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Floors & Sidewalk"
                   }
                 },
@@ -409,7 +409,7 @@
                   "title": "Vehicle Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 }
@@ -422,7 +422,7 @@
                   "title": "Adhesive Vinyls",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -430,7 +430,7 @@
                   "title": "Adhesive Textiles",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Textiles"
                   }
                 },
@@ -438,7 +438,7 @@
                   "title": "Adhesive Poster Paper",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Poster Paper"
                   }
                 },
@@ -446,7 +446,7 @@
                   "title": "Cut Vinyl",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Cut Vinyl"
                   }
                 }
@@ -459,7 +459,7 @@
                   "title": "Backlit Film",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Film"
                   }
                 },
@@ -467,7 +467,7 @@
                   "title": "Poster Paper",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -475,7 +475,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -483,7 +483,7 @@
                   "title": "Static Cling (Window Cling)",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Static Cling (Window Cling)"
                   }
                 },
@@ -491,7 +491,7 @@
                   "title": "Wall Cover",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Wall Cover"
                   }
                 },
@@ -499,7 +499,7 @@
                   "title": "Heat Transfer Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Heat Transfer Graphics"
                   }
                 },
@@ -507,7 +507,7 @@
                   "title": "Packaging Mock-Up",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Packaging Mock-Up"
                   }
                 }
@@ -520,7 +520,7 @@
                   "title": "Canvas - Rolled",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Rolled"
                   }
                 },
@@ -528,7 +528,7 @@
                   "title": "Canvas - Stretched",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Stretched"
                   }
                 },
@@ -536,7 +536,7 @@
                   "title": "Textiles - Printed",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 }
@@ -549,7 +549,7 @@
                   "title": "Acrylic",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Acrylic"
                   }
                 },
@@ -557,7 +557,7 @@
                   "title": "Aluminum",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -565,7 +565,7 @@
                   "title": "Coroplast",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Coroplast"
                   }
                 },
@@ -573,7 +573,7 @@
                   "title": "Foam, PVC & Others",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -581,7 +581,7 @@
                   "title": "Magnetics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -589,7 +589,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -597,7 +597,7 @@
                   "title": "Giant Checks & Shakers",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -605,7 +605,7 @@
                   "title": "Mounted Products",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 }
@@ -618,7 +618,7 @@
                   "title": "Retractables - Standard",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -626,7 +626,7 @@
                   "title": "Retractables - Deluxe",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -634,7 +634,7 @@
                   "title": "A Frame Signs",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 },
@@ -642,7 +642,7 @@
                   "title": "X Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -650,7 +650,7 @@
                   "title": "Banner Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banner Stands"
                   }
                 },
@@ -658,7 +658,7 @@
                   "title": "Flags",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -666,7 +666,7 @@
                   "title": "Trapeze Bars",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -674,7 +674,7 @@
                   "title": "Table Throws & Table Runners",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -682,7 +682,7 @@
                   "title": "Tradeshow Pop Up Displays",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -690,7 +690,7 @@
                   "title": "Canopy & Tents",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canopy & Tents"
                   }
                 },
@@ -698,7 +698,7 @@
                   "title": "Window Roller Shades",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Window Roller Shades"
                   }
                 },
@@ -706,7 +706,7 @@
                   "title": "Custom Printed Luggage",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 }
@@ -719,7 +719,7 @@
                   "title": "Accessories",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -727,7 +727,7 @@
                   "title": "A Frames",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frames"
                   }
                 },
@@ -735,7 +735,7 @@
                   "title": "Bars & Frames",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Bars & Frames"
                   }
                 },
@@ -743,7 +743,7 @@
                   "title": "Displays & Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -751,7 +751,7 @@
                   "title": "Easels",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -759,7 +759,7 @@
                   "title": "Retractable Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -767,7 +767,7 @@
                   "title": "X Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 }
@@ -778,7 +778,7 @@
       ]
     },
     {
-      "path": "/banners",
+      "path": "banners",
       "role": "detail",
       "title": "Banners",
       "description": "Banners from Fly Digital Print, El Monte: Banners (Vinyl), Mesh Banner, Supersmooth Banner, Blockout Banner, Backlit Banner, Propylene & Styrene, Street Banners. Trade only; ask for a quote.",
@@ -791,11 +791,11 @@
           "body": "Wholesale Banner Printing to the print industry using high quality branded media and original manufacturer's inks.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -808,29 +808,11 @@
               "note": "Ask us for the full range in this line.",
               "items": [
                 {
-                  "title": "Adjustable Banner Stand 8x8, or 10x8",
-                  "text": "Item 801-1008-BK",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
-                  "title": "Blockout Banner - 18oz. Scrim",
-                  "text": "Item 101-1008",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
                   "title": "Glossy Banner - Ultraflex Superprint Plus Glossy",
                   "text": "Item 101-1001G",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -839,7 +821,7 @@
                   "text": "Item 101-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -848,7 +830,7 @@
                   "text": "Item 101-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -857,16 +839,7 @@
                   "text": "Item 101-1080",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
-                  "title": "Mesh Banner - 9oz. (Strip Mesh)",
-                  "text": "Item 101-1007",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -875,7 +848,7 @@
                   "text": "Item 101-1021",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -884,34 +857,7 @@
                   "text": "Item 101-1020",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
-                  "title": "Street (Boulevard) Banner",
-                  "text": "Item 101-1012",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
-                  "title": "Street Pole Banner",
-                  "text": "Item 101-1014",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Banners (Vinyl)"
-                  }
-                },
-                {
-                  "title": "Supersmooth Blockout Banner - 12 oz.",
-                  "text": "Item 101-1009",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 }
@@ -925,7 +871,7 @@
                   "text": "Item 101-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mesh Banner"
                   }
                 }
@@ -933,13 +879,13 @@
             },
             {
               "title": "Supersmooth Banner",
+              "note": "Ask us for the full range in this line.",
               "items": [
                 {
-                  "title": "Supersmooth Blockout Banner - 12 oz.",
-                  "text": "Item 101-1009",
+                  "title": "Supersmooth Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Supersmooth Banner"
                   }
                 }
@@ -953,7 +899,7 @@
                   "text": "Item 801-1008-BK",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Blockout Banner"
                   }
                 },
@@ -962,7 +908,7 @@
                   "text": "Item 101-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Blockout Banner"
                   }
                 },
@@ -971,7 +917,7 @@
                   "text": "Item 101-1009",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Blockout Banner"
                   }
                 }
@@ -985,7 +931,7 @@
                   "text": "Item 101-1006",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Banner"
                   }
                 }
@@ -999,7 +945,7 @@
                   "text": "Item 401-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1008,7 +954,7 @@
                   "text": "Item 401-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1017,7 +963,7 @@
                   "text": "Item 401-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1026,7 +972,7 @@
                   "text": "Item 401-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 }
@@ -1040,7 +986,7 @@
                   "text": "Item 101-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Street Banners"
                   }
                 },
@@ -1049,7 +995,7 @@
                   "text": "Item 101-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Street Banners"
                   }
                 }
@@ -1060,7 +1006,7 @@
       ]
     },
     {
-      "path": "/3m-products",
+      "path": "3m-products",
       "role": "detail",
       "title": "3M Products",
       "description": "3M Products from Fly Digital Print, El Monte: Windows, Walls Graphics, Floors & Sidewalk, Vehicle Graphics. Trade only; ask for a quote.",
@@ -1073,11 +1019,11 @@
           "body": "Windows, Walls Graphics, Floors & Sidewalk, Vehicle Graphics.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -1089,38 +1035,11 @@
               "title": "Windows",
               "items": [
                 {
-                  "title": "3M™ Controltac™ Print Film 40C",
-                  "text": "Item 201-1003",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Windows"
-                  }
-                },
-                {
                   "title": "Changeable Window Clear Film (3M™ IJ61)",
                   "text": "Item 201-1028",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Windows"
-                  }
-                },
-                {
-                  "title": "Clear Controltac™ Print Film (3M™ 40C-114R)",
-                  "text": "Item 201-1030",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Windows"
-                  }
-                },
-                {
-                  "title": "White Controltac CAST Vinyl (3M IJ180Cv3)",
-                  "text": "Item 201-1005",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Windows"
                   }
                 }
@@ -1130,38 +1049,11 @@
               "title": "Walls Graphics",
               "items": [
                 {
-                  "title": "3M™ Controltac™ Print Film 40C",
-                  "text": "Item 201-1003",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Walls Graphics"
-                  }
-                },
-                {
-                  "title": "Clear Controltac™ Print Film (3M™ 40C-114R)",
-                  "text": "Item 201-1030",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Walls Graphics"
-                  }
-                },
-                {
                   "title": "High Tack Graphic Film (3M IJ39)",
                   "text": "Item 201-1032",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Walls Graphics"
-                  }
-                },
-                {
-                  "title": "White Controltac CAST Vinyl (3M IJ180Cv3)",
-                  "text": "Item 201-1005",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Walls Graphics"
                   }
                 },
@@ -1170,7 +1062,7 @@
                   "text": "Item 201-1021",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Walls Graphics"
                   }
                 }
@@ -1184,16 +1076,7 @@
                   "text": "Item 201-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Floors & Sidewalk"
-                  }
-                },
-                {
-                  "title": "Clear Controltac™ Print Film (3M™ 40C-114R)",
-                  "text": "Item 201-1030",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Floors & Sidewalk"
                   }
                 }
@@ -1207,7 +1090,7 @@
                   "text": "Item 201-1003",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 },
@@ -1216,7 +1099,7 @@
                   "text": "Item 201-1006",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 },
@@ -1225,7 +1108,7 @@
                   "text": "Item 201-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 },
@@ -1234,7 +1117,7 @@
                   "text": "Item 201-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 }
@@ -1245,7 +1128,7 @@
       ]
     },
     {
-      "path": "/adhesives",
+      "path": "adhesives",
       "role": "detail",
       "title": "Adhesives",
       "description": "Adhesives from Fly Digital Print, El Monte: Adhesive Vinyls, Adhesive Textiles, Adhesive Poster Paper, Cut Vinyl. Trade only; ask for a quote.",
@@ -1258,11 +1141,11 @@
           "body": "Wholesale Adhesive Vinyl to the print trade using high quality branded media and original manufacturer's inks.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -1279,7 +1162,7 @@
                   "text": "Item 201-1003",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1288,7 +1171,7 @@
                   "text": "Item 201-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1297,7 +1180,7 @@
                   "text": "Item 201-1006",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1306,7 +1189,7 @@
                   "text": "Item 201-1027",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1315,7 +1198,7 @@
                   "text": "Item 201-1052",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1324,7 +1207,7 @@
                   "text": "Item 201-1023",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1333,7 +1216,7 @@
                   "text": "Item 201-1028",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1342,7 +1225,7 @@
                   "text": "Item 201-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1351,7 +1234,7 @@
                   "text": "Item 201-1010",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1360,7 +1243,7 @@
                   "text": "Item 201-1009",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1369,7 +1252,7 @@
                   "text": "Item 201-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -1378,7 +1261,7 @@
                   "text": "Item 201-1025",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 }
@@ -1392,7 +1275,7 @@
                   "text": "Item 501-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Textiles"
                   }
                 }
@@ -1406,7 +1289,7 @@
                   "text": "Item 301-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Poster Paper"
                   }
                 },
@@ -1415,7 +1298,7 @@
                   "text": "Item 301-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Poster Paper"
                   }
                 }
@@ -1430,7 +1313,7 @@
                   "text": "Item 201-1020",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Cut Vinyl"
                   }
                 },
@@ -1439,7 +1322,7 @@
                   "text": "Item 201-1019",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Cut Vinyl"
                   }
                 }
@@ -1450,7 +1333,7 @@
       ]
     },
     {
-      "path": "/paper-and-other",
+      "path": "paper-and-other",
       "role": "detail",
       "title": "Paper & Other",
       "description": "Paper & Other from Fly Digital Print, El Monte: Backlit Film, Poster Paper, Propylene & Styrene, Static Cling (Window Cling), Wall Cover, Heat Transfer Graphics, Packaging Mock-Up. Trade only; ask for a quote.",
@@ -1463,11 +1346,11 @@
           "body": "Wholesale Large Format Paper Printing to the print trade using high quality branded media and original manufacturer's inks.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -1483,7 +1366,7 @@
                   "text": "Item 401-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Film"
                   }
                 }
@@ -1498,7 +1381,7 @@
                   "text": "Item 301-1002",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -1507,7 +1390,7 @@
                   "text": "Item 301-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -1516,7 +1399,7 @@
                   "text": "Item 301-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -1525,7 +1408,7 @@
                   "text": "Item 301-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -1534,16 +1417,7 @@
                   "text": "Item 301-1010",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Poster Paper"
-                  }
-                },
-                {
-                  "title": "Wall Paper - Water Activated (Hewlett Packard)",
-                  "text": "Item 301-1007",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 }
@@ -1557,7 +1431,7 @@
                   "text": "Item 401-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1566,7 +1440,7 @@
                   "text": "Item 401-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1575,7 +1449,7 @@
                   "text": "Item 401-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -1584,7 +1458,7 @@
                   "text": "Item 401-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 }
@@ -1598,7 +1472,7 @@
                   "text": "Item 401-1009",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Static Cling (Window Cling)"
                   }
                 },
@@ -1607,7 +1481,7 @@
                   "text": "Item 401-1002",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Static Cling (Window Cling)"
                   }
                 },
@@ -1616,7 +1490,7 @@
                   "text": "Item 401-1003",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Static Cling (Window Cling)"
                   }
                 }
@@ -1630,7 +1504,7 @@
                   "text": "Item 501-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Wall Cover"
                   }
                 },
@@ -1639,7 +1513,7 @@
                   "text": "Item 201-1023",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Wall Cover"
                   }
                 },
@@ -1648,7 +1522,7 @@
                   "text": "Item 301-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Wall Cover"
                   }
                 }
@@ -1662,7 +1536,7 @@
                   "title": "Heat Transfer Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Heat Transfer Graphics"
                   }
                 }
@@ -1676,7 +1550,7 @@
                   "text": "Item 601-1067",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Packaging Mock-Up"
                   }
                 },
@@ -1685,7 +1559,7 @@
                   "text": "Item 601-1068",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Packaging Mock-Up"
                   }
                 }
@@ -1696,7 +1570,7 @@
       ]
     },
     {
-      "path": "/textiles",
+      "path": "textiles",
       "role": "detail",
       "title": "Textiles",
       "description": "Textiles from Fly Digital Print, El Monte: Canvas - Rolled, Canvas - Stretched, Textiles - Printed. Trade only; ask for a quote.",
@@ -1709,11 +1583,11 @@
           "body": "Canvas - Rolled, Canvas - Stretched, Textiles - Printed.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -1729,7 +1603,7 @@
                   "text": "Item 501-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Rolled"
                   }
                 }
@@ -1743,7 +1617,7 @@
                   "text": "Item 501-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Stretched"
                   }
                 }
@@ -1757,7 +1631,7 @@
                   "text": "Item 501-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1766,7 +1640,7 @@
                   "text": "Item 801-1008-BK",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1775,7 +1649,7 @@
                   "text": "Item 501-1003",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1784,7 +1658,7 @@
                   "text": "Item 501-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1793,7 +1667,7 @@
                   "text": "Item 501-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1802,7 +1676,7 @@
                   "text": "Item 501-1009",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1811,7 +1685,7 @@
                   "text": "Item 501-1010",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1820,7 +1694,7 @@
                   "text": "Item 501-1015",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 },
@@ -1829,7 +1703,7 @@
                   "text": "Item 501-1017",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 }
@@ -1840,7 +1714,7 @@
       ]
     },
     {
-      "path": "/rigids",
+      "path": "rigids",
       "role": "detail",
       "title": "Rigids",
       "description": "Rigids from Fly Digital Print, El Monte: Acrylic, Aluminum, Coroplast, Foam, PVC & Others, Magnetics, Propylene & Styrene, Giant Checks & Shakers, Mounted Products. Trade only; ask for a quote.",
@@ -1853,11 +1727,11 @@
           "body": "Wholesale Foamboard Printing, Wholesale Coroplast printing to the print trade using high quality branded media and original manufacturer's inks.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -1873,7 +1747,7 @@
                   "text": "Item 601-1080",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Acrylic"
                   }
                 },
@@ -1882,7 +1756,7 @@
                   "text": "Item 601-1081",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Acrylic"
                   }
                 }
@@ -1896,16 +1770,16 @@
                   "text": "Item 601-1039",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
                 {
-                  "title": "White Alumboard (1/8\" Dibond) 3mm - Custom Size",
+                  "title": "White Alumboard (1/8\" Dibond) 3mm - Custom",
                   "text": "Item 601-1038",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -1914,7 +1788,7 @@
                   "text": "Item 601-1060",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -1923,7 +1797,7 @@
                   "text": "Item 601-1036",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -1932,7 +1806,7 @@
                   "text": "Item 601-1037",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -1941,7 +1815,7 @@
                   "text": "Item 601-1064",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -1950,7 +1824,7 @@
                   "text": "Item 601-1065",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 }
@@ -1964,43 +1838,7 @@
                   "text": "Item 801-1015G",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Coroplast"
-                  }
-                },
-                {
-                  "title": "Arrow Shaker - 4mm Coroplast 20x60",
-                  "text": "Item 601-1034",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Coroplast"
-                  }
-                },
-                {
-                  "title": "Arrow Shaker - 4mm Coroplast 24x72",
-                  "text": "Item 601-1033",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Coroplast"
-                  }
-                },
-                {
-                  "title": "Arrow Shaker - 6mm Coroplast 20x60",
-                  "text": "Item 601-1032",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Coroplast"
-                  }
-                },
-                {
-                  "title": "Arrow Shaker - 6mm Coroplast 24x72",
-                  "text": "Item 601-1031",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Coroplast"
                   }
                 },
@@ -2009,7 +1847,7 @@
                   "text": "Item 601-1022",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Coroplast"
                   }
                 }
@@ -2023,7 +1861,7 @@
                   "text": "Item 601-1010",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -2032,7 +1870,7 @@
                   "text": "Item 601-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -2041,7 +1879,7 @@
                   "text": "Item 601-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -2050,7 +1888,7 @@
                   "text": "Item 601-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -2059,7 +1897,7 @@
                   "text": "Item 601-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -2068,7 +1906,7 @@
                   "text": "Item 901-2000",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 }
@@ -2082,7 +1920,7 @@
                   "text": "Item 601-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -2091,7 +1929,7 @@
                   "text": "Item 601-1006",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -2100,7 +1938,7 @@
                   "text": "Item 601-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -2109,7 +1947,7 @@
                   "text": "Item 601-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -2118,7 +1956,7 @@
                   "text": "Item 601-1061",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 }
@@ -2132,7 +1970,7 @@
                   "text": "Item 401-1014",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -2141,7 +1979,7 @@
                   "text": "Item 401-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -2150,7 +1988,7 @@
                   "text": "Item 401-1007",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -2159,7 +1997,7 @@
                   "text": "Item 401-1012",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 }
@@ -2173,7 +2011,7 @@
                   "text": "Item 601-1034",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -2182,7 +2020,7 @@
                   "text": "Item 601-1033",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -2191,7 +2029,7 @@
                   "text": "Item 601-1032",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -2200,7 +2038,7 @@
                   "text": "Item 601-1031",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -2209,7 +2047,7 @@
                   "text": "Item 601-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -2218,7 +2056,7 @@
                   "text": "Item 601-1009",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 }
@@ -2232,7 +2070,7 @@
                   "text": "Item 501-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 },
@@ -2241,7 +2079,7 @@
                   "text": "Item 601-1067",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 },
@@ -2250,7 +2088,7 @@
                   "text": "Item 601-1068",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 },
@@ -2259,7 +2097,7 @@
                   "text": "Item 601-1042",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 },
@@ -2268,7 +2106,7 @@
                   "text": "Item 601-1043",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 }
@@ -2279,7 +2117,7 @@
       ]
     },
     {
-      "path": "/displays-and-prints",
+      "path": "displays-and-prints",
       "role": "detail",
       "title": "Displays+Prints",
       "description": "Displays+Prints from Fly Digital Print, El Monte: Retractables - Standard, Retractables - Deluxe, A Frame Signs, X Stands, Banner Stands, Flags, Trapeze Bars, Table Throws & Table Runners, Tradeshow Pop Up Displays, Canopy & Tents, Window Roller Shades, Custom Printed Luggage. Trade only; ask for a quote.",
@@ -2292,11 +2130,11 @@
           "body": "Retractables - Standard, Retractables - Deluxe, A Frame Signs, X Stands, Banner Stands, Flags, Trapeze Bars, Table Throws & Table Runners, Tradeshow Pop Up Displays, Canopy & Tents, Window Roller Shades, Custom Printed Luggage.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -2308,20 +2146,11 @@
               "title": "Retractables - Standard",
               "items": [
                 {
-                  "title": "Desktop Retractable with Graphics",
-                  "text": "Item 701-1088",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Retractables - Standard"
-                  }
-                },
-                {
                   "title": "Economy Retractable 33 (33.5\" x 80\")",
                   "text": "Item 701-1003-SP",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -2330,7 +2159,7 @@
                   "text": "Item 701-1001",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -2339,7 +2168,7 @@
                   "text": "Item 701-1002",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -2348,7 +2177,7 @@
                   "text": "Item 701-1003",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -2357,7 +2186,7 @@
                   "text": "Item 701-1004",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -2366,7 +2195,7 @@
                   "text": "Item 701-1005",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 }
@@ -2381,7 +2210,7 @@
                   "text": "Item 701-1008",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -2390,7 +2219,7 @@
                   "text": "Item 701-1088",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -2399,7 +2228,7 @@
                   "text": "Item 701-1011",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -2408,7 +2237,7 @@
                   "text": "Item 701-1016",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -2417,7 +2246,7 @@
                   "text": "Item 701-1015",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -2426,7 +2255,7 @@
                   "text": "Item 701-1013",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 }
@@ -2440,7 +2269,7 @@
                   "text": "Item 801-1015G",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 },
@@ -2449,7 +2278,7 @@
                   "text": "Item 701-1030A",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 },
@@ -2458,7 +2287,7 @@
                   "text": "Item 701-1035",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 },
@@ -2467,7 +2296,7 @@
                   "text": "Item 701-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 }
@@ -2481,7 +2310,7 @@
                   "text": "Item 701-1128",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -2490,7 +2319,7 @@
                   "text": "Item 701-1127",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -2499,7 +2328,7 @@
                   "text": "Item 701-1019",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -2508,7 +2337,7 @@
                   "text": "Item 701-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -2517,7 +2346,7 @@
                   "text": "Item 701-1017",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 }
@@ -2532,7 +2361,7 @@
                   "text": "Item 701-1081",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banner Stands"
                   }
                 },
@@ -2541,7 +2370,7 @@
                   "text": "Item 701-1080",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banner Stands"
                   }
                 }
@@ -2556,7 +2385,7 @@
                   "text": "Item 701-1051B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2565,7 +2394,7 @@
                   "text": "Item 701-1050B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2574,7 +2403,7 @@
                   "text": "Item 701-1049B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2583,7 +2412,7 @@
                   "text": "Item 701-1048B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2592,7 +2421,7 @@
                   "text": "Item 701-1047B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2601,7 +2430,7 @@
                   "text": "Item 701-1046B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2610,7 +2439,7 @@
                   "text": "Item 701-1045B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2619,7 +2448,7 @@
                   "text": "Item 701-1044B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2628,7 +2457,7 @@
                   "text": "Item 701-1057B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2637,7 +2466,7 @@
                   "text": "Item 701-1056B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2646,7 +2475,7 @@
                   "text": "Item 701-1055B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -2655,7 +2484,7 @@
                   "text": "Item 701-1054B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 }
@@ -2669,7 +2498,7 @@
                   "text": "Item 801-1081",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2678,7 +2507,7 @@
                   "text": "Item 801-1082",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2687,7 +2516,7 @@
                   "text": "Item 801-1083",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2696,7 +2525,7 @@
                   "text": "Item 801-1084",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2705,7 +2534,7 @@
                   "text": "Item 801-1085",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2714,7 +2543,7 @@
                   "text": "Item 801-1086",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -2723,7 +2552,7 @@
                   "text": "Item 801-1087",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 }
@@ -2737,7 +2566,7 @@
                   "text": "Item 701-1033B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2746,7 +2575,7 @@
                   "text": "Item 701-1035B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2755,7 +2584,7 @@
                   "text": "Item 701-1032B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2764,7 +2593,7 @@
                   "text": "Item 701-1034B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2773,7 +2602,7 @@
                   "text": "Item 701-1072B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2782,7 +2611,7 @@
                   "text": "Item 701-1071B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2791,7 +2620,7 @@
                   "text": "Item 701-1073B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2800,7 +2629,7 @@
                   "text": "Item 701-1074B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2809,7 +2638,7 @@
                   "text": "Item 701-1075B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2818,7 +2647,7 @@
                   "text": "Item 701-1076B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2827,7 +2656,7 @@
                   "text": "Item 701-1077B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -2836,7 +2665,7 @@
                   "text": "Item 701-1078B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 }
@@ -2850,7 +2679,7 @@
                   "text": "Item 801-1076B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2859,7 +2688,7 @@
                   "text": "Item 701-1028B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2868,7 +2697,7 @@
                   "text": "Item 801-1074B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2877,7 +2706,7 @@
                   "text": "Item 701-1027B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2886,7 +2715,7 @@
                   "text": "Item 801-1075B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2895,7 +2724,7 @@
                   "text": "Item 701-1026B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2904,7 +2733,7 @@
                   "text": "Item 801-1073B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -2913,7 +2742,7 @@
                   "text": "Item 701-1025B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 }
@@ -2928,7 +2757,7 @@
                   "text": "Item 701-1066B",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canopy & Tents"
                   }
                 }
@@ -2942,7 +2771,7 @@
                   "title": "Window Roller Shades",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Window Roller Shades"
                   }
                 }
@@ -2957,7 +2786,7 @@
                   "text": "Item 701-1133",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 },
@@ -2966,7 +2795,7 @@
                   "text": "Item 701-1132",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 },
@@ -2975,7 +2804,7 @@
                   "text": "Item 701-1130",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 },
@@ -2984,7 +2813,7 @@
                   "text": "Item 701-1129",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 }
@@ -2995,7 +2824,7 @@
       ]
     },
     {
-      "path": "/hardware-only",
+      "path": "hardware-only",
       "role": "detail",
       "title": "Hardware Only",
       "description": "Hardware Only from Fly Digital Print, El Monte: Accessories, A Frames, Bars & Frames, Displays & Stands, Easels, Retractable Stands, X Stands. Trade only; ask for a quote.",
@@ -3008,11 +2837,11 @@
           "body": "Wholesale Hardware for Displays for the print trade using high quality branded media and original manufacturer's inks.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -3025,47 +2854,11 @@
               "note": "Ask us for the full range in this line.",
               "items": [
                 {
-                  "title": "18x24 Double Panel Iron A Frame (AF1824)",
-                  "text": "Item 801-1013",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "18x24 Quicksign A Frame with Graphic",
-                  "text": "Item 801-1015G",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
                   "title": "4 pcs of Standoff",
                   "text": "Item 901-2000",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "Adjustable Banner Stand 8x8, or 10x8",
-                  "text": "Item 801-1008-BK",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "Black Hawk Rigid Sign Holder 16.5 Long",
-                  "text": "Item 801-1020",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -3074,7 +2867,7 @@
                   "text": "Item 901-1002",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -3083,7 +2876,7 @@
                   "text": "Item 901-1031",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -3092,7 +2885,7 @@
                   "text": "Item 901-1032",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -3101,7 +2894,7 @@
                   "text": "Item 901-1033",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -3110,16 +2903,7 @@
                   "text": "Item 901-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "Easel Back - 15\" Double Wing with Tape",
-                  "text": "Item 901-1024",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 }
@@ -3130,29 +2914,11 @@
               "note": "Ask us for the full range in this line.",
               "items": [
                 {
-                  "title": "18x24 Double Panel Iron A Frame (AF1824)",
-                  "text": "Item 801-1013",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "A Frames"
-                  }
-                },
-                {
                   "title": "18x24 Quicksign A Frame",
                   "text": "Item 801-1015",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
-                    "product": "A Frames"
-                  }
-                },
-                {
-                  "title": "18x24 Quicksign A Frame with Graphic",
-                  "text": "Item 801-1015G",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frames"
                   }
                 }
@@ -3167,7 +2933,7 @@
                   "text": "Item 801-1018",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Bars & Frames"
                   }
                 },
@@ -3176,7 +2942,7 @@
                   "text": "Item 801-1067",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Bars & Frames"
                   }
                 },
@@ -3185,7 +2951,7 @@
                   "text": "Item 801-1068",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Bars & Frames"
                   }
                 }
@@ -3199,7 +2965,7 @@
                   "text": "Item 801-1013",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3208,7 +2974,7 @@
                   "text": "Item 801-1015G",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3217,7 +2983,7 @@
                   "text": "Item 801-1078",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3226,7 +2992,7 @@
                   "text": "Item 801-1023",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3235,7 +3001,7 @@
                   "text": "Item 801-1033",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3244,7 +3010,7 @@
                   "text": "Item 801-1032",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3253,7 +3019,7 @@
                   "text": "Item 801-1020",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3262,7 +3028,7 @@
                   "text": "Item 801-1017",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3271,7 +3037,7 @@
                   "text": "Item 801-1016",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -3280,7 +3046,7 @@
                   "text": "Item 801-1008-BK",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 }
@@ -3295,7 +3061,7 @@
                   "text": "Item 901-1024",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3304,7 +3070,7 @@
                   "text": "Item 901-1025",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3313,7 +3079,7 @@
                   "text": "Item 901-1026",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3322,7 +3088,7 @@
                   "text": "Item 901-1027",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3331,7 +3097,7 @@
                   "text": "Item 901-1022",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3340,7 +3106,7 @@
                   "text": "Item 901-1028",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -3349,7 +3115,7 @@
                   "text": "Item 901-1023",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 }
@@ -3364,7 +3130,7 @@
                   "text": "Item 801-1041",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3373,7 +3139,7 @@
                   "text": "Item 801-1043",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3382,7 +3148,7 @@
                   "text": "Item 801-1059",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3391,7 +3157,7 @@
                   "text": "Item 801-1058",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3400,7 +3166,7 @@
                   "text": "Item 801-1057",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3409,7 +3175,7 @@
                   "text": "Item 801-1054",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3418,7 +3184,7 @@
                   "text": "Item 801-1052",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3427,7 +3193,7 @@
                   "text": "Item 801-1051",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3436,7 +3202,7 @@
                   "text": "Item 801-1047",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3445,7 +3211,7 @@
                   "text": "Item 801-1046",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3454,7 +3220,7 @@
                   "text": "Item 801-1045",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -3463,7 +3229,7 @@
                   "text": "Item 801-1044",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 }
@@ -3478,7 +3244,7 @@
                   "text": "Item 801-1031",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -3487,7 +3253,7 @@
                   "text": "Item 801-1030",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -3496,7 +3262,7 @@
                   "text": "Item 801-1029",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 }
@@ -3507,7 +3273,7 @@
       ]
     },
     {
-      "path": "/get-a-quote",
+      "path": "get-a-quote",
       "title": "Get a quote",
       "description": "Request a custom estimate from Fly Digital Print. Trade only.",
       "sections": [
@@ -3524,7 +3290,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },
@@ -3601,7 +3367,7 @@
       ]
     },
     {
-      "path": "/samples",
+      "path": "samples",
       "title": "Samples",
       "description": "Ask Fly Digital Print about samples of its materials.",
       "sections": [
@@ -3617,7 +3383,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },
@@ -3641,7 +3407,7 @@
       ]
     },
     {
-      "path": "/contact",
+      "path": "contact",
       "title": "Contact",
       "description": "Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731. 626.448.7000.",
       "sections": [
@@ -3656,7 +3422,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },

@@ -8,7 +8,6 @@ const { chromium } = require('playwright');
       await p.evaluate(() => document.querySelectorAll('.reveal').forEach((e) => e.classList.add('in'))); await p.waitForTimeout(900);
       await p.screenshot({ path: `shots/${path || 'home'}-${w}.png`, fullPage: true });
       await p.screenshot({ path: `shots/${path || 'home'}-first-${w}.png` });
-      if (false) await p.screenshot({ path: `shots/home-first-${w}.png` });
     }
   }
   await b.close();
