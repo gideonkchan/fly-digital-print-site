@@ -29,8 +29,6 @@ const CAT_PAGE = {
   'Hardware Only': ['/hardware-only', "Wholesale Hardware for Displays for the print trade using high quality branded media and original manufacturer's inks.", ['accessories', 'a-frames', 'bars-frames', 'displays-stands', 'easels', 'retractable-stands', 'x-stands']],
 };
 const TREE = readTree(new URL('./product-tree.md', import.meta.url));
-// His list cuts a few names mid-size; these read as whole names without the cut part.
-const RENAME = { 'White Alumboard (1/8" Dibond) 3mm - Custom': 'White Alumboard (1/8" Dibond) 3mm - Custom Size' };
 const ask = (product) => ({ label: 'Ask for a quote', page: '/get-a-quote', product });
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
@@ -38,12 +36,14 @@ const categoryPage = ([cat, subs]) => {
     { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: cat, body: line ?? `${subs.join(', ')}.`, cta: quote, secondaryCta: { label: 'All products', page: '/products' } },
     { kind: 'menu', variant: 'list', itemLinks: true, groups: subs.map((sub, i) => {
       const tree = TREE[slugs[i]] ?? { items: [], partial: true };
-      const items = tree.items.map(({ title, code }) => ({ title: RENAME[title] ?? title, text: `Item ${code}`, cta: ask(sub) }));
+      // His general line (e.g. "Banners (Vinyl)") lists items that also have their own line: each item shows once, under
+      // the last line that lists it (Site Quality, #1852).
+      const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
+      const items = tree.items.filter(({ code }) => !later.has(code)).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
       return { title: sub, ...(tree.partial || !items.length ? { note: 'Ask us for the full range in this line.' } : {}), items: items.length ? items : [{ title: sub, cta: ask(sub) }] };
     }) },
   ] };
 };
-const ICON = { 'Banners': 'flag', '3M Products': 'shield', 'Adhesives': 'spark', 'Paper & Other': 'star', 'Textiles': 'heart', 'Rigids': 'shield', 'Displays+Prints': 'star', 'Hardware Only': 'clock' };
 const products = [...new Set(CATS.flatMap(([, subs]) => subs))];
 const quote = { label: 'Request a quote', page: '/get-a-quote' };
 const TRADE = 'Trade Only - No Retail Customers Please';
@@ -57,7 +57,7 @@ const contactItems = [
 ];
 
 // The eight categories as a grid of links, one tap to each category page.
-const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: ICON[cat], title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
+const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: 'arrow', title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
 
 const site = {
   name: 'Fly Digital Print',
@@ -94,7 +94,7 @@ const site = {
     { path: '/', title: 'Home', description: 'Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.', sections: [
       { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
-        { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. *Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
+        { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
         { icon: 'spark', title: 'Colour', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
         { icon: 'shield', title: 'No Banding Lines Guarantee', text: 'When you order a printed product from us you can have confidence that it will be free from banding lines. We only use original manufacturers inks and name brand products.', cta: { label: 'About us', page: '/about' } },
       ] },
@@ -144,5 +144,15 @@ const site = {
     ] },
   ],
 };
+// The template wants page paths and page links without a leading slash ("" is Home, "products" a page): App.tsx builds
+// relative links from them, so a slash gives "../..//page/" and breaks the site when served from a folder (Site Quality, #1852).
+const stripSlash = (o) => {
+  if (Array.isArray(o)) o.forEach(stripSlash);
+  else if (o && typeof o === 'object') for (const k of Object.keys(o)) {
+    if ((k === 'path' || k === 'page') && typeof o[k] === 'string') o[k] = o[k].replace(/^\/+/, '');
+    else stripSlash(o[k]);
+  }
+};
+stripSlash(site.pages); stripSlash(site.navCta);
 writeFileSync(new URL('../src/site.json', import.meta.url), JSON.stringify(site, null, 2) + '\n');
 console.log('pages', site.pages.length, 'products', products.length);
