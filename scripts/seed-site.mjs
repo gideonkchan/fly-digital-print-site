@@ -30,6 +30,25 @@ const CAT_PAGE = {
 };
 const TREE = readTree(new URL('./product-tree.md', import.meta.url));
 const ask = (product) => ({ label: 'Ask for a quote', page: '/get-a-quote', product });
+// Lab Quality (low): sizes read small to large. Items whose name carries a size (12" x 18", 33.5" x 80", 47"; never a thickness like 1/8" or .040") swap
+// among the slots of their own family (the name without its numbers) by width, then height; items without a size keep his place. Nothing is renamed. A group with a
+// size that may be in feet (a bare pair under 12, e.g. "8x8") keeps his order, since its units can't be compared.
+const PAIR = /(?<![\d./])(\d+(?:\.\d+)?)\s*["”]?\s*[xX×]\s*(\d+(?:\.\d+)?)/;
+const WIDTH = /(?<![\d./])(\d+(?:\.\d+)?)["”]/;
+const size = (t) => { const p = PAIR.exec(t); if (p) return [Number(p[1]), Number(p[2]), /["”]/.test(p[0]) || Number(p[1]) >= 12]; const w = WIDTH.exec(t); return w ? [Number(w[1]), 0, true] : null; };
+const family = (t) => t.replace(/[\d.\/]+\s*(mm|["”])?/g, '#').replace(/\s+/g, ' ').trim();
+const bySize = (items) => {
+  const sizes = items.map((it) => size(it.title));
+  if (sizes.some((s) => s && !s[2])) return items;
+  const out = [...items];
+  for (const fam of new Set(items.map((it, i) => (sizes[i] ? family(it.title) : null)).filter(Boolean))) {
+    const slots = items.map((it, i) => (sizes[i] && family(it.title) === fam ? i : null)).filter((i) => i != null);
+    const sorted = [...slots].sort((x, y) => sizes[x][0] - sizes[y][0] || sizes[x][1] - sizes[y][1] || x - y).map((i) => items[i]);
+    slots.forEach((slot, k) => { out[slot] = sorted[k]; });
+  }
+  return out;
+};
+
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
   return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
@@ -39,7 +58,7 @@ const categoryPage = ([cat, subs]) => {
       // His general line (e.g. "Banners (Vinyl)") lists items that also have their own line: each item shows once, under
       // the last line that lists it (Site Quality, #1852).
       const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
-      const items = tree.items.filter(({ code }) => !later.has(code)).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
+      const items = bySize(tree.items.filter(({ code }) => !later.has(code))).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
       return { title: sub, ...(tree.partial || !items.length ? { note: 'Ask us for the full range in this line.' } : {}), items: items.length ? items : [{ title: sub, cta: ask(sub) }] };
     }) },
   ] };
