@@ -108,13 +108,13 @@ const lines = (subs, slugs) => {
   });
 };
 
-// Home opens with a hero (design pass towards wow 8, #1852): his own trade-show picture (fly-173, his 8 ft pop-up display,
+// Home opens with a hero (design pass towards wow 8, #1852): his own trade-show picture (fly-173, his curved pop-up frame,
 // 3333x2500, the only large product photo in section 8) beside the words once its file is in and matches its hash; until
 // then a type-led hero with his name as the mark (no stock or invented picture, ever).
 const homeHero = () => {
   const row = IMAGES.find((r) => r.file === 'fly-173.jpg');
   return row && onDisk(row)
-    ? { kind: 'hero', variant: 'split', photo: { subject: row.line, alt: 'An 8 ft straight pop-up display with a printed graphic', src: `/images/${row.file}` } }
+    ? { kind: 'hero', variant: 'split', photo: { subject: 'Pop-up display frame, curved', alt: 'A curved pop-up display frame', src: `/images/${row.file}` } }
     : { kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' };
 };
 
@@ -176,7 +176,7 @@ const site = {
       { ...homeHero(), eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
         { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
-        { icon: 'spark', title: 'Colour', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
+        { icon: 'spark', title: 'Color', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
         { icon: 'shield', title: 'No Banding Lines Guarantee', text: 'When you order a printed product from us you can have confidence that it will be free from banding lines. We only use original manufacturers inks and name brand products.', cta: { label: 'About us', page: '/about' } },
       ] },
       catGrid('What we print', 'products'),
