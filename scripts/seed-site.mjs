@@ -30,22 +30,34 @@ const CAT_PAGE = {
 };
 const TREE = readTree(new URL('./product-tree.md', import.meta.url));
 const ask = (product) => ({ label: 'Ask for a quote', page: '/get-a-quote', product });
-// Lab Quality (low): sizes read small to large. Items whose name carries a size (12" x 18", 33.5" x 80", 47"; never a thickness like 1/8" or .040") swap
-// among the slots of their own family (the name without its numbers) by width, then height; items without a size keep his place. Nothing is renamed. A group with a
-// size that may be in feet (a bare pair under 12, e.g. "8x8") keeps his order, since its units can't be compared.
+// Lab Quality (low): sizes read small to large (see bySize). A size is a pair or a width in inches (12" x 18", 33.5" x 80", 47"), never a thickness
+// like 1/8" or .040". Nothing is renamed. A group with a size that may be in feet (a bare pair under 12, e.g. "8x8") keeps his order.
 const PAIR = /(?<![\d./])(\d+(?:\.\d+)?)\s*["”]?\s*[xX×]\s*(\d+(?:\.\d+)?)/;
 const WIDTH = /(?<![\d./])(\d+(?:\.\d+)?)["”]/;
 const size = (t) => { const p = PAIR.exec(t); if (p) return [Number(p[1]), Number(p[2]), /["”]/.test(p[0]) || Number(p[1]) >= 12]; const w = WIDTH.exec(t); return w ? [Number(w[1]), 0, true] : null; };
 const family = (t) => t.replace(/[\d.\/]+\s*(mm|["”])?/g, '#').replace(/\s+/g, ' ').trim();
+// Each family reads together, at the place of its first item (Site Quality, #1852: the Standard stands no longer split around the
+// Deluxe ones). Within a family: thinner stock first (.040" before .063"), then width, then height; a "Custom" item of the same
+// stock goes last in it. Unsized items keep his order.
+const THICK = /(?<![\d])(\.\d+|\d+\/\d+)["”]/;
+const thick = (t) => { const m = THICK.exec(t); if (!m) return 0; const [a, b] = m[1].split('/'); return b ? Number(a) / Number(b) : Number(a); };
+const stem = (t) => family(t).split(' - ')[0];
 const bySize = (items) => {
   const sizes = items.map((it) => size(it.title));
   if (sizes.some((s) => s && !s[2])) return items;
-  const out = [...items];
-  for (const fam of new Set(items.map((it, i) => (sizes[i] ? family(it.title) : null)).filter(Boolean))) {
-    const slots = items.map((it, i) => (sizes[i] && family(it.title) === fam ? i : null)).filter((i) => i != null);
-    const sorted = [...slots].sort((x, y) => sizes[x][0] - sizes[y][0] || sizes[x][1] - sizes[y][1] || x - y).map((i) => items[i]);
-    slots.forEach((slot, k) => { out[slot] = sorted[k]; });
-  }
+  const fams = items.map((it, i) => (sizes[i] ? family(it.title) : null));
+  const stems = new Set(items.map((it, i) => (sizes[i] ? stem(it.title) : null)).filter(Boolean));
+  // A "Custom" item with no size joins the sized family that shares its stem (e.g. White Aluminum Sheet .040" - Custom Size).
+  items.forEach((it, i) => { if (!fams[i] && /custom/i.test(it.title) && stems.has(stem(it.title))) fams[i] = fams.find((f, j) => f && sizes[j] && stem(items[j].title) === stem(it.title)); });
+  const key = (i) => [thick(items[i].title), sizes[i] ? 0 : 1, sizes[i]?.[0] ?? 0, sizes[i]?.[1] ?? 0, i];
+  const cmp = (x, y) => { const a = key(x), b = key(y); for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] - b[k]; return 0; };
+  const out = [], done = new Set();
+  items.forEach((it, i) => {
+    if (!fams[i]) { out.push(it); return; }
+    if (done.has(fams[i])) return;
+    done.add(fams[i]);
+    items.map((_, j) => j).filter((j) => fams[j] === fams[i]).sort(cmp).forEach((j) => out.push(items[j]));
+  });
   return out;
 };
 
