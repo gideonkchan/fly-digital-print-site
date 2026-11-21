@@ -1,0 +1,1870 @@
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Icon, Photo, PhotoAlts, resolveSrc, SiteRoot, type PhotoInput } from './Decor';
+import siteJson from './site.json';
+
+/** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`). */
+type Cta = { label: string; page: string; href?: string; product?: string };
+const ctaHref = (cta: Cta, href: (target: string) => string) => (cta.product ? `${href(cta.page)}?product=${encodeURIComponent(cta.product)}` : href(cta.page));
+type Item = { icon?: string; title: string; text?: string; price?: string; photo?: PhotoInput; meta?: string; featured?: boolean; bullets?: string[]; cta?: Cta; example?: boolean; exampleNoted?: boolean; exampleQuiet?: string; noPhoto?: boolean };
+type Group = { title: string; note?: string; items: Item[] };
+type Channel = { kind: 'whatsapp' | 'wechat'; value: string; qr?: PhotoInput; message?: string };
+type Row = { label: string; value: string; day?: number };
+type SiteFile = { title: string; href?: string; format?: string; size?: string; note?: string };
+type Section = {
+  kind: string;
+  variant?: string;
+  id?: string;
+  eyebrow?: string;
+  heading?: string;
+  body?: string;
+  paragraphs?: string[];
+  items?: Item[];
+  groups?: Group[];
+  /** Menu sections: each item's `cta` is shown as a link under it (flag print_category_pages, gap C3). */
+  itemLinks?: boolean;
+  bullets?: string[];
+  facts?: { icon?: string; text: string }[];
+  rows?: Row[];
+  blocks?: { title: string; kind?: 'hours'; lines?: string[]; rows?: Row[]; cta?: Cta }[];
+  photo?: PhotoInput;
+  photo2?: PhotoInput;
+  photo3?: PhotoInput;
+  map?: string;
+  mark?: string;
+  reverse?: boolean;
+  tone?: 'plain' | 'tint' | 'bold';
+  placeholder?: boolean;
+  cta?: Cta;
+  secondaryCta?: Cta;
+  link?: Cta;
+  smallPrint?: string;
+  examplesNote?: string;
+  channels?: Channel[];
+  /** Contact sections: a collection statement above the submit button (flag trial_collection_statement, PDPO DPP1). */
+  collection?: { heading: string; lines: string[] };
+  /** Downloads sections (flag downloads_section, #1852): the owner's files, and the link words in the page's language. */
+  files?: SiteFile[];
+  fileLabels?: { download: string; toAdd: string };
+  booking?: { party?: boolean };
+  rsvp?: { meal?: boolean; siteData?: boolean };
+  /** Contact sections: the form is a print quote request (`_kind=quote`); `artwork` adds an optional file input (flag print_artwork_upload, T-1). `fields` adds the job fields (flag print_quote_fields, gap C1 on #2076): `products` makes the product a select, with an "Other" choice. */
+  quote?: { artwork?: boolean; fields?: { products?: string[] } };
+  /** Contact sections: a print shop's sample request; `address` adds the business name, phone and mailing address fields and posts `_kind=sample` (flag print_sample_fields; gap G10 on #2076). */
+  sample?: { address?: boolean };
+  /** Contact sections: `phone_or_email` adds a phone field, and a visitor may leave a phone instead of an email (flags tutoring_theme, trades_theme; #1665). */
+  contact?: 'phone_or_email';
+  /** Contact sections: a "keep this private" checkbox, off by default, posting `_private=1` (a church's prayer request, A-T1 3a; flag church_theme). */
+  privateChoice?: { label: string };
+  /** Contact sections: a one-line topic box of at most `topicMax` characters instead of the message box, posting `_kind=consultation` (law firms, A-T28; flag legal_theme). */
+  consultation?: { topicLabel: string; topicMax: number };
+  /** Flag legal_theme: left out of the published site while its text still holds an unfilled [placeholder] (A-T28). */
+  dropUnfilled?: boolean;
+  /** #2391: a note for the owner only; preview and export show it, the published site leaves it out. */
+  ownerNote?: boolean;
+  date?: string;
+};
+type Page = { path: string; title: string; description: string; locale?: string; sections: Section[]; role?: string; review?: boolean };
+type Site = {
+  name: string;
+  tagline?: string;
+  language: string;
+  badge: boolean;
+  theme: Record<string, string | undefined>;
+  navCta?: Cta;
+  footerVariant?: string;
+  footerLines?: string[];
+  photoCredits?: { photographer: string; photographerUrl?: string; provider: string; providerUrl?: string }[];
+  labels: Record<string, string>;
+  localeLabels?: Record<string, Record<string, string>>;
+  socialLinks?: { url: string; network: string; label?: string }[];
+  localePhotoAlts?: Record<string, Record<string, string>>;
+  localeNames?: Record<string, string>;
+  pages: Page[];
+  /** Display headings never break inside a word in Chinese or other CJK text (flag cjk_heading_words, #834). */
+  keepWords?: boolean;
+  /** With keepWords: a short Chinese clause between punctuation stays on one line (flag cjk_short_clauses, #629 round 31). */
+  keepClauses?: boolean;
+  /** A wide hero whose subject sits low in the photo gets a shorter desktop strip (flag hero_low_strip, #629 round 31b). */
+  lowStrip?: boolean;
+  /** On the shorter strip, the crop puts the subject about a third of the way down, in the first screen (flag hero_focus_top). */
+  focusTop?: boolean;
+  /** The couple's two initials for the header monogram (flag wedding_monogram). */
+  monogram?: [string, string];
+  /** A wide hero whose subject sits at one side gets a narrower desktop frame (flag hero_side_frame, #1192 a). */
+  sideFrame?: boolean;
+};
+
+const site = siteJson as unknown as Site;
+
+/*
+ * "Hello, 你好" must not wrap between 你 and 好. keep-all breaks CJK text only at spaces and punctuation; a run too
+ * long for the line still breaks (break-word), so nothing overflows. Inline, so a site without the flag is unchanged.
+ */
+const keep = site.keepWords ? ({ wordBreak: 'keep-all', overflowWrap: 'break-word' } as const) : undefined;
+const wordSegmenter = keep && typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('zh', { granularity: 'word' }) : undefined;
+const HAN = /\p{Script=Han}/u;
+/** Where a heading gets a line-break opportunity: between two Chinese words, as character offsets. */
+const wordCuts = (text: string): number[] => {
+  const known = typeof window === 'undefined' ? undefined : (window as { __midasHeadingCuts?: Map<string, number[]> }).__midasHeadingCuts?.get(text);
+  // In the browser, a prerendered heading keeps the server's cuts (read from its wbr before hydrating, entry-client.tsx),
+  // so a browser whose segmenter differs never re-segments it and hydration always matches.
+  if (known) return known;
+  if (!wordSegmenter) return [];
+  const cuts: number[] = [];
+  let han = false;
+  for (const { segment, index } of wordSegmenter.segment(text)) {
+    const next = HAN.test(segment);
+    if (han && next) cuts.push(index);
+    han = next;
+  }
+  return site.keepClauses ? cuts.filter((cut) => !inShortClause(text, cut)) : cuts;
+};
+/*
+ * Flag cjk_short_clauses (Advisor 3, round 31): 忙碌一天，留一刻給指尖 wrapped as 忙碌一天，留 / 一刻給指尖, leaving 留 alone
+ * at the end of the line. A clause of up to SHORT_CLAUSE characters gets no break inside it, so the line breaks at the
+ * comma before it (keep-all still breaks at punctuation); a longer clause keeps its word breaks.
+ */
+const SHORT_CLAUSE = 6;
+const CLAUSE_END = /[\s，、；：。！？,;:!?.「」『』（）()]/u;
+const inShortClause = (text: string, cut: number) => {
+  let from = cut;
+  while (from > 0 && !CLAUSE_END.test(text[from - 1]!)) from -= 1;
+  let to = cut;
+  while (to < text.length && !CLAUSE_END.test(text[to]!)) to += 1;
+  return [...text.slice(from, to)].length <= SHORT_CLAUSE;
+};
+/*
+ * Flag hero_low_strip (Advisor 3, round 31b): nail B's bottles sit at y 82 of the photo. With hero_focus the strip crops
+ * around them, but at 1280 x 800 the strip starts about 495 px down and the bottles land below the fold. A strip whose
+ * subject is that low is shorter on desktop (about 2.8:1 instead of 2.15:1), so the subject reaches the first screen.
+ */
+// Only in a page that uses it, so every other page (and every page without the flag) is byte-identical.
+const LOW_STRIP_CSS = '@media (min-width: 641px) { .hero-wide-low { height: clamp(16rem, 32vw, 26rem); } .hero-center.hero-low { padding-top: clamp(1.5rem, 3vw, 2.5rem); } .hero-center.hero-low .hero-copy { margin-bottom: clamp(1.5rem, 3vw, 2rem); } }';
+/*
+ * Round 33 (Advisor 3): under a centred heading the strip starts about 600 px down on every brief, so at 1280 x 800 the
+ * first screen shows only the photo's top (wellness B: a wall and a bottle's neck), wherever the subject is. With the
+ * flag, a centred hero's photo always gets the shorter strip and the tighter space above it.
+ */
+const centredFirst = (photo: unknown) => Boolean(site.lowStrip && photo && typeof photo === 'object' && (photo as { src?: string }).src);
+const lowFocus = (photo: unknown) => Boolean(site.lowStrip && photo && typeof photo === 'object' && ((photo as { focus?: { y: number } }).focus?.y ?? 0) >= 70);
+/*
+ * Flag hero_focus_top (Advisor 3, round 46): object-position y P puts the photo's P% point at P% of the strip, so nail B's
+ * bottles at focus y 80 sat at 80% of a strip that starts about 495 px down, below the fold at 1280 x 800 (only their
+ * caps showed). On the shorter strip, P is chosen so the subject lands at TOP% of the strip instead: for a photo RATIO
+ * times the strip's height once cropped to its width (a 3:2 photo in the 2.8:1 strip), P = (y * RATIO - TOP) / (RATIO - 1),
+ * kept within 0 to 100. y 80 gives 100, which puts the subject at about 62% of the strip, in the first screen. Phones
+ * crop a 3:2 photo at its full height, so y has no effect there.
+ */
+const FOCUS_TOP = 32;
+const FOCUS_RATIO = 1.9;
+const topFocus = <T,>(photo: T): T => {
+  const focus = site.focusTop && photo && typeof photo === 'object' ? (photo as { focus?: { x: number; y: number } }).focus : undefined;
+  if (!focus) return photo;
+  const y = Math.round(Math.min(100, Math.max(0, (focus.y * FOCUS_RATIO - FOCUS_TOP) / (FOCUS_RATIO - 1))));
+  return { ...(photo as object), focus: { x: focus.x, y } } as T;
+};
+/*
+ * Flag hero_side_frame (#1192 option a, round 52): a full-width strip is wider than a 3:2 photo, so the crop shows the
+ * photo's whole width and can only move up and down; A's white roses at focus x 74 left the strip's left half plain grey.
+ * When the subject sits at one side (x under 35 or over 65), the desktop frame becomes a centred square at the strip's
+ * own height (its width set to the strip's height, both clamps kept in step with .hero-wide and LOW_STRIP_CSS), which crops the photo's sides, and x P is chosen so the subject lands near the frame's middle: for a photo
+ * RATIO times the frame's width once cropped to its height (a 3:2 photo in a square), P = (x * RATIO - 50) / (RATIO - 1),
+ * kept within 0 to 100. x 74 gives 100 (the subject at about 61% of the frame, not 74% of a strip half empty). Phones
+ * keep the full-width strip, which already crops a 3:2 photo's sides. Inline, so a site without the flag is unchanged.
+ */
+/*
+ * Design Critic 1's view (#2292 comment 6889001749): in the square the photo shows its full height, so the subject was
+ * half its strip size and still at about 61%. The desktop frame now zooms the photo SIDE_ZOOM times from a point chosen
+ * so the subject lands at the frame's middle, both ways: for the subject at F of the frame (in 0 to 1), the point is
+ * O = (Z * F - 0.5) / (Z - 1), kept within the frame so the photo still covers it (a y 82 subject reaches about 77%,
+ * not the bottom edge). 1.3 keeps a 1600 px wide 3:2 photo (1,067 px tall) sharp at 2x in the 26rem frame. The
+ * editorial square takes the shorter height too, so its subject is on a 1280 x 900 first screen.
+ */
+const SIDE_FRAME_CSS = '@media (min-width: 641px) { .hero-wide-side { width: min(100%, clamp(18rem, 42vw, 34rem)); margin-inline: auto; } .hero-wide-side.hero-wide-low, .hero-editorial .hero-wide-side { width: min(100%, clamp(16rem, 32vw, 26rem)); height: clamp(16rem, 32vw, 26rem); } .hero-wide-side img { transform: scale(1.3); transform-origin: var(--zoom-at, 50% 50%); } }';
+const SIDE_RATIO = 1.5;
+const SIDE_ZOOM = 1.3;
+const zoomPoint = (at: number) => Math.round(Math.min(100, Math.max(0, ((SIDE_ZOOM * at) / 100 - 0.5) / (SIDE_ZOOM - 1) * 100)));
+const sideFocus = (photo: unknown) => {
+  if (!site.sideFrame || !photo || typeof photo !== 'object' || !(photo as { src?: string }).src) return false;
+  const x = (photo as { focus?: { x: number } }).focus?.x;
+  return typeof x === 'number' && (x < 35 || x > 65);
+};
+// `own` is the photo before hero_focus_top moved its y: the square shows a 3:2 photo's full height, so the subject sits at its own y.
+const sideCrop = <T,>(photo: T, own: unknown = photo): T => {
+  if (!sideFocus(photo)) return photo;
+  const focus = (photo as { focus: { x: number; y: number } }).focus;
+  const x = Math.round(Math.min(100, Math.max(0, (focus.x * SIDE_RATIO - 50) / (SIDE_RATIO - 1))));
+  const y = (own as { focus?: { y: number } }).focus?.y ?? focus.y;
+  const at = focus.x * SIDE_RATIO - (SIDE_RATIO - 1) * x;
+  return { ...(photo as object), focus: { x, y: focus.y }, zoomAt: { x: zoomPoint(at), y: zoomPoint(y) } } as T;
+};
+/** A heading's text with a wbr between Chinese words, so a long run without punctuation still wraps, between words. */
+const words = (text?: string): ReactNode => {
+  if (!keep || !text || !HAN.test(text)) return text;
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (const cut of wordCuts(text)) {
+    out.push(text.slice(from, cut), <wbr key={cut} />);
+    from = cut;
+  }
+  out.push(text.slice(from));
+  return out;
+};
+
+/**
+ * The BCP 47 tag for a site locale, for lang attributes, hreflang and search engines. Chinese sites default to
+ * Hong Kong (Traditional) wording; Simplified is Mainland China.
+ */
+export const langTag = (locale: string) =>
+  ({ 'zh-Hant': 'zh-HK', 'zh-Hans': 'zh-CN', zh: 'zh-HK', 'zh-HK': 'zh-HK', 'zh-TW': 'zh-TW', 'zh-CN': 'zh-CN' })[locale] ?? locale;
+const t = site.theme;
+/** The direction sets everything in directions.css. The theme only overrides colours and the font pair chosen in the preview. */
+const vars = Object.fromEntries(
+  ([
+    ['--primary', t.primary], ['--on-primary', t.onPrimary], ['--accent', t.accent], ['--bg', t.bg], ['--tint', t.tint], ['--text', t.text], ['--muted', t.muted],
+    ['--font-display', t.fontDisplay], ['--font-body', t.fontBody],
+  ] as const).filter(([, v]) => v),
+) as CSSProperties;
+
+/**
+ * A couple's monogram before their names in the header (flag wedding_monogram, L-73 gap 1): their two initials in a
+ * double ring, in the display face. Styled inline so that every site without one renders byte for byte as before; hidden
+ * from screen readers, which read the names beside it.
+ */
+const MONOGRAM_BRAND: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.7em' };
+const MONOGRAM_RING: CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', width: '3.6em', height: '3.6em', borderRadius: '50%',
+  border: '1px solid var(--primary)', boxShadow: 'inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--primary)', color: 'var(--primary)',
+  fontFamily: 'var(--font-display)', fontWeight: 500, fontStyle: 'italic', fontSize: '0.64em', letterSpacing: 0, lineHeight: 1,
+};
+const Monogram = ({ letters }: { letters: [string, string] }) => (
+  <span aria-hidden="true" data-monogram="" style={MONOGRAM_RING}>{letters[0]}<span style={{ fontSize: '0.7em', margin: '0 0.12em', opacity: 0.8 }}>&amp;</span>{letters[1]}</span>
+);
+
+type Ctx = { href: (page: string) => string; labels: Record<string, string>; level: number; page: string; locale: string; privacy?: string };
+
+/** Item titles sit one level below their section's heading, so heading levels never skip. */
+const SubLevel = createContext<'h2' | 'h3'>('h3');
+const Sub = ({ className = '', children }: { className?: string; children?: ReactNode }) => {
+  const Tag = useContext(SubLevel);
+  return <Tag className={`h3 ${className}`.trim()}>{children}</Tag>;
+};
+
+const Heading = ({ section, center, level, children }: { section: Section; center?: boolean; level: number; children?: ReactNode }) => {
+  const Title = level === 1 ? 'h1' : 'h2';
+  return (
+    <div className={center ? 'head head-center' : 'head'}>
+      <div className="head-text">
+        {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+        {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+        {section.body && <p className="lead">{section.body}</p>}
+      </div>
+      {children}
+    </div>
+  );
+};
+
+// An outside address opens in a new tab, like the messaging section's own button: WhatsApp's wa.me, and a Stripe
+// Payment Link (P-98), which only Business details puts on a site, with flag pay_link_button on (`payLinkHref`).
+const NEW_TAB = /^https:\/\/(wa\.me\/|buy\.stripe\.com\/[A-Za-z0-9_-]{1,200}$)/;
+// A tap-to-call button ("Call us +852 2345 6789") rings the number it shows: a theme sets `tel:` only from the owner's
+// own dialable number (7 to 15 digits). Before this, the button opened the Contact page instead. Anything else that
+// starts with tel: is not drawn as a link; the button keeps its page.
+const TEL = /^tel:\+?\d{7,15}$/;
+const ownHref = (cta: Cta, href: Ctx['href']) => (cta.href && TEL.test(cta.href) ? cta.href : ctaHref(cta, href));
+const Btn = ({ cta, style, href }: { cta?: Cta; style: string; href: Ctx['href'] }) =>
+  cta ? (cta.href && NEW_TAB.test(cta.href) ? <a href={cta.href} className={`btn ${style}`} target="_blank" rel="noopener noreferrer">{cta.label}</a> : <a href={ownHref(cta, href)} className={`btn ${style}`}>{cta.label}</a>) : null;
+const TextLink = ({ cta, href }: { cta?: Cta; href: Ctx['href'] }) =>
+  cta ? <a href={ownHref(cta, href)} className="text-link">{cta.label}<Icon name="arrow" /></a> : null;
+
+const Actions = ({ section, href, invert }: { section: Section; href: Ctx['href']; invert?: boolean }) =>
+  section.cta || section.secondaryCta ? (
+    <div className="actions">
+      <Btn cta={section.cta} style={invert ? 'btn-invert' : 'btn-primary'} href={href} />
+      <Btn cta={section.secondaryCta} style={invert ? 'btn-outline-invert' : 'btn-outline'} href={href} />
+    </div>
+  ) : null;
+
+const Facts = ({ section }: { section: Section }) =>
+  section.facts?.length ? (
+    <ul className="facts">
+      {section.facts.map((f) => <li key={f.text}><Icon name={f.icon ?? 'spark'} /><span>{f.text}</span></li>)}
+    </ul>
+  ) : null;
+
+const Copy = ({ section }: { section: Section }) => (
+  <>
+    {section.paragraphs?.map((p) => <p key={p} className="para">{p}</p>)}
+    {section.bullets && (
+      <ul className="ticks">{section.bullets.map((b) => <li key={b}><Icon name="check" />{b}</li>)}</ul>
+    )}
+  </>
+);
+
+type Turnstile = { render: (el: HTMLElement, opts: Record<string, unknown>) => string; reset: (id: string) => void; remove?: (id: string) => void };
+
+/**
+ * Flag legal_theme: Midas adds this to each published page and takes the marked sections out of its HTML, so a section
+ * marked `dropUnfilled` whose [placeholder] was never filled is not on the live site. Read on the first render, so
+ * hydration matches the published HTML. Preview and export keep the section, labelled.
+ */
+const dropsUnfilled = () => typeof document !== 'undefined' && Boolean(document.querySelector('meta[name="midas-drop-unfilled"]'));
+const UNFILLED = /\[[^\[\]\n]{2,80}\]/;
+const unfilled = (s: Section) =>
+  Boolean(s.dropUnfilled) && UNFILLED.test([s.eyebrow, s.heading, s.body, ...(s.paragraphs ?? []), ...(s.bullets ?? []), ...(s.items ?? []).flatMap((i) => [i.title, i.text])].filter(Boolean).join('\n'));
+
+/**
+ * #2391: the "Placeholder: replace with your real details" chip is a note for the owner, never for visitors. Midas adds
+ * this meta to each published page and takes the chips out of its HTML (`applyOwnerOnly`, matched by their exact
+ * words) and the sections marked `ownerNote` (their wrapper's `data-midas-owner-note`), so both show in preview and export only and their HTML is unchanged. Read on the first render, so hydration matches the published HTML.
+ */
+const ownerOnlyHidden = () => typeof document !== 'undefined' && Boolean(document.querySelector('meta[name="midas-owner-only"]'));
+const PlaceholderTag = ({ label }: { label: string }) => (ownerOnlyHidden() ? null : <p className="tag">{label}</p>);
+
+/** Midas Forms adds its address to each published page. Without it (preview, export) the form is a labelled demo. */
+const formSettings = () => {
+  if (typeof document === 'undefined') return null;
+  const endpoint = document.querySelector<HTMLMetaElement>('meta[name="midas-form"]')?.content;
+  if (!endpoint || !/^https?:\/\//.test(endpoint)) return null;
+  return { endpoint, turnstile: document.querySelector<HTMLMetaElement>('meta[name="midas-form-turnstile"]')?.content ?? '' };
+};
+
+const loadTurnstile = () =>
+  new Promise<Turnstile>((resolve, reject) => {
+    const w = window as unknown as { turnstile?: Turnstile };
+    if (w.turnstile) return resolve(w.turnstile);
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = () => (w.turnstile ? resolve(w.turnstile) : reject(new Error('turnstile')));
+    script.onerror = () => reject(new Error('turnstile'));
+    document.head.append(script);
+  });
+
+/** Print artwork limits, the same as the server's (packages/core/src/form-attachments.ts): checked here first so a visitor is not made to upload 150 MB to hear no. */
+const ARTWORK_MAX_FILES = 3;
+const ARTWORK_MAX_BYTES = 50 * 1024 * 1024;
+const ARTWORK_ACCEPT = '.pdf,.ai,.eps,.tif,.tiff,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg,image/tiff';
+
+/** `booking` turns the form into a booking request (flag booking_requests): a date and time, and party size when asked. `rsvp` turns it into a wedding RSVP (flag wedding_theme): yes or no, guests, and a meal note when asked. `quote` makes it a print quote request; with `artwork` it takes up to three files (T-1), and every refusal says to email the artwork instead. `contact="phone_or_email"` adds a phone field: a phone or an email is enough, and a typed email must still be valid (#1665). */
+const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
+  const phoneForm = contact === 'phone_or_email';
+  const job = quote?.fields;
+  // A print sample request with the shipping fields (flag print_sample_fields, gap G10 on #2076).
+  const ship = Boolean(sample?.address) && !quote;
+  // A consultation topic only (A-T28): never on a booking, RSVP, quote or sample form.
+  const topic = consultation && !booking && !rsvp && !quote && !ship ? consultation : undefined;
+  const [attending, setAttending] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'demo'>('idle');
+  const [error, setError] = useState('');
+  const [settings, setSettings] = useState<{ endpoint: string; turnstile: string; siteData?: boolean } | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
+  const [token, setToken] = useState('');
+  // A guest's earlier RSVP on site data, kept on this device so they can change it (Fable finding 5 on #1715).
+  const [saved, setSaved] = useState<SavedReply | null>(null);
+  const [updated, setUpdated] = useState(false);
+  // The earlier reply could not be read back (429, 5xx, offline): it is kept, but never overwritten blind (#1754 review).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | undefined>(undefined);
+  // A category page's quote link (flag print_category_pages, gap C3) names its product in `?product=`: chosen here only
+  // when it is one of the select's own choices, read after hydration so the prerendered HTML matches.
+  const productPick = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    const select = productPick.current;
+    if (!select) return;
+    let wanted: string | null = null;
+    try { wanted = new URLSearchParams(window.location.search).get('product'); } catch { return; }
+    if (wanted && Array.from(select.options).some((o) => o.value === wanted && o.value !== '')) select.value = wanted;
+  }, [formKey]);
+  // Read after hydration, so the prerendered HTML and the first client render match. An RSVP on site data (flag
+  // rsvp_site_data) posts to the site's guest data when the page carries its address, otherwise to Midas Forms.
+  useEffect(() => {
+    const guestData = rsvp?.siteData ? siteDataSettings() : null;
+    setSettings(guestData ? { ...guestData, siteData: true } : formSettings());
+    setStartedAt(Date.now());
+    const kept = guestData ? readReply(guestData.endpoint) : null;
+    if (!guestData || !kept) return;
+    let active = true;
+    setSaved(kept);
+    // The stored reply fills the form; a reply the couple removed (404) is forgotten, so the guest can reply afresh.
+    fetch(`${guestData.endpoint}/rsvp/${encodeURIComponent(kept.id)}`, { headers: { 'x-edit-token': kept.editToken } })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 404) {
+          writeReply(guestData.endpoint, null);
+          return setSaved(null);
+        }
+        const record = res.ok ? ((await res.json().catch(() => ({}))) as { record?: { data?: Record<string, unknown> } }).record : undefined;
+        if (!active) return;
+        if (!record?.data) return setLoadFailed(true);
+        const data = Object.fromEntries(Object.entries(record.data).filter((e): e is [string, string] => typeof e[1] === 'string'));
+        setSaved({ ...kept, data });
+        setAttending(data.rsvp_attending ?? '');
+        setFormKey((k) => k + 1);
+      })
+      .catch(() => active && setLoadFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [rsvp?.siteData]);
+  useEffect(() => {
+    if (!settings?.turnstile || !box.current) return;
+    let active = true;
+    loadTurnstile().then(
+      (ts) => {
+        if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
+      },
+      () => active && setError(labels.formFailed ?? ''),
+    );
+    return () => {
+      active = false;
+      // A re-mounted form (formKey) has a new box: drop the old widget and its token, and draw a fresh one.
+      if (widget.current) (window as unknown as { turnstile?: Turnstile }).turnstile?.remove?.(widget.current);
+      widget.current = undefined;
+      setToken('');
+    };
+  }, [settings, locale, labels.formFailed, formKey]);
+  // "Reply for someone else": forget this device's reply and give a blank form, so a second guest adds their own row.
+  const replyAfresh = () => {
+    if (settings) writeReply(settings.endpoint, null);
+    setSaved(null);
+    setLoadFailed(false);
+    setUpdated(false);
+    setError('');
+    setAttending('');
+    setState('idle');
+    setStartedAt(Date.now());
+    setFormKey((k) => k + 1);
+  };
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // A kept reply that has not been read back is never replaced: a PUT replaces the whole record (#1754 review).
+    if (settings?.siteData && saved && !saved.data) return setError(labels.rsvpLoadFailed ?? labels.formFailed ?? '');
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email') ?? '').trim();
+    if (phoneForm) {
+      // Same rule as the server (phoneOf in core/src/forms.ts): digits, spaces and + - ( ) . only, 7 to 20 digits.
+      const phone = String(data.get('phone') ?? '').trim();
+      const digits = phone.replace(/\D/g, '').length;
+      const phoneOk = /^[0-9+\-(). ]+$/.test(phone) && digits >= 7 && digits <= 20;
+      if (!email && !phone) return setError(labels.formContactRequired ?? 'Please leave a phone number or an email address.');
+      if (phone && !phoneOk) return setError(labels.formPhoneInvalid ?? 'Please enter a valid phone number.');
+      if (email && !/^\S+@\S+\.\S+$/.test(email)) return setError(labels.formInvalid ?? '');
+    } else if (!/^\S+@\S+\.\S+$/.test(email)) return setError(labels.formInvalid ?? '');
+    if (booking && (!data.get('booking_date') || !data.get('booking_time'))) return setError(labels.bookingRequired ?? '');
+    if (rsvp && !data.get('rsvp_attending')) return setError(labels.rsvpRequired ?? '');
+    const guests = String(data.get('rsvp_guests') ?? '').trim();
+    if (rsvp?.siteData && guests && !(/^\d{1,2}$/.test(guests) && Number(guests) >= 1 && Number(guests) <= 20)) return setError(labels.rsvpInvalid ?? '');
+    if (job) {
+      // The same rules as the server (quoteOf in core/src/forms.ts): sizes up to two decimals, a whole quantity, a real date.
+      const size = (k: string) => { const v = String(data.get(k) ?? '').trim(); return !v || (/^\d{1,5}(\.\d{1,2})?$/.test(v) && Number(v) > 0); };
+      const qty = String(data.get('quote_quantity') ?? '').trim();
+      const tel = String(data.get('phone') ?? '').trim();
+      const telOk = !tel || (/^[0-9+\-(). ]+$/.test(tel) && tel.replace(/\D/g, '').length >= 7 && tel.replace(/\D/g, '').length <= 20);
+      if (!size('quote_width') || !size('quote_height') || (qty && !(/^\d{1,7}$/.test(qty) && Number(qty) >= 1)) || !telOk) return setError(labels.quoteInvalid ?? labels.formInvalid ?? '');
+    }
+    if (ship) {
+      // The same rules as the server (sampleOf in core/src/forms.ts): a street and a city, a plain postal code, a valid phone.
+      const text = (k: string) => String(data.get(k) ?? '').trim();
+      const tel = text('phone');
+      const telOk = !tel || (/^[0-9+\-(). ]+$/.test(tel) && tel.replace(/\D/g, '').length >= 7 && tel.replace(/\D/g, '').length <= 20);
+      const post = text('sample_postcode');
+      if (!text('sample_street') || !text('sample_city') || (post && !/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(post)) || !telOk) return setError(labels.sampleInvalid ?? labels.formInvalid ?? '');
+    }
+    const hasJob = Boolean(job && (String(data.get('quote_product') ?? '').trim() || String(data.get('quote_quantity') ?? '').trim()));
+    if (!booking && !rsvp && !hasJob && !String(data.get('message') ?? '').trim()) return setError(labels.formMessageRequired ?? labels.formInvalid ?? '');
+    if (quote?.artwork) {
+      // An empty file input still posts one nameless, empty file: drop it, so a quote without artwork is a plain quote.
+      const files = data.getAll('artwork').filter((f): f is File => typeof f !== 'string' && f.size > 0);
+      data.delete('artwork');
+      if (files.length > ARTWORK_MAX_FILES) return setError(labels.artworkTooMany ?? labels.formFailed ?? '');
+      if (files.some((f) => f.size > ARTWORK_MAX_BYTES)) return setError(labels.artworkTooLarge ?? labels.formFailed ?? '');
+      for (const f of files) data.append('artwork', f, f.name);
+    }
+    setError('');
+    if (!settings) return setState('demo');
+    if (settings.turnstile && !token) return setError(labels.formCaptcha ?? '');
+    data.set('_t', String(startedAt));
+    data.set('_page', `/${page}`);
+    data.set('_locale', locale);
+    if (booking) data.set('_kind', 'booking');
+    if (rsvp) data.set('_kind', 'rsvp');
+    if (quote) data.set('_kind', 'quote');
+    if (ship) data.set('_kind', 'sample');
+    if (topic) data.set('_kind', 'consultation');
+    if (phoneForm) data.set('_contact', 'phone_or_email');
+    if (token) data.set('cf-turnstile-response', token);
+    setState('sending');
+    try {
+      // Site data takes JSON: the reply goes in `data` (stored as text, shown to the couple as text), the spam fields beside it.
+      const reply = settings.siteData
+        ? Object.fromEntries((['name', 'email', 'rsvp_attending', 'rsvp_guests', 'rsvp_meal', 'message'] as const).map((k) => [k, String(data.get(k) ?? '').trim()]).filter(([, v]) => v))
+        : null;
+      const stored = reply ? { ...reply, _page: `/${page}`, _locale: locale } : null;
+      const create = () =>
+        fetch(`${settings.endpoint}/rsvp`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ data: stored, fax_number: String(data.get('fax_number') ?? ''), _t: String(startedAt), 'cf-turnstile-response': token }),
+        });
+      // A guest who replied before on this device changes that reply instead of adding a second one.
+      const changed = Boolean(stored && saved);
+      const res = stored && saved
+        ? await fetch(`${settings.endpoint}/rsvp/${encodeURIComponent(saved.id)}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-edit-token': saved.editToken }, body: JSON.stringify({ data: stored }) })
+        : stored
+          ? await create()
+          : await fetch(settings.endpoint, { method: 'POST', body: data });
+      if (stored && saved && res.status === 404) {
+        // The couple removed the earlier reply: forget it and ask the guest to send this one as new (a fresh
+        // Turnstile check may be needed for a create, so it is never sent on the guest's behalf).
+        writeReply(settings.endpoint, null);
+        setSaved(null);
+        setState('idle');
+        return setError(labels.rsvpRemoved ?? labels.formFailed ?? '');
+      }
+      if (res.ok) {
+        if (stored) {
+          const created = changed ? null : ((await res.json().catch(() => ({}))) as { id?: unknown; editToken?: unknown });
+          const next = changed && saved ? { ...saved, data: stored } : typeof created?.id === 'string' && typeof created.editToken === 'string' ? { id: created.id, editToken: created.editToken, data: stored } : null;
+          if (next) writeReply(settings.endpoint, next);
+          setSaved(next);
+          setUpdated(changed);
+        }
+        return setState('sent');
+      }
+      const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+      if (quote && code?.startsWith('artwork')) setError(labels[code] ?? labels.artworkNotAllowed ?? labels.formFailed ?? '');
+      else setError(code === 'rateLimited' ? labels.formRateLimited ?? '' : code === 'invalidEmail' ? labels.formInvalid ?? '' : code === 'invalidContact' ? labels.formContactRequired ?? 'Please leave a phone number or an email address.' : code === 'captchaFailed' ? labels.formCaptcha ?? '' : code === 'invalidBooking' ? labels.bookingInvalid ?? '' : code === 'invalidRsvp' ? labels.rsvpInvalid ?? '' : code === 'invalidQuote' ? labels.quoteInvalid ?? labels.formInvalid ?? '' : code === 'invalidSample' ? labels.sampleInvalid ?? labels.formInvalid ?? '' : code === 'collectionFull' ? labels.rsvpClosed ?? labels.formFailed ?? '' : (quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
+    } catch {
+      setError((quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
+    }
+    setState('idle');
+    if (token && widget.current) {
+      setToken('');
+      (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
+    }
+  };
+  if (state === 'sent' && rsvp && saved)
+    return (
+      <div className="form">
+        <p role="status" className="notice">{updated ? labels.rsvpUpdated ?? labels.rsvpSent ?? labels.formSent : labels.rsvpSent ?? labels.formSent}</p>
+        <button type="button" className="btn" onClick={() => { setState('idle'); setAttending(saved.data?.rsvp_attending ?? ''); setFormKey((k) => k + 1); setStartedAt(Date.now()); }}>{labels.rsvpChange ?? 'Change my reply'}</button>
+        <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
+      </div>
+    );
+  if (state === 'sent') return <p role="status" className="notice">{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : labels.formSent}</p>;
+  if (state === 'demo') return <p role="status" className="notice">{labels.formMock}</p>;
+  return (
+    <form key={formKey} onSubmit={submit} noValidate className="form">
+      {rsvp && saved && (
+        <div className="form-row">
+          {saved.data ? <p className="notice">{labels.rsvpSaved ?? 'We have your reply. You can change it below.'}</p> : loadFailed && <p className="notice">{labels.rsvpLoadFailed ?? labels.formFailed}</p>}
+          <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
+        </div>
+      )}
+      <label>{labels.formName}<input name="name" autoComplete="name" maxLength={200} defaultValue={saved?.data?.name} /></label>
+      {phoneForm ? (
+        <>
+          <label>{labels.formPhone ?? 'Phone'}<input name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} aria-invalid={Boolean(error)} /></label>
+          <label>{labels.formEmailOptional ?? 'Email (optional if you leave a phone)'}<input name="email" type="email" autoComplete="email" maxLength={254} aria-invalid={Boolean(error)} /></label>
+        </>
+      ) : (
+        <label>{labels.formEmail}<input name="email" type="email" autoComplete="email" maxLength={254} aria-invalid={Boolean(error)} defaultValue={saved?.data?.email} /></label>
+      )}
+      {booking && (
+        <div className="form-row">
+          <label>{labels.bookingDate ?? 'Date'}<input name="booking_date" type="date" required /></label>
+          <label>{labels.bookingTime ?? 'Time'}<input name="booking_time" type="time" required /></label>
+          {booking.party && <label>{labels.bookingParty ?? 'Guests'}<input name="party_size" type="number" min={1} max={100} inputMode="numeric" /></label>}
+        </div>
+      )}
+      {rsvp && (
+        <fieldset className="form-row">
+          <legend>{labels.rsvpAttending ?? 'Will you come?'}</legend>
+          <label><input type="radio" name="rsvp_attending" value="yes" defaultChecked={saved?.data?.rsvp_attending === 'yes'} onChange={() => setAttending('yes')} />{labels.rsvpYes ?? 'Joyfully accept'}</label>
+          <label><input type="radio" name="rsvp_attending" value="no" defaultChecked={saved?.data?.rsvp_attending === 'no'} onChange={() => setAttending('no')} />{labels.rsvpNo ?? 'Regretfully decline'}</label>
+          {attending === 'yes' && <label>{labels.rsvpGuests ?? 'Number of guests'}<input name="rsvp_guests" type="number" min={1} max={20} inputMode="numeric" defaultValue={saved?.data?.rsvp_guests} /></label>}
+          {attending === 'yes' && rsvp.meal && <label>{labels.rsvpMeal ?? 'Meal or dietary needs'}<input name="rsvp_meal" maxLength={100} defaultValue={saved?.data?.rsvp_meal} /></label>}
+        </fieldset>
+      )}
+      {job && (
+        <>
+          <label>{labels.quoteBusiness ?? 'Business name'}<input name="quote_business" autoComplete="organization" maxLength={200} /></label>
+          {!phoneForm && <label>{labels.quotePhone ?? 'Phone'}<input name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} /></label>}
+          <fieldset className="form-row" data-quote-job="">
+            <legend>{labels.quoteJob ?? 'The job'}</legend>
+            {job.products?.length ? (
+              <label>{labels.quoteProduct ?? 'Product'}<select ref={productPick} name="quote_product" defaultValue=""><option value="">{labels.quoteProductPick ?? 'Choose a product'}</option>{job.products.map((p) => <option key={p} value={p}>{p}</option>)}<option value={labels.quoteProductOther ?? 'Other'}>{labels.quoteProductOther ?? 'Other'}</option></select></label>
+            ) : (
+              <label>{labels.quoteProduct ?? 'Product'}<input name="quote_product" maxLength={100} /></label>
+            )}
+            <label>{labels.quoteWidth ?? 'Width (in)'}<input name="quote_width" inputMode="decimal" maxLength={8} /></label>
+            <label>{labels.quoteHeight ?? 'Height (in)'}<input name="quote_height" inputMode="decimal" maxLength={8} /></label>
+            <label>{labels.quoteMaterial ?? 'Material'}<input name="quote_material" maxLength={100} /></label>
+            <label>{labels.quoteQuantity ?? 'Quantity'}<input name="quote_quantity" type="number" min={1} max={9999999} inputMode="numeric" /></label>
+            <label>{labels.quoteFinishing ?? 'Finishing (sewing, Velcro and so on)'}<input name="quote_finishing" maxLength={200} /></label>
+            <label>{labels.quoteWantedBy ?? 'Wanted by (optional)'}<input name="quote_wanted_by" type="date" /></label>
+          </fieldset>
+        </>
+      )}
+      {ship && (
+        <>
+          <label>{labels.sampleBusiness ?? 'Business name'}<input name="sample_business" autoComplete="organization" maxLength={200} /></label>
+          {!phoneForm && <label>{labels.samplePhone ?? 'Phone'}<input name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} /></label>}
+          <fieldset data-sample-address="">
+            <legend>{labels.sampleAddress ?? 'Where to send the samples'}</legend>
+            <label>{labels.sampleStreet ?? 'Street address'}<input name="sample_street" autoComplete="address-line1" maxLength={200} required /></label>
+            <label>{labels.sampleStreet2 ?? 'Address line 2 (optional)'}<input name="sample_street2" autoComplete="address-line2" maxLength={200} /></label>
+            <div className="form-row">
+              <label>{labels.sampleCity ?? 'City'}<input name="sample_city" autoComplete="address-level2" maxLength={100} required /></label>
+              <label>{labels.sampleRegion ?? 'State or region (optional)'}<input name="sample_region" autoComplete="address-level1" maxLength={100} /></label>
+            </div>
+            <div className="form-row">
+              <label>{labels.samplePostcode ?? 'Postal code (optional)'}<input name="sample_postcode" autoComplete="postal-code" maxLength={20} /></label>
+              <label>{labels.sampleCountry ?? 'Country (optional)'}<input name="sample_country" autoComplete="country-name" maxLength={100} /></label>
+            </div>
+          </fieldset>
+        </>
+      )}
+      {topic ? (
+        <label>{topic.topicLabel}<input name="message" maxLength={topic.topicMax} autoComplete="off" /></label>
+      ) : (
+        <label>{job ? labels.quoteNotes ?? labels.formMessage : ship ? labels.sampleNotes ?? labels.formMessage : booking ? labels.bookingNote ?? labels.formMessage : rsvp ? labels.rsvpNote ?? labels.formMessage : labels.formMessage}<textarea name="message" rows={booking || rsvp ? 3 : 4} maxLength={5000} defaultValue={rsvp ? saved?.data?.message : undefined} /></label>
+      )}
+      {privateChoice && !booking && !rsvp && !quote && (
+        <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input type="checkbox" name="_private" value="1" style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0, padding: 0, accentColor: 'var(--primary)' }} />{privateChoice.label}</label>
+      )}
+      {quote?.artwork && (
+        <>
+          <label>{labels.artworkLabel ?? 'Artwork files (optional)'}<input name="artwork" type="file" multiple accept={ARTWORK_ACCEPT} /></label>
+          <p className="small form-note">{labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
+        </>
+      )}
+      {collection && (
+        <div className="small form-note" data-collection="">
+          <strong>{collection.heading}</strong>
+          <ul style={{ margin: '.35rem 0 0', paddingLeft: '1.1rem' }}>{collection.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+        </div>
+      )}
+      {/* Spam trap: hidden from people and screen readers. Bots that fill every field are dropped quietly. */}
+      <div className="hp" aria-hidden="true"><label>Fax<input name="fax_number" tabIndex={-1} autoComplete="off" /></label></div>
+      {settings?.turnstile && <div ref={box} className="form-check" />}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.formSending ?? labels.formSend : booking ? labels.bookingSend ?? labels.formSend : quote ? labels.quoteSend ?? labels.formSend : rsvp ? (saved?.data ? labels.rsvpUpdate : undefined) ?? labels.rsvpSend ?? labels.formSend : labels.formSend}</button>
+      {booking && <p className="small form-note">{labels.bookingNoteConfirm}</p>}
+    </form>
+  );
+};
+
+const band = (section: Section) => `band tone-${section.tone ?? 'plain'}`;
+
+const Hero = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const { href, labels } = ctx;
+  const variant = section.variant ?? 'overlap';
+  const photo = section.photo ?? section.heading;
+  const copy = (invert = false) => (
+    <div className="hero-copy rise">
+      {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+      <h1 style={keep}>{words(section.heading)}</h1>
+      {section.body && <p className="lead">{section.body}</p>}
+      <Actions section={section} href={href} invert={invert} />
+      <Facts section={section} />
+    </div>
+  );
+  const common = { label: labels.photo, priority: true };
+  switch (variant) {
+    case 'full-bleed':
+      return (
+        <section id={section.id} className="hero hero-bleed">
+          <Photo photo={photo} n={0} className="hero-bleed-photo" {...common} pill="end" />
+          <div className="hero-scrim" aria-hidden="true" />
+          <div className="wrap">{copy(true)}</div>
+        </section>
+      );
+    case 'split':
+      return (
+        <section id={section.id} className="hero hero-edge">
+          <div className="hero-edge-copy">{copy()}</div>
+          <Photo photo={photo} n={0} className="hero-edge-photo rise rise-2" {...common} />
+        </section>
+      );
+    case 'collage':
+      return (
+        <section id={section.id} className="hero wrap hero-pair">
+          {copy()}
+          <div className="hero-collage rise rise-2">
+            <Photo photo={photo} n={0} className="c-a" {...common} />
+            <Photo photo={section.photo2 ?? photo} n={1} className="c-b" label={labels.photo} small />
+            <Photo photo={section.photo3 ?? photo} n={2} className="c-c" label={labels.photo} small />
+          </div>
+        </section>
+      );
+    case 'centered':
+      return (
+        <section id={section.id} className={`hero wrap hero-center${centredFirst(photo) ? ' hero-low' : ''}`}>
+          {centredFirst(photo) && <style>{LOW_STRIP_CSS}</style>}
+          {sideFocus(photo) && <style>{SIDE_FRAME_CSS}</style>}
+          {copy()}
+          <Photo photo={sideCrop(centredFirst(photo) ? topFocus(photo) : photo, photo)} n={0} className={`hero-wide${centredFirst(photo) ? ' hero-wide-low' : ''}${sideFocus(photo) ? ' hero-wide-side' : ''} rise rise-2`} {...common} />
+        </section>
+      );
+    case 'editorial':
+      return (
+        <section id={section.id} className="hero wrap hero-editorial">
+          <div className="hero-copy rise">
+            {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+            <h1 style={keep}>{words(section.heading)}</h1>
+            <div className="hero-editorial-row">
+              {section.body && <p className="lead">{section.body}</p>}
+              <div><Actions section={section} href={href} /><Facts section={section} /></div>
+            </div>
+          </div>
+          {lowFocus(photo) && <style>{LOW_STRIP_CSS}</style>}
+          {sideFocus(photo) && <style>{SIDE_FRAME_CSS}</style>}
+          <Photo photo={sideCrop(lowFocus(photo) ? topFocus(photo) : photo, photo)} n={0} className={`hero-wide${lowFocus(photo) ? ' hero-wide-low' : ''}${sideFocus(photo) ? ' hero-wide-side' : ''} rise rise-2`} {...common} />
+        </section>
+      );
+    // No photo at all: a type-led hero, used when no on-brief photo could be found (never a pattern in the hero).
+    case 'type':
+      return (
+        <section id={section.id} className="hero hero-type">
+          <div className="wrap hero-type-row">
+            {copy()}
+            {section.mark && <p className="hero-mark rise rise-2" aria-hidden="true" style={{ '--mark-em': markEm(section.mark) } as CSSProperties}>{section.mark}</p>}
+          </div>
+        </section>
+      );
+    case 'card':
+      return (
+        <section id={section.id} className="hero wrap hero-card">
+          <Photo photo={photo} n={0} className="hero-card-photo" {...common} />
+          <div className="hero-card-panel">{copy()}</div>
+        </section>
+      );
+    default:
+      return (
+        <section id={section.id} className="hero wrap hero-pair">
+          {copy()}
+          <div className="hero-overlap rise rise-2">
+            <Photo photo={photo} n={0} className="o-a" {...common} pill="end" />
+            <Photo photo={section.photo2 ?? photo} n={1} className="o-b" label={labels.photo} small />
+          </div>
+        </section>
+      );
+  }
+};
+
+const Highlights = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const variant = section.variant ?? 'strip';
+  const inner = (
+    <ul className={`hl hl-${variant}`}>
+      {section.items?.map((item) => (
+        <li key={item.title} className="reveal">
+          <span className="hl-icon"><Icon name={item.icon ?? 'spark'} /></span>
+          <div>
+            <Ex item={item} ctx={ctx} />
+            <Sub className="hl-title">{item.title}</Sub>
+            {item.text && <p>{item.text}</p>}
+            {/* An item's own link (#1892): items with no cta render exactly as before. */}
+            <TextLink cta={item.cta} href={ctx.href} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+  if (variant === 'strip') {
+    return (
+      <section id={section.id} aria-label={section.heading ?? section.eyebrow ?? section.items?.[0]?.title} className={`strip tone-${section.tone ?? 'tint'}`}>
+        <div className="wrap">{inner}</div>
+      </section>
+    );
+  }
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap">
+        <Heading section={section} level={ctx.level} center={variant === 'grid'} />
+        {inner}
+        {/* Product cards turned into the ruled list keep their examples caption (flag quiet_example_label, #810). */}
+        {section.examplesNote && <p className="examples-note" style={{ marginTop: '1rem', fontSize: '.8125rem', color: 'var(--muted)' }}>{section.examplesNote}</p>}
+      </div>
+    </section>
+  );
+};
+
+/**
+ * "Photo by <photographer> on <provider>", linked and always visible, as Unsplash and Pexels ask (#84). The wording
+ * is a site label with {photographer} and {provider}, so Chinese pages credit in Chinese.
+ */
+const PhotoCredits = ({ site, labels }: { site: Site; labels: Record<string, string> }) => {
+  if (!site.photoCredits?.length) return null;
+  const pattern = labels.photoCredit ?? 'Photo by {photographer} on {provider}';
+  return (
+    <p className="footer-credits">
+      {site.photoCredits.map((c, i) => (
+        <span key={`${c.photographer}-${i}`}>
+          {i > 0 && ' · '}
+          {pattern.split(/(\{photographer\}|\{provider\})/).map((part, j) =>
+            part === '{photographer}' ? (c.photographerUrl ? <a key={j} href={c.photographerUrl}>{c.photographer}</a> : c.photographer)
+            : part === '{provider}' ? (c.providerUrl ? <a key={j} href={c.providerUrl}>{c.provider}</a> : c.provider)
+            : part,
+          )}
+        </span>
+      ))}
+    </p>
+  );
+};
+
+/** Spec 22.12: an example the owner did not give is always labelled, and publishing waits until it is replaced. */
+const Ex = ({ item, ctx }: { item: Item; ctx: Ctx }) => {
+  if (!item.example) return null;
+  const full = ctx.labels.example ?? 'Example, replace with yours';
+  // Flag quiet_example_label (#810): a short muted marker, the full label read out and on hover.
+  // Styled inline, so pages without the flag render byte for byte as before (their CSS is unchanged).
+  if (item.exampleQuiet) return <span className="tag-example-quiet" data-example="" title={full} style={{ display: 'block', marginBottom: '.35rem', fontSize: '.6875rem', letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--muted)' }}><span aria-hidden="true">{item.exampleQuiet}</span><span className="sr-only">{full}</span></span>;
+  // When the whole list is examples, one note above it says so; each item's label is still read out (#113).
+  return <span className={item.exampleNoted ? 'sr-only' : 'tag tag-example'} data-example="">{full}</span>;
+};
+
+const Products = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const variant = section.variant ?? 'tall';
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap">
+        <Heading section={section} level={ctx.level}><TextLink cta={section.link} href={ctx.href} /></Heading>
+        <div className={`products products-${variant}`}>
+          {section.items?.map((item, i) => (
+            <article key={item.title} className="product reveal">
+              {/* Flag guest_card_no_photo (#3389): no photo shows the card's title, so a tinted panel with its icon keeps the
+                  list even. Styled inline, so pages without the flag render byte for byte as before. */}
+              {item.noPhoto
+                ? <div className="product-photo product-no-photo" aria-hidden="true" style={{ display: 'grid', placeItems: 'center', background: 'var(--tint)', color: 'var(--primary)', fontSize: '2.5rem' }}><Icon name={item.icon ?? 'spark'} /></div>
+                : <Photo photo={item.photo ?? item.title} n={i} className="product-photo" label={ctx.labels.photo} small />}
+              <div className="product-text">
+                <Ex item={item} ctx={ctx} />
+                <div className="product-line">
+                  <Sub>{item.title}</Sub>
+                  {item.price && <span className="price">{item.price}</span>}
+                </div>
+                {item.text && <p>{item.text}</p>}
+                <TextLink cta={item.cta} href={ctx.href} />
+              </div>
+            </article>
+          ))}
+        </div>
+        {section.examplesNote && <p className="examples-note" style={{ marginTop: '1rem', fontSize: '.8125rem', color: 'var(--muted)' }}>{section.examplesNote}</p>}
+      </div>
+    </section>
+  );
+};
+
+const Story = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const variant = section.variant ?? (section.reverse ? 'photo-right' : 'photo-left');
+  const Title = ctx.level === 1 ? 'h1' : 'h2';
+  const text = (
+    <div className="story-text reveal">
+      {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+      {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+      {section.body && <p className="lead">{section.body}</p>}
+      <Copy section={section} />
+      {section.cta && <Actions section={{ ...section, secondaryCta: undefined }} href={ctx.href} />}
+      <TextLink cta={section.link} href={ctx.href} />
+    </div>
+  );
+  const photo = section.photo ?? section.heading;
+  if (variant === 'overlay') {
+    return (
+      <section id={section.id} className="story-overlay">
+        <Photo photo={photo} n={3} className="story-overlay-photo" label={ctx.labels.photo} pill="end" />
+        <div className="wrap"><div className="story-overlay-card">{text}</div></div>
+      </section>
+    );
+  }
+  if (variant === 'quote') {
+    return (
+      <section id={section.id} className={band(section)}>
+        <div className="wrap story-quote">{text}</div>
+      </section>
+    );
+  }
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className={`wrap story ${variant === 'photo-right' ? 'story-reverse' : ''}`}>
+        <Photo photo={photo} n={3} className="story-photo reveal" label={ctx.labels.photo} />
+        {text}
+      </div>
+    </section>
+  );
+};
+
+/** A price still to add: a quiet dash in the price column (the section's note says so once, above the list). */
+const PricePending = () => <span className="price price-pending" aria-hidden="true">–</span>;
+
+const NO_ALTS: Record<string, string> = {};
+
+/**
+ * How wide a type-led hero's mark is, in em, at its longest line: Chinese characters are one em, capitals and digits
+ * wider than lower case. The stylesheet sizes the mark so that line fits its column instead of breaking mid-word (#504).
+ */
+const markEm = (mark: string) =>
+  Math.max(1, ...mark.split('\n').map((line) => [...line].reduce((w, c) => w + (/[\u3400-\u9fff\uff00-\uffef]/.test(c) ? 1 : /[A-Z0-9]/.test(c) ? 0.72 : c === ' ' ? 0.3 : 0.58), 0)));
+
+// A dotted leader only runs to something: a price or the price-to-add dash. A plain list of names (no price,
+// not a placeholder) gets none, so it never reads like a price list with the prices taken out.
+const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const groups = (
+    <div className="menu">
+      {section.groups?.map((group) => (
+        <div key={group.title} className="menu-group reveal">
+          <Sub>{group.title}</Sub>
+          {group.note && <p className="menu-note">{group.note}</p>}
+          {group.items.map((item) => (
+            <div key={item.title} className="menu-item">
+              <Ex item={item} ctx={ctx} />
+              <div className="menu-line"><span className="menu-name">{item.title}</span>{(item.price || section.placeholder) && <span className="menu-dots" aria-hidden="true" />}{item.price ? <span className="price">{item.price}</span> : section.placeholder && <PricePending />}</div>
+              {item.text && <p>{item.text}</p>}
+              {section.itemLinks && <TextLink cta={item.cta} href={ctx.href} />}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap">
+        <Heading section={section} level={ctx.level}><TextLink cta={section.link} href={ctx.href} /></Heading>
+        {section.variant === 'photo' ? (
+          <div className="menu-photo">
+            <Photo photo={section.photo ?? section.heading} n={2} className="story-photo reveal" label={ctx.labels.photo} />
+            {groups}
+          </div>
+        ) : groups}
+      </div>
+    </section>
+  );
+};
+
+const Pricing = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band(section)}>
+    <div className="wrap">
+      <Heading section={section} level={ctx.level} center={section.variant !== 'rows'} />
+      {section.variant === 'rows' && section.smallPrint && <p className="menu-note">{section.smallPrint}</p>}
+      {section.variant === 'rows' ? (
+        <div className="price-rows">
+          {section.items?.map((item) => (
+            <article key={item.title} className="price-row reveal">
+              <div><Ex item={item} ctx={ctx} /><Sub>{item.title}</Sub>{item.text && <p>{item.text}</p>}</div>
+              <div className="price-row-end">
+                {item.price ? <span className="price">{item.price}</span> : section.placeholder && <PricePending />}
+                <TextLink cta={item.cta} href={ctx.href} />
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="tiers">
+          {section.items?.map((item) => (
+            <article key={item.title} className={`tier reveal${item.featured ? ' tier-featured' : ''}`}>
+              <Ex item={item} ctx={ctx} />
+              <Sub>{item.title}</Sub>
+              {item.price && <p className="tier-price">{item.price}</p>}
+              {item.text && <p>{item.text}</p>}
+              {item.bullets && <ul className="ticks">{item.bullets.map((b) => <li key={b}><Icon name="check" />{b}</li>)}</ul>}
+              <Btn cta={item.cta} style={item.featured ? 'btn-primary' : 'btn-outline'} href={ctx.href} />
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+);
+
+const GalleryView = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band(section)}>
+    <div className="wrap">
+      <Heading section={section} level={ctx.level} />
+      <div className={`gallery gallery-${section.variant ?? 'grid'}`}>
+        {section.items?.map((item, i) => (
+          <figure key={item.title} className="reveal">
+            <Photo photo={item.photo ?? item.title} n={i} className="gallery-photo" label={ctx.labels.photo} small />
+            <figcaption><Ex item={item} ctx={ctx} />{item.title}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+const Team = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  if (section.variant === 'grid') {
+    return (
+      <section id={section.id} className={band(section)}>
+        <div className="wrap">
+          <Heading section={section} level={ctx.level} />
+          <div className="products products-compact">
+            {section.items?.map((item, i) => (
+              <article key={item.title} className="product reveal">
+                <Photo photo={item.photo ?? item.title} n={i} className="product-photo" label={ctx.labels.photo} small />
+                <div className="product-text"><Ex item={item} ctx={ctx} /><Sub>{item.title}</Sub>{item.meta && <p className="meta">{item.meta}</p>}{item.text && <p>{item.text}</p>}</div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  return <Story section={{ ...section, variant: 'photo-right' }} ctx={ctx} />;
+};
+
+const Faq = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const list = (
+    <div className="faq">
+      {section.items?.map((item) => (
+        <details key={item.title} className="reveal">
+          <summary>{item.title}<Icon name="plus" /></summary>
+          <p>{item.text}</p>
+        </details>
+      ))}
+    </div>
+  );
+  if (section.variant === 'columns') {
+    return (
+      <section id={section.id} className={band(section)}>
+        <div className="wrap faq-columns">
+          <Heading section={section} level={ctx.level} />
+          {list}
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap wrap-narrow">
+        <Heading section={section} level={ctx.level} center />
+        {list}
+      </div>
+    </section>
+  );
+};
+
+const Steps = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band(section)}>
+    <div className="wrap">
+      <Heading section={section} level={ctx.level} />
+      <ol className={`steps steps-${section.variant ?? 'cards'}`}>
+        {section.items?.map((item, i) => (
+          <li key={item.title} className="step reveal">
+            <span className="step-num" aria-hidden="true">{i + 1}</span>
+            <div><Ex item={item} ctx={ctx} /><Sub>{item.title}</Sub>{item.text && <p>{item.text}</p>}</div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+);
+
+const CallToAction = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const Title = ctx.level === 1 ? 'h1' : 'h2';
+  const variant = section.variant ?? 'closing';
+  if (variant === 'band') {
+    return (
+      <section id={section.id} className="band tone-plain">
+        <div className="wrap">
+          <div className="cta-band">
+            <div className="cta-band-text reveal">
+              {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+              {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+              {section.body && <p className="lead">{section.body}</p>}
+              <Actions section={section} href={ctx.href} invert />
+              {section.smallPrint && <p className="small">{section.smallPrint}</p>}
+            </div>
+            <Photo photo={section.photo ?? section.heading} n={2} className="cta-band-photo" label={ctx.labels.photo} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (variant === 'banner') {
+    return (
+      <section id={section.id} className="wrap banner-wrap">
+        <div className="banner reveal">
+          {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+          {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+          {section.body && <p>{section.body}</p>}
+          <Actions section={section} href={ctx.href} invert />
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap closing reveal">
+        {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+        {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+        {section.body && <p className="lead">{section.body}</p>}
+        <Actions section={section} href={ctx.href} />
+      </div>
+    </section>
+  );
+};
+
+/** Today's ISO weekday (1 Monday … 7 Sunday), read after hydration so the prerendered page never depends on it. */
+const useToday = () => {
+  const [today, setToday] = useState(0);
+  useEffect(() => setToday(((new Date().getDay() + 6) % 7) + 1), []);
+  return today;
+};
+
+const Blocks = ({ section, labels }: { section: Section; labels?: Record<string, string> }) => {
+  const today = useToday();
+  return (
+    <div className="blocks">
+      {section.blocks?.map((block) => (
+        <div key={block.title} className={`block${block.kind === 'hours' ? ' block-hours' : ''}`}>
+          <Sub className="block-title">{block.title}</Sub>
+          {block.lines?.map((line) => <p key={line}>{line}</p>)}
+          <FactLink cta={block.cta} block />
+          {block.rows && (
+            <dl className="rows">
+              {block.rows.map((row) => {
+                // An opening-hours table marks today, so a visitor sees at a glance whether it is open.
+                const isToday = block.kind === 'hours' && row.day === today;
+                return (
+                  <div key={row.label} className={isToday ? 'row-today' : undefined} aria-current={isToday ? 'date' : undefined}>
+                    <dt>{row.label}{isToday && labels?.today ? <span className="today-tag"> · {labels.today}</span> : null}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/** A drawn, clearly illustrative map in the site's own colours: streets and one pin, so the slot looks finished. */
+const MapArt = () => (
+  <svg className="map-art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g className="streets">
+      <path d="M-10 80 C 90 70 160 110 250 95 S 380 60 420 70" strokeWidth="14" />
+      <path d="M-10 210 C 80 220 170 190 260 205 S 360 240 420 230" strokeWidth="10" />
+      <path d="M120 -10 C 115 80 140 170 125 310" strokeWidth="12" />
+      <path d="M290 -10 C 300 90 280 200 300 310" strokeWidth="8" />
+      <path d="M-10 150 L 420 145" strokeWidth="5" />
+      <path d="M200 -10 L 210 310" strokeWidth="4" />
+    </g>
+    <path className="pin" d="M205 128c-13 0-23 10-23 23 0 17 23 39 23 39s23-22 23-39c0-13-10-23-23-23zm0 31a8 8 0 110-16 8 8 0 010 16z" />
+  </svg>
+);
+
+const Visit = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band({ ...section, tone: section.tone ?? 'tint' })}>
+    <div className="wrap visit">
+      <div className="visit-text">
+        <Heading section={section} level={ctx.level} />
+        <Blocks section={section} labels={ctx.labels} />
+        <Actions section={section} href={ctx.href} />
+      </div>
+      {section.variant === 'photo' ? (
+        <Photo photo={section.photo ?? section.heading} n={1} className="visit-map" label={ctx.labels.photo} />
+      ) : (
+        <div role="img" aria-label={section.map ?? ctx.labels.map} className="visit-map map-slot">
+          <MapArt />
+          <span className="ph-pill"><Icon name="map" />{section.map ?? ctx.labels.map}</span>
+        </div>
+      )}
+    </div>
+  </section>
+);
+
+/** Days to go to a date (YYYY-MM-DD), worked out once when the page loads: no timer. Negative after the day. */
+const daysTo = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const now = new Date();
+  return Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+};
+
+const Countdown = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const [days] = useState(() => (section.date ? daysTo(section.date) : -1));
+  // After the day the section shows nothing.
+  if (!section.date || days < 0) return null;
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap wrap-narrow reveal" style={{ textAlign: 'center' }}>
+        {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+        {days === 0
+          ? <p role="status" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.5rem, 4vw, 2.25rem)', margin: 0 }}>{ctx.labels.countdownToday}</p>
+          : <p role="status" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.5rem, 4vw, 2.25rem)', margin: 0 }}><strong style={{ display: 'block', fontSize: 'clamp(3rem, 12vw, 5.5rem)', lineHeight: 1, color: 'var(--primary)' }}>{days}</strong>{section.heading}</p>}
+      </div>
+    </section>
+  );
+};
+
+/** Site data (flag site_data) adds its address to each published page. Without it (preview, export) check-in is a labelled demo. */
+const siteDataSettings = () => {
+  if (typeof document === 'undefined') return null;
+  const endpoint = document.querySelector<HTMLMetaElement>('meta[name="midas-site-data"]')?.content;
+  if (!endpoint || !/^https?:\/\//.test(endpoint)) return null;
+  return { endpoint, turnstile: document.querySelector<HTMLMetaElement>('meta[name="midas-site-data-turnstile"]')?.content ?? '' };
+};
+
+/** A guest's own RSVP on site data: its id and edit token, kept in this browser per site address so the guest can change it. */
+type SavedReply = { id: string; editToken: string; data?: Record<string, string> };
+const replyKey = (endpoint: string) => `midas-rsvp:${endpoint}`;
+const readReply = (endpoint: string): SavedReply | null => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(replyKey(endpoint)) ?? 'null') as Partial<SavedReply> | null;
+    return typeof kept?.id === 'string' && typeof kept.editToken === 'string' ? { id: kept.id, editToken: kept.editToken } : null;
+  } catch {
+    return null;
+  }
+};
+const writeReply = (endpoint: string, reply: SavedReply | null) => {
+  try {
+    // Only the id and the token: the reply itself is read back from Midas, so it never sits in the browser.
+    if (reply) localStorage.setItem(replyKey(endpoint), JSON.stringify({ id: reply.id, editToken: reply.editToken }));
+    else localStorage.removeItem(replyKey(endpoint));
+  } catch {
+    // Private windows may refuse storage: the guest can still reply, just not change it later from this device.
+  }
+};
+
+type Arrival = { id: string; name: string; at: string };
+const sessionKey = (endpoint: string) => `midas-checkin:${endpoint}`;
+const readSession = (endpoint: string) => {
+  try {
+    return sessionStorage.getItem(sessionKey(endpoint)) ?? '';
+  } catch {
+    return '';
+  }
+};
+const writeSession = (endpoint: string, token: string) => {
+  try {
+    if (token) sessionStorage.setItem(sessionKey(endpoint), token);
+    else sessionStorage.removeItem(sessionKey(endpoint));
+  } catch {
+    // Private windows may refuse storage: the usher signs in again after a reload.
+  }
+};
+const recordId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+
+/**
+ * A guest app's Check-in page on site data (flag guest_checkin, proposal P8 S3): an usher signs in with the code the hosts
+ * set in Midas, then checks each guest in by name and sees who has arrived. Guest names are shown as text, never as HTML.
+ */
+const CheckIn = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const { labels, locale } = ctx;
+  const [settings, setSettings] = useState<ReturnType<typeof siteDataSettings>>(null);
+  const [bearer, setBearer] = useState('');
+  const [arrivals, setArrivals] = useState<Arrival[]>([]);
+  const [state, setState] = useState<'idle' | 'sending' | 'demo'>('idle');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const [needCheck, setNeedCheck] = useState(false);
+  const [token, setToken] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const found = siteDataSettings();
+    setSettings(found);
+    if (found) setBearer(readSession(found.endpoint));
+  }, []);
+  useEffect(() => {
+    if (!needCheck || !settings?.turnstile || !box.current) return;
+    let active = true;
+    loadTurnstile().then(
+      (ts) => {
+        if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
+      },
+      () => active && setError(labels.checkinFailed ?? ''),
+    );
+    return () => {
+      active = false;
+    };
+  }, [needCheck, settings, locale, labels.checkinFailed]);
+  const call = async (method: string, path: string, body?: unknown, auth = bearer) => {
+    const res = await fetch(`${settings!.endpoint}${path}`, {
+      method,
+      headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: res.ok, status: res.status, json };
+  };
+  const signOut = (message = '') => {
+    if (settings) writeSession(settings.endpoint, '');
+    setBearer('');
+    setArrivals([]);
+    setDone('');
+    setError(message);
+  };
+  const failed = (status: number, code: unknown) => {
+    if (code === 'wrongCode' || status === 401) return signOut(labels.checkinWrongCode ?? '');
+    if (code === 'captchaFailed') {
+      setNeedCheck(true);
+      return setError(labels.checkinCaptcha ?? '');
+    }
+    if (code === 'signInClosedToday') return setError(labels.checkinClosedToday ?? labels.checkinRateLimited ?? '');
+    setError(code === 'rateLimited' ? labels.checkinRateLimited ?? '' : labels.checkinFailed ?? '');
+  };
+  const load = async (auth: string) => {
+    const out = await call('GET', '/checkin', undefined, auth);
+    if (!out.ok) return failed(out.status, out.json.error);
+    const records = Array.isArray(out.json.records) ? (out.json.records as { id?: unknown; data?: { name?: unknown; at?: unknown } }[]) : [];
+    setArrivals(
+      records
+        .map((r) => ({ id: String(r.id ?? ''), name: String(r.data?.name ?? ''), at: String(r.data?.at ?? '') }))
+        .filter((r) => r.name)
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    );
+  };
+  useEffect(() => {
+    if (settings && bearer) load(bearer).catch(() => setError(labels.checkinFailed ?? ''));
+    // Only when a session starts or is restored after a reload.
+  }, [settings, bearer]);
+  const signIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get('usher_code') ?? '').trim();
+    if (!code) return setError(labels.checkinWrongCode ?? '');
+    setError('');
+    if (!settings) return setState('demo');
+    if (needCheck && settings.turnstile && !token) return setError(labels.checkinCaptcha ?? '');
+    setState('sending');
+    try {
+      const out = await call('POST', '/session', { code, 'cf-turnstile-response': token }, '');
+      if (out.ok && typeof out.json.token === 'string') {
+        writeSession(settings.endpoint, out.json.token);
+        setNeedCheck(false);
+        setBearer(out.json.token);
+      } else failed(out.status, out.json.error);
+    } catch {
+      setError(labels.checkinFailed ?? '');
+    }
+    setState('idle');
+    if (token && widget.current) {
+      setToken('');
+      (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
+    }
+  };
+  const checkIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = String(new FormData(form).get('guest_name') ?? '').trim().slice(0, 200);
+    if (!name) return setError(labels.checkinNameRequired ?? '');
+    setError('');
+    setState('sending');
+    try {
+      const arrival = { id: recordId(), name, at: new Date().toISOString() };
+      const out = await call('PUT', `/checkin/${encodeURIComponent(arrival.id)}`, { data: { name, at: arrival.at } });
+      if (out.ok) {
+        setArrivals((list) => [arrival, ...list]);
+        setDone((labels.checkinDone ?? '').replace('{name}', name));
+        form.reset();
+      } else failed(out.status, out.json.error);
+    } catch {
+      setError(labels.checkinFailed ?? '');
+    }
+    setState('idle');
+  };
+  const time = (at: string) => {
+    const d = new Date(at);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  };
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap wrap-narrow reveal">
+        {section.heading && <Heading section={section} level={ctx.level} />}
+        <p className="para">{labels.checkinHelp}</p>
+        {state === 'demo' ? (
+          <p role="status" className="notice">{labels.checkinDemo}</p>
+        ) : !bearer ? (
+          <form onSubmit={signIn} noValidate className="form">
+            <label>{labels.checkinCode}<input name="usher_code" type="password" autoComplete="off" maxLength={64} aria-invalid={Boolean(error)} /></label>
+            {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
+            {error && <p role="alert" className="form-error">{error}</p>}
+            <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.checkinSigningIn ?? labels.checkinSignIn : labels.checkinSignIn}</button>
+          </form>
+        ) : (
+          <>
+            <form onSubmit={checkIn} noValidate className="form">
+              <label>{labels.checkinName}<input name="guest_name" autoComplete="off" maxLength={200} aria-invalid={Boolean(error)} /></label>
+              {error && <p role="alert" className="form-error">{error}</p>}
+              {done && !error && <p role="status" className="notice">{done}</p>}
+              <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.checkinSending ?? labels.checkinSend : labels.checkinSend}</button>
+              <button type="button" className="btn btn-outline" onClick={() => signOut()}>{labels.checkinSignOut}</button>
+            </form>
+            <p className="small">{arrivals.length ? (labels.checkinArrived ?? '').replace('{count}', String(arrivals.length)) : labels.checkinNone}</p>
+            {arrivals.length > 0 && (
+              <ul className="ticks">{arrivals.map((a) => <li key={a.id}><Icon name="check" />{a.name}{time(a.at) && <span className="small"> · {time(a.at)}</span>}</li>)}</ul>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/** The longest blessing the page sends (BLESSING_MAX in packages/ai/src/blessing.ts). */
+const BLESSING_MAX = 1000;
+
+/**
+ * A guest app's Blessing page on site data (flag guest_blessing): a guest leaves their name and a few words, saved in the
+ * site's guest data for the couple. Guests cannot read blessings back, so the page only thanks them. Same spam controls
+ * as the contact form: a hidden field, the minimum fill time and Turnstile when the site has it.
+ */
+const Blessing = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const { labels, locale, page } = ctx;
+  const [settings, setSettings] = useState<ReturnType<typeof siteDataSettings>>(null);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'demo'>('idle');
+  const [error, setError] = useState('');
+  const [startedAt, setStartedAt] = useState(0);
+  const [token, setToken] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | undefined>(undefined);
+  // Read after hydration, so the prerendered HTML and the first client render match.
+  useEffect(() => {
+    setSettings(siteDataSettings());
+    setStartedAt(Date.now());
+  }, []);
+  useEffect(() => {
+    if (!settings?.turnstile || !box.current) return;
+    let active = true;
+    loadTurnstile().then(
+      (ts) => {
+        if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
+      },
+      () => active && setError(labels.blessingFailed ?? ''),
+    );
+    return () => {
+      active = false;
+    };
+  }, [settings, locale, labels.blessingFailed]);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get('name') ?? '').trim().slice(0, 200);
+    const message = String(data.get('blessing') ?? '').trim().slice(0, BLESSING_MAX);
+    if (!name || !message) return setError(labels.blessingRequired ?? '');
+    setError('');
+    if (!settings) return setState('demo');
+    if (settings.turnstile && !token) return setError(labels.blessingCaptcha ?? '');
+    setState('sending');
+    try {
+      // Stored as text and shown to the couple as text.
+      const res = await fetch(`${settings.endpoint}/blessing`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ data: { name, message, _page: `/${page}`, _locale: locale }, fax_number: String(data.get('fax_number') ?? ''), _t: String(startedAt), 'cf-turnstile-response': token }),
+      });
+      if (res.ok) return setState('sent');
+      const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+      setError(code === 'rateLimited' ? labels.blessingRateLimited ?? '' : code === 'captchaFailed' ? labels.blessingCaptcha ?? '' : code === 'collectionFull' ? labels.blessingClosed ?? '' : labels.blessingFailed ?? '');
+    } catch {
+      setError(labels.blessingFailed ?? '');
+    }
+    setState('idle');
+    if (token && widget.current) {
+      setToken('');
+      (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
+    }
+  };
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap wrap-narrow reveal">
+        {section.heading && <Heading section={section} level={ctx.level} />}
+        {state === 'sent' ? (
+          <p role="status" className="notice">{labels.blessingSent}</p>
+        ) : state === 'demo' ? (
+          <p role="status" className="notice">{labels.blessingDemo}</p>
+        ) : (
+          <form onSubmit={submit} noValidate className="form">
+            <label>{labels.blessingName}<input name="name" autoComplete="name" maxLength={200} aria-invalid={Boolean(error)} /></label>
+            <label>{labels.blessingMessage}<textarea name="blessing" rows={4} maxLength={BLESSING_MAX} aria-invalid={Boolean(error)} /></label>
+            <p className="small form-note">{labels.blessingHelp}{ctx.privacy && labels.formPrivacy && <> <a href={ctx.href(ctx.privacy)}>{labels.formPrivacy}</a></>}</p>
+            {/* Spam trap: hidden from people and screen readers. Bots that fill every field are dropped quietly. */}
+            <div className="hp" aria-hidden="true"><label>Fax<input name="fax_number" tabIndex={-1} autoComplete="off" /></label></div>
+            {settings?.turnstile && <div ref={box} className="form-check" />}
+            {error && <p role="alert" className="form-error">{error}</p>}
+            <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.blessingSending ?? labels.blessingSend : labels.blessingSend}</button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+};
+
+// A contact line's Call or Open map link (flag shop_facts, ADR 0016): the builder sets it only from the owner's facts
+// (`withFactButtons` in @midas/ai). Only a tel: number or an https map link is ever drawn; anything else draws nothing.
+const FACT_LINK = /^(tel:\+?[1-9]\d{7,14}$|https:\/\/)/;
+// A bare `mailto:` (a print shop's Email row, flag print_contact_email) means "this row's own address": it is drawn
+// only when the row's text is a plain email address, so a placeholder such as "[Email address]" gets no link and a
+// changed address never leaves a link to the old one.
+const PLAIN_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const factHref = (cta: Cta | undefined, text: string | undefined): string | undefined => {
+  if (cta?.href === 'mailto:') return text && PLAIN_EMAIL.test(text.trim()) ? `mailto:${text.trim()}` : undefined;
+  return cta?.href && FACT_LINK.test(cta.href) ? cta.href : undefined;
+};
+// A Visit or contact block's own line (`block`) gets the same link in a paragraph of its own.
+function FactLink({ cta, block, text }: { cta?: Cta; block?: boolean; text?: string }) {
+  const href = factHref(cta, text);
+  if (!cta || !href) return null;
+  const link = <a href={href} className="text-link" {...(href.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{cta.label}<Icon name="arrow" /></a>;
+  return block ? <p>{link}</p> : <><br />{link}</>;
+}
+
+const Contact = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band(section)}>
+    <div className="wrap contact">
+      <div>
+        {section.placeholder && <PlaceholderTag label={ctx.labels.placeholder} />}
+        <Heading section={section} level={ctx.level} />
+        <Blocks section={section} labels={ctx.labels} />
+        {section.items && (
+          <ul className="contact-list">
+            {section.items.map((item) => (
+              <li key={item.title}>
+                <span className="hl-icon"><Icon name={item.icon ?? 'spark'} /></span>
+                <span><strong>{item.title}</strong>{item.text && <><br />{item.text}</>}<FactLink cta={item.cta} text={item.text} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="panel reveal">
+        <ContactForm labels={ctx.labels} page={ctx.page} locale={ctx.locale} booking={section.booking} rsvp={section.rsvp} quote={section.quote} sample={section.sample} contact={section.contact} collection={section.collection} privateChoice={section.privateChoice} consultation={section.consultation} />
+        {ctx.privacy && ctx.labels.formPrivacy && <p className="small form-note"><a href={ctx.href(ctx.privacy)}>{ctx.labels.formPrivacy}</a></p>}
+      </div>
+    </div>
+    {section.variant === 'form-map' && (
+      <div className="wrap contact-map">
+        <div role="img" aria-label={section.map ?? ctx.labels.map} className="visit-map map-slot">
+          <span className="ph-pill"><Icon name="map" />{section.map ?? ctx.labels.map}</span>
+        </div>
+      </div>
+    )}
+  </section>
+);
+
+/** WhatsApp click-to-chat, only for a real number in international form: a placeholder never becomes a dead link. */
+const whatsappHref = (value: string, message?: string) => {
+  const digits = value.replace(/[\s\-().]/g, '');
+  if (!/^\+?[1-9]\d{7,14}$/.test(digits)) return null;
+  return `https://wa.me/${digits.replace(/^\+/, '')}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+};
+
+/**
+ * The WeChat card (A-S4): the owner's own QR code image, from the site's own images only (never a sample, never made
+ * from the ID), and the ID with a copy button. Either can be missing. Styled inline, so pages without a QR render
+ * byte for byte as before (their CSS is unchanged).
+ */
+const WeChatCard = ({ channel, labels }: { channel: Channel; labels: Record<string, string> }) => {
+  const root = useContext(SiteRoot);
+  const [copied, setCopied] = useState(false);
+  const qr = typeof channel.qr === 'object' && channel.qr.src?.startsWith('/images/') ? channel.qr : null;
+  const copy = () => {
+    void navigator.clipboard?.writeText(channel.value).then(() => setCopied(true), () => undefined);
+  };
+  return (
+    <article className="channel reveal">
+      <span className="hl-icon"><Icon name="chat" /></span>
+      <Sub>{labels.wechat ?? 'WeChat'}</Sub>
+      {qr && <img className="channel-qr" src={resolveSrc(qr.src!, root)} alt={qr.alt ?? labels.wechatQr ?? 'WeChat QR code'} width={192} height={192} loading="lazy" decoding="async" style={{ height: 'auto', objectFit: 'contain' }} />}
+      {channel.value && (
+        <>
+          <p className="channel-value">{labels.wechatId ?? 'WeChat ID'}: {channel.value}</p>
+          <button type="button" className="btn btn-outline btn-small" onClick={copy} data-copy={channel.value}>{labels.wechatCopy ?? 'Copy WeChat ID'}</button>
+          <span className="sr-only" role="status">{copied ? labels.wechatCopied ?? 'Copied' : ''}</span>
+        </>
+      )}
+    </article>
+  );
+};
+
+/** Spec 22.11: WhatsApp and WeChat, the way many Hong Kong and mainland customers prefer to get in touch. */
+const Messaging = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
+  <section id={section.id} className={band(section)}>
+    <div className="wrap">
+      {section.placeholder && <PlaceholderTag label={ctx.labels.placeholder} />}
+      <Heading section={section} level={ctx.level} />
+      <div className="channels">
+        {section.channels?.map((channel) => {
+          if (channel.kind === 'whatsapp') {
+            const link = whatsappHref(channel.value, channel.message);
+            return (
+              <article key="whatsapp" className="channel reveal">
+                <span className="hl-icon"><Icon name="chat" /></span>
+                <Sub>{ctx.labels.whatsapp ?? 'WhatsApp'}</Sub>
+                {link ? (
+                  <>
+                    <p className="channel-value">{channel.value}</p>
+                    <a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">{ctx.labels.whatsappCta ?? 'Chat on WhatsApp'}</a>
+                  </>
+                ) : <p className="channel-value">{channel.value}</p>}
+              </article>
+            );
+          }
+          return <WeChatCard key="wechat" channel={channel} labels={ctx.labels} />;
+        })}
+      </div>
+    </div>
+  </section>
+);
+
+/** The same rule as `fileHref` in @midas/generator-web-base: the site's own /files/ or an https link, else null. */
+const fileHref = (href?: string): string | null => {
+  const value = href?.trim();
+  if (!value) return null;
+  if (/^\/files\/[^\s?#\\]+$/.test(value)) return value.split('/').includes('..') || /%2e|%2f|%5c/i.test(value) ? null : value;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.includes('.') && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * #1852: the owner's files to download (artwork templates, price lists). A file without a link shows "to add" and is
+ * never a link. Styled inline on the messaging cards' classes, so other pages' CSS is unchanged.
+ */
+const Downloads = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const root = useContext(SiteRoot);
+  const words = section.fileLabels ?? { download: 'Download', toAdd: 'File to add' };
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap">
+        {section.placeholder && <PlaceholderTag label={ctx.labels.placeholder} />}
+        <Heading section={section} level={ctx.level} />
+        <ul className="channels" style={{ listStyle: 'none', padding: 0 }}>
+          {section.files?.map((file, i) => {
+            const href = fileHref(file.href);
+            const meta = [file.format, file.size].filter(Boolean).join(' · ');
+            const own = href?.startsWith('/');
+            return (
+              <li key={`${file.title}-${i}`} className="channel reveal">
+                <span className="hl-icon"><Icon name="download" /></span>
+                <Sub>{file.title}</Sub>
+                {meta && <p className="channel-value" style={{ fontWeight: 400 }}>{meta}</p>}
+                {file.note && <p>{file.note}</p>}
+                {href ? (
+                  <a className="btn btn-outline btn-small" href={own ? resolveSrc(href, root) : href} {...(own ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}>
+                    {words.download}<span className="sr-only">: {file.title}</span>
+                  </a>
+                ) : <p className="tag" style={{ marginBottom: 0 }}>{words.toAdd}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+};
+
+const SectionView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  switch (section.kind) {
+    case 'hero': return <Hero section={section} ctx={ctx} />;
+    case 'highlights': case 'features': case 'cards':
+      return <Highlights section={{ ...section, variant: section.variant ?? (section.kind === 'highlights' ? 'strip' : 'grid') }} ctx={ctx} />;
+    case 'products': return <Products section={section} ctx={ctx} />;
+    case 'story': case 'split': return <Story section={section} ctx={ctx} />;
+    case 'menu': return <MenuView section={section} ctx={ctx} />;
+    case 'pricing': return <Pricing section={section} ctx={ctx} />;
+    case 'gallery': return <GalleryView section={section} ctx={ctx} />;
+    case 'team': return <Team section={section} ctx={ctx} />;
+    case 'faq': return <Faq section={section} ctx={ctx} />;
+    case 'steps': return <Steps section={section} ctx={ctx} />;
+    case 'cta': return <CallToAction section={section} ctx={ctx} />;
+    case 'banner': return <CallToAction section={{ ...section, variant: section.variant ?? 'banner' }} ctx={ctx} />;
+    case 'visit': return <Visit section={section} ctx={ctx} />;
+    case 'contact': return <Contact section={section} ctx={ctx} />;
+    case 'messaging': return <Messaging section={section} ctx={ctx} />;
+    case 'countdown': return <Countdown section={section} ctx={ctx} />;
+    case 'checkin': return <CheckIn section={section} ctx={ctx} />;
+    case 'blessing': return <Blessing section={section} ctx={ctx} />;
+    case 'downloads': return <Downloads section={section} ctx={ctx} />;
+    case 'note':
+      return (
+        <section className="wrap">
+          <aside className={`note${section.variant === 'quiet' ? ' note-quiet' : ''}`}>
+            {section.heading && <strong>{section.heading}</strong>}
+            <p>{section.body}</p>
+          </aside>
+        </section>
+      );
+    default: {
+      const Title = ctx.level === 1 ? 'h1' : 'h2';
+      return (
+        <section id={section.id} className={band(section)}>
+          <div className="wrap wrap-narrow reveal">
+            {section.placeholder && <PlaceholderTag label={ctx.labels.placeholder} />}
+            {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
+            {section.heading && <Title style={keep}>{words(section.heading)}</Title>}
+            {section.body && <p className="lead">{section.body}</p>}
+            <Copy section={section} />
+            {/* "document": a long read such as a privacy notice, with sub-headed parts in one calm column. */}
+            {section.variant === 'document' && section.blocks?.map((block) => (
+              <div key={block.title} className="doc-part">
+                <Sub className="doc-title">{block.title}</Sub>
+                {block.lines?.map((line) => <p key={line} className="para">{line}</p>)}
+              </div>
+            ))}
+            <Actions section={section} href={ctx.href} />
+          </div>
+        </section>
+      );
+    }
+  }
+};
+
+const DEFAULT_LABELS: Record<string, string> = { photo: 'Photo', map: 'Map', social: 'Follow us' };
+
+/** Social networks by name, with a plain icon (not the brand's logo). Names are the same in every language but one. */
+const NETWORKS: Record<string, { name: string; zh?: string; hans?: string; icon: string }> = {
+  instagram: { name: 'Instagram', icon: 'camera' },
+  facebook: { name: 'Facebook', icon: 'users' },
+  whatsapp: { name: 'WhatsApp', icon: 'chat' },
+  xiaohongshu: { name: 'Xiaohongshu', zh: '小紅書', hans: '小红书', icon: 'book' },
+  youtube: { name: 'YouTube', icon: 'star' },
+  tiktok: { name: 'TikTok', icon: 'spark' },
+  threads: { name: 'Threads', icon: 'chat' },
+  linkedin: { name: 'LinkedIn', icon: 'users' },
+  x: { name: 'X', icon: 'chat' },
+};
+
+/** The owner's social profiles in the footer (22.2): https only, opened without sending where the visitor came from. */
+const SocialLinks = ({ links, label, locale }: { links?: Site['socialLinks']; label: string; locale: string }) => {
+  const safe = (links ?? []).filter((l) => /^https:\/\//.test(l.url));
+  if (!safe.length) return null;
+  return (
+    <ul className="footer-social" aria-label={label}>
+      {safe.map((l) => {
+        const n = NETWORKS[l.network];
+        const name = l.label ?? (locale === 'zh-Hans' ? n?.hans : locale.startsWith('zh') ? n?.zh : undefined) ?? n?.name ?? new URL(l.url).hostname;
+        return <li key={l.url}><a href={l.url} rel="noopener noreferrer" data-network={l.network}><Icon name={n?.icon ?? 'globe'} />{name}</a></li>;
+      })}
+    </ul>
+  );
+};
+
+export const App = ({ path }: { path: string }) => {
+  const page = site.pages.find((p) => p.path === path) ?? site.pages[0]!;
+  const locale = page.locale ?? site.language;
+  const labels = { ...DEFAULT_LABELS, ...site.labels, ...site.localeLabels?.[locale] };
+  const depth = page.path === '' ? 0 : page.path.split('/').length;
+  const siteRoot = '../'.repeat(depth) || './';
+  const href = (target: string) => {
+    const root = siteRoot;
+    if (target.includes('#')) {
+      const [pagePart, hash] = target.split('#');
+      if (!pagePart || pagePart === page.path) return `#${hash}`;
+      return `${root}${pagePart}/#${hash}`;
+    }
+    return `${root}${target ? `${target}/` : ''}`;
+  };
+  const sameLocale = site.pages.filter((p) => (p.locale ?? site.language) === locale);
+  // The privacy notice is linked from the footer and the contact form, not the main menu.
+  // A print shop's category pages (role "detail", flag print_category_pages) are reached from the Products page, not the menu.
+  const menuPages = sameLocale.filter((p) => p.role !== 'privacy' && p.role !== 'detail');
+  const privacy = sameLocale.find((p) => p.role === 'privacy')?.path;
+  const others = [...new Set(site.pages.map((p) => p.locale ?? site.language))].filter((l) => l !== locale);
+  // A page's translations live under their locale's prefix: "zh" is the Chinese home, "zh/menu" the Chinese menu; "en/" the
+  // same for a Chinese-first site's English pages (flag en_second_locale).
+  const basePath = (p: Page) => (p.locale && (p.path === 'zh' || p.path === 'en') ? '' : p.locale && /^(zh|en)\//.test(p.path) ? p.path.slice(3) : p.path);
+  /** The same page in another language, or that language's homepage when it has no translation. */
+  const pageIn = (l: string, base = basePath(page)) => {
+    const inLocale = site.pages.filter((p) => (p.locale ?? site.language) === l);
+    return inLocale.find((p) => basePath(p) === base) ?? inLocale[0]!;
+  };
+  // The header button points at the visitor's language when that page has a translation.
+  const navCtaPage = site.navCta ? pageIn(locale, site.navCta.page).path : '';
+
+  useEffect(() => {
+    const items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          seen.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    items.forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, []);
+
+  // A contact section with its own details already says everything a visit section would.
+  const contactHasDetails = page.sections.some((s) => s.kind === 'contact' && (s.blocks?.length || s.items?.length));
+  const shown = contactHasDetails ? page.sections.filter((s) => s.kind !== 'visit') : page.sections;
+  const dropping = dropsUnfilled();
+  const unfilledOut = dropping ? shown.filter((s) => !unfilled(s)) : shown;
+  const sections = ownerOnlyHidden() ? unfilledOut.filter((s) => !s.ownerNote) : unfilledOut;
+  const hasHero = sections[0]?.kind === 'hero';
+  const links = (
+    <>
+      {menuPages.map((p) => (
+        <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>
+      ))}
+      {others.map((l) => {
+        const target = pageIn(l);
+        return <a key={l} href={href(target.path)} lang={langTag(l)} hrefLang={langTag(l)} data-locale={l} className="lang-link"><Icon name="globe" />{site.localeNames?.[l] ?? l}</a>;
+      })}
+    </>
+  );
+  const footerColumns = site.footerVariant === 'columns';
+  return (
+    <SiteRoot.Provider value={siteRoot}>
+    <PhotoAlts.Provider value={site.localePhotoAlts?.[locale] ?? NO_ALTS}>
+    <div style={vars} data-direction={t.direction ?? 'warm-watercolor'} data-page-path={page.path} className="site">
+      <a href="#main" className="skip">{labels.skip}</a>
+      <header className="nav">
+        <nav aria-label={labels.nav} className="wrap nav-row">
+          <a href={href(sameLocale[0]?.path ?? '')} className="brand" {...(site.monogram ? { style: MONOGRAM_BRAND } : {})}>{site.monogram ? <><Monogram letters={site.monogram} /><span>{labels.brand ?? site.name}</span></> : labels.brand ?? site.name}</a>
+          <div className="nav-links">{links}</div>
+          {site.navCta && <a href={href(navCtaPage)} className="btn btn-primary btn-small nav-cta">{labels.navCta ?? site.navCta.label}</a>}
+          <details className="nav-menu">
+            <summary aria-label={labels.menu ?? labels.nav}><Icon name="menu" /></summary>
+            <div className="nav-drop">{links}</div>
+          </details>
+        </nav>
+      </header>
+      <main id="main">
+        {page.review && labels.privacyReview && (
+          <section className="wrap"><aside className="note note-review" data-review="">{labels.privacyReview}</aside></section>
+        )}
+        {sections.map((section, index) => (
+          <SubLevel.Provider key={index} value={!section.heading || (!hasHero && index === 0) ? 'h2' : 'h3'}>
+            {/* The section's place in site.json, so the builder's editor can find what was clicked in its preview. */}
+            <div className="midas-section" data-midas-section={page.sections.indexOf(section)} {...(unfilled(section) ? { 'data-midas-drop': '' } : {})} {...(section.ownerNote ? { 'data-midas-owner-note': '' } : {})}>
+              <SectionView section={section} ctx={{ href, labels, level: !hasHero && index === 0 ? 1 : 2, page: page.path, locale, privacy }} />
+            </div>
+          </SubLevel.Provider>
+        ))}
+      </main>
+      <footer className={`footer${footerColumns ? ' footer-columns' : ''}`}>
+        <div className="wrap footer-row">
+          <div className="footer-brand">
+            <p className="brand">{labels.brand ?? site.name}</p>
+            {site.tagline && <p>{labels.tagline ?? site.tagline}</p>}
+            {site.footerLines?.map((line) => <p key={line}>{line}</p>)}
+            <SocialLinks links={site.socialLinks} label={labels.social!} locale={locale} />
+            <PhotoCredits site={site} labels={labels} />
+          </div>
+          <div className="footer-links">
+            {sameLocale.map((p) => <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>)}
+          </div>
+          {site.badge && <p className="footer-badge">{labels.badge}</p>}
+        </div>
+      </footer>
+    </div>
+    </PhotoAlts.Provider>
+    </SiteRoot.Provider>
+  );
+};
