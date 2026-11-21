@@ -105,17 +105,21 @@
             {
               "icon": "clock",
               "title": "Turnaround",
-              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. *Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time."
+              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time."
             },
             {
               "icon": "spark",
               "title": "Colour",
-              "text": "Artworks must be in CMYK color mode to get accurate printing. We Cannot Guarantee RGB and Pantone color accuracy."
+              "text": "CMYK only. We Cannot Guarantee RGB and Pantone color accuracy."
             },
             {
               "icon": "shield",
-              "title": "Trade only",
-              "text": "Trade Only - No Retail Customers Please."
+              "title": "No Banding Lines Guarantee",
+              "text": "When you order a printed product from us you can have confidence that it will be free from banding lines. We only use original manufacturers inks and name brand products.",
+              "cta": {
+                "label": "About us",
+                "page": "about"
+              }
             }
           ]
         },
@@ -1802,8 +1806,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .040\" - 24 x 36",
-                  "text": "Item 601-1037",
+                  "title": "White Aluminum Sheet .063\" - 24 x 24",
+                  "text": "Item 601-1065",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -1820,8 +1824,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .063\" - 24 x 24",
-                  "text": "Item 601-1065",
+                  "title": "White Aluminum Sheet .040\" - 24 x 36",
+                  "text": "Item 601-1037",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2016,8 +2020,8 @@
                   }
                 },
                 {
-                  "title": "Arrow Shaker - 4mm Coroplast 24x72",
-                  "text": "Item 601-1033",
+                  "title": "Arrow Shaker - 6mm Coroplast 20x60",
+                  "text": "Item 601-1032",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2025,8 +2029,8 @@
                   }
                 },
                 {
-                  "title": "Arrow Shaker - 6mm Coroplast 20x60",
-                  "text": "Item 601-1032",
+                  "title": "Arrow Shaker - 4mm Coroplast 24x72",
+                  "text": "Item 601-1033",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2872,6 +2876,15 @@
                   }
                 },
                 {
+                  "title": "Double C Hooks 6\"",
+                  "text": "Item 901-1030",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Accessories"
+                  }
+                },
+                {
                   "title": "Double C Hooks 12\"",
                   "text": "Item 901-1031",
                   "cta": {
@@ -2892,15 +2905,6 @@
                 {
                   "title": "Double C Hooks 36\"",
                   "text": "Item 901-1033",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "Double C Hooks 6\"",
-                  "text": "Item 901-1030",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3057,6 +3061,24 @@
               "note": "Ask us for the full range in this line.",
               "items": [
                 {
+                  "title": "Easel Back - 5\" Double Wing with Tape",
+                  "text": "Item 901-1022",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Easels"
+                  }
+                },
+                {
+                  "title": "Easel Back - 9\" Double Wing with Tape",
+                  "text": "Item 901-1023",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Easels"
+                  }
+                },
+                {
                   "title": "Easel Back - 15\" Double Wing with Tape",
                   "text": "Item 901-1024",
                   "cta": {
@@ -3093,26 +3115,8 @@
                   }
                 },
                 {
-                  "title": "Easel Back - 5\" Double Wing with Tape",
-                  "text": "Item 901-1022",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Easels"
-                  }
-                },
-                {
                   "title": "Easel Back - 60\" Double Wing with Tape",
                   "text": "Item 901-1028",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Easels"
-                  }
-                },
-                {
-                  "title": "Easel Back - 9\" Double Wing with Tape",
-                  "text": "Item 901-1023",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3180,15 +3184,6 @@
                   }
                 },
                 {
-                  "title": "Deluxe Retractable BT04-48 (48\" x 96\")",
-                  "text": "Item 801-1052",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
                   "title": "Deluxe Retractable BT04-36 (36\" x 96\")",
                   "text": "Item 801-1051",
                   "cta": {
@@ -3198,8 +3193,8 @@
                   }
                 },
                 {
-                  "title": "47\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1047",
+                  "title": "Deluxe Retractable BT04-48 (48\" x 96\")",
+                  "text": "Item 801-1052",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3207,8 +3202,8 @@
                   }
                 },
                 {
-                  "title": "36\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1046",
+                  "title": "31.5\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1044",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3225,8 +3220,17 @@
                   }
                 },
                 {
-                  "title": "31.5\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1044",
+                  "title": "36\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1046",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "47\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1047",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3402,6 +3406,294 @@
               "Fly Digital Print reads what you send here, to answer you.",
               "It is kept for up to a year, then deleted."
             ]
+          }
+        }
+      ]
+    },
+    {
+      "path": "about",
+      "title": "About",
+      "description": "Fly Digital Print is a Trade Only wholesale large format printing company in El Monte, CA, printing for resellers.",
+      "sections": [
+        {
+          "kind": "intro",
+          "tone": "tint",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "Let us be your print partner",
+          "body": "Fly Digital Print is a Trade Only wholesale large format printing company specializing in wholesale printing for resellers including large format prints and displays, wholesale banners, premium quality grand format printing and so much more!",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "See all products",
+            "page": "products"
+          }
+        },
+        {
+          "kind": "text",
+          "variant": "document",
+          "blocks": [
+            {
+              "title": "Our Service Will Save You Time & Money",
+              "lines": [
+                "Our company will save you the time, money and hassle of printing products in house so you can focus on growing your business and adding more money to your bottom line.",
+                "If the trade printing service that you need is not on our website, please request a custom quote. We also offer personalized service and excellent support for all of your printing needs."
+              ]
+            },
+            {
+              "title": "At Fly Digital Print Quality Comes First",
+              "lines": [
+                "We use branded media and original manufactures inks. We believe that quality prints begin with quality materials. We are so confident in quality that we give you a NO BANDING LINES Guarantee. We regularly maintain and replace print heads so that your prints will always be free of any Banding Lines.",
+                "Because we use latex inks for rolled media and UV inks for rigid media, you will never have to smell solvent when you receive your order."
+              ]
+            },
+            {
+              "title": "We Are Committed To Serving You",
+              "lines": [
+                "We always answer your phone calls during business hours. No automated voice attendant and no leaving voice mails. You can always reach us during normal business hours.",
+                "You can visit us anytime. We have no secrets, come see our operation to learn more about how we will be an asset for your business."
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "heading": "Get To Know Our Products",
+          "cta": {
+            "label": "See all products",
+            "page": "products"
+          },
+          "bullets": [
+            "Outdoor Banners",
+            "Indoor Banners",
+            "Posters",
+            "Window Decals",
+            "Window Clings",
+            "Floor Graphics",
+            "Wall Graphics",
+            "Vehicle Graphics",
+            "Concrete Graphics",
+            "Magnetics",
+            "Gallery Wrapped Canvas",
+            "Promotional Signs",
+            "Displays & Stands",
+            "Table Throws",
+            "Flags",
+            "Tents/Canopies"
+          ]
+        },
+        {
+          "kind": "closing",
+          "tone": "bold",
+          "heading": "Let us know how we can serve you!",
+          "body": "We work hard to serve our clients because, when you look good, we look good.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "Call 626.448.7000",
+            "page": "",
+            "href": "tel:+16264487000"
+          }
+        }
+      ]
+    },
+    {
+      "path": "faq",
+      "title": "FAQ",
+      "description": "Fly Digital Print FAQs in printing: file types, CMYK, resolution, white ink, grommets, hemming and sizes.",
+      "sections": [
+        {
+          "kind": "intro",
+          "tone": "tint",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "FAQs in Printing",
+          "body": "Artwork must be in CMYK color mode to get accurate printing. Turnaround time is based off of when artworks are received, not by order date/time.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "Help with Artwork Setup",
+            "page": "artwork-setup"
+          }
+        },
+        {
+          "kind": "faq",
+          "heading": "Artwork and files",
+          "items": [
+            {
+              "title": "What type of files does Fly Digital Print accept?",
+              "text": "Our preferred file type is PDF, however we also accept Photoshop (PSD), Illustrator (AI), TIFF and JPG/JPEG. We do not accept Word Documents (DOC, DOCX), Microsoft Publisher (PUB, PUBX), Adobe InDesign (INDD), Quark (QXD) files, Powerpoint, etc. If you are using these file types you will need to export a press-ready PDF file. We do not offer support for these programs or file types."
+            },
+            {
+              "title": "What color mode should my file be?",
+              "text": "Please make sure your color mode is set to CMYK color mode to get accurate printing. If you send us files in RBG mode or Pantone mode, there might be a greater chance of color shift and you may not be satisfied with it."
+            },
+            {
+              "title": "How should I setup a WHITE INK / SPOT WHITE INK job?",
+              "text": "When creating a White Ink job, You must include a White Ink template file (Mask File) along with the regular full color file. The White Ink template file (Mask File) is used to show where the White Ink will be placed. Note: White Mask File must be made in vector format and be saved as EPS or PDF format. To setup your mask file (White Ink) we need it to be represented in a 100% black and white format. Black will represent where the finishing will be placed in relevance to the print size while the white will remain untouched. The rest of the area will be represent transparency. If you would like White Ink in these CMYK areas... Make a 100% Black & White (And Name as Mask File) 100% Black representing WHITE INK Areas"
+            },
+            {
+              "title": "How should I setup Contour Cut file?",
+              "text": "Please see Help with Artwork Setup for more information."
+            },
+            {
+              "title": "What resolution should my file(s) be?",
+              "text": "We recommend 150 dpi resolution at 100% of the final print size or minimum of 300dpi for anything smaller than 24”x36”. Also, please do not include any bleeds or crop marks."
+            },
+            {
+              "title": "Do I include any fonts with my files?",
+              "text": "NO. Instead, please ensure that all fonts are outlined prior to file upload. If you are using Photoshop, please provide flattened files only."
+            },
+            {
+              "title": "Should I scale down my artwork?",
+              "text": "It is not always necessary to scale your artwork down but here are a few good things to know Vector Art (AI) Is your file be over 200\"? If yes you will want to scale it down to 50%. While Illustrator has a maximum artboard size nearly 228\". Acrobat and others will only read up to 200\" resulting in lost artwork. So while the artwork looks ok in Illustrator, it will not print correctly. Raster Art (Photoshop) Will your file be over 30,000 pixels along either axis? If yes you will need to reduce the resolution of the file to reduce the overall file size to 30,000 or less. This will maintain the correct file size and aspect ratio. Don't be worried about losing quality. A 30,000 pixel document at 150dpi is nearly 16' and would not be viewed close up anyway."
+            }
+          ]
+        },
+        {
+          "kind": "faq",
+          "heading": "Printing",
+          "items": [
+            {
+              "title": "Do you print white ink?",
+              "text": "Yes, we do."
+            },
+            {
+              "title": "Why can’t you print my color (Pantone, RGB, etc.)?",
+              "text": "We print in a CMYK (or “full-color”) printer. This means all our products are printed using Cyan (C), Magenta (M), Yellow (Y) and Black (K) ink. RGB is a screen color display mode – it is not suitable for previewing colors for print. Some colors that can be displayed on screen in RGB cannot be printed in CMYK – fluorescent green is one of these colors. We accept file in RGB format but the colors will be converted to CMYK. If you use Spot or Pantone colors, please have them converted to process colors prior to file upload.*Converting PMS colors to CMYK does not guarantee the same color*"
+            },
+            {
+              "title": "Do you offer color matching?",
+              "text": "Our colors are CMYK* accurate. Custom icc profiles are created for each material we print on. If you need PMS color matching, it is available at an additional fee. Please request a custom quote. *CMYK colors may print differently than what is seen on a RGB screen."
+            },
+            {
+              "title": "What size are your grommets?",
+              "text": "We use #2 brass grommets, which are approximately 3/8''. Grommets are placed every 2' standard. If you need different size or color grommets, This will incur additional charges. Please request a custom quote or email us for more info."
+            },
+            {
+              "title": "Do you offer hemmed edges?",
+              "text": "Yes, we do weld hemmed edges and also sewn hemmed on street or street pole banner."
+            },
+            {
+              "title": "Do you offer velcro sewing on the back?",
+              "text": "Yes, we do and this will incur additional charges. Please request a custom quote or email us for more info."
+            },
+            {
+              "title": "Am I able to do a size change after my order has been placed?",
+              "text": "Unfortunately we are not able to modify your order's size details. Please cancel your existing order and place a new order with the size desired."
+            },
+            {
+              "title": "Are you able to print banners to the exact dimensions requested?",
+              "text": "Depending on the size of your banner, you may receive a banner that is slightly different in length. Unfortunately, we can not guarantee exact dimensions due to the nature of large format printing process, where print heating/drying and media roll advancement may be factors in the result of your final banner print size."
+            },
+            {
+              "title": "Can exact measurements be cut for all products?",
+              "text": "Because of the different materials used and the finishing of our products, there is no guarantee for exact measurements of your order. There can be a very small percentage that could be off because of this reason. We do our due diligence to make each product exact to the size requested, but there could be a small measurement that could be off because of the production finishing or material of your order."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "artwork-setup",
+      "role": "detail",
+      "title": "Help with Artwork Setup",
+      "description": "How to set up white ink (mask file) and contour cut files for Fly Digital Print.",
+      "sections": [
+        {
+          "kind": "intro",
+          "tone": "tint",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "Help with Artwork Setup",
+          "body": "Our preferred file type is PDF, however we also accept Photoshop (PSD), Illustrator (AI), TIFF and JPG/JPEG.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "FAQs in Printing",
+            "page": "faq"
+          }
+        },
+        {
+          "kind": "text",
+          "variant": "document",
+          "blocks": [
+            {
+              "title": "White Ink Setup",
+              "lines": [
+                "When creating a White Ink job, You must include a White Ink template file (Mask File) along with the regular full color file.",
+                "The White Ink template file (Mask File) is used to show where the White Ink will be placed.",
+                "Note: White Mask File must be made in vector format and be saved as EPS or PDF format.",
+                "To setup your mask file (White Ink) we need it to be represented in a 100% black and white format. Black will represent where the finishing will be placed in relevance to the print size while the white will remain untouched. The rest of the area will be represent transparency."
+              ]
+            },
+            {
+              "title": "Contour Cut file Setup",
+              "lines": [
+                "Vector graphic images are fairly simple. The difficulty lies when creating a contour around a bitmap image or certain portions of the bitmap (for example, there may be white space surrounding the image). Cutting individual images out of a larger sheet with tight tolerances is very exacting work, therefore, correct image preparations are vitally important.",
+                "Before producing Die-Cut stickers, the images must be made ready for cutting by first generating a line or contour around each image that is to be cut out. This line - called a cut contour line - is added to indicate to cutting equipment the shape of the image that needs to be cut out and indicates the path which the blade should follow.",
+                "The finished sticker will have a 1/16” to 1/8” border around it when removed from the backing."
+              ]
+            },
+            {
+              "title": "Color Cut Lines For A Bleed Effect",
+              "lines": [
+                "Contours cuts in various colors to give the illusion of a full bleed or to accomplish other visual effects. While white cut contour lines as standard, we have the capability to accept files that have custom cut contour lines applied.",
+                "With a cut line the same color as the image, the 1/16“ to 1/8” border still exists on the final sticker, but is invisible since it’s the same color as the image it surrounds."
+              ]
+            },
+            {
+              "title": "Designer Information",
+              "lines": [
+                "Please note that adding custom cut lines is a procedure that requires an advanced level of proficiency in vector design applications. When submitting an image with a color cut line, we must receive one of the following pure vector layered formats: .EPS /.AI /.PDF"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "reprint-policy",
+      "role": "detail",
+      "title": "Reprint/Return Policy",
+      "description": "Fly Digital Print reprint and return policy.",
+      "sections": [
+        {
+          "kind": "text",
+          "variant": "document",
+          "heading": "Reprint/Return Policy",
+          "paragraphs": [
+            "We always strive for satisfaction and happy customers. If for some reason you are not happy with your product's outcome, please contact us and we will help you more with the steps necessary to proceed based on your requests.",
+            "If there is any issue with your order you must report the problem within 5 business days after the delivery date.",
+            "Please call us and a representative will assist. If you do not contact us with in that time frame we will assume that your job was correct at the time of receipt."
+          ],
+          "blocks": [
+            {
+              "title": "The following are some guidelines and examples of issues that do not constitute grounds for a refund, or a return or reprint of a product",
+              "lines": [
+                "An order that is refused at time of delivery or undeliverable orders. (We will reship the product at the customer's expense if requested).",
+                "If the product is lost, delayed or returned to Fly Digital Print due to an error made by the customer in submitting the proper shipping address.",
+                "(For product that is later found or that is returned to us we will reship the package with a corrected address and charge an additional shipping fee for the shipment).",
+                "Product that is delayed in production and/or shipping as a result of the customer providing inaccurate information.",
+                "Product that incurs a higher shipping charge as a result of the customer providing inaccurate information.",
+                "Product that is delayed in production and/or shipping as a result of shipping company delays, acts of God, weather conditions, environmental or dangerous goods incidents, perils of the air, public enemies, public authorities acting with actual or apparent authority, acts or omissions of customs officials, authority of law, quarantine, riots, strikes, work stoppages or slowdowns, or other labor disputes or disturbances, civil commotions or hazards incident to a state of war, local or national disruptions in ground or air transportation networks or systems due to events beyond our control, disruption or failure of communication and information systems, disruption or failure of utilities, international customs issues, and any other circumstances that are beyond our direct control.",
+                "Errors that are contained in the uploaded customer file, e.g., misspelling, graphics, grammar, damaged fonts, punctuation, die lines, transparency, overprint, and finished product size. Fly Digital Print does not make any changes to customer files.",
+                "Product that experiences print or images that are fuzzy, pixilated or otherwise distorted as a result of the customer providing artwork that is not at a minimum of 150 DPI at 1:1 ratio (or 100%) and/or in CMYK mode.",
+                "Products that do not exactly match color or ink density. Fly Digital Print does not color match or match customer specified ink density.",
+                "Orders that are duplicated as a result of customer error.",
+                "Orders that contain dated materials that arrive after the relevant date or with insufficient time to use the material as intended. It is the customer's responsibility to allow sufficient time when placing an order for time sensitive materials."
+              ]
+            }
+          ],
+          "cta": {
+            "label": "Call 626.448.7000",
+            "page": "",
+            "href": "tel:+16264487000"
           }
         }
       ]
