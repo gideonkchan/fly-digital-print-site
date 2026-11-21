@@ -83,5 +83,15 @@ const site = {
     ] },
   ],
 };
+// The template wants page paths and page links without a leading slash ("" is Home, "products" a page): App.tsx builds
+// relative links from them, so a slash gives "../..//page/" and breaks the site when served from a folder (Site Quality, #1852).
+const stripSlash = (o) => {
+  if (Array.isArray(o)) o.forEach(stripSlash);
+  else if (o && typeof o === 'object') for (const k of Object.keys(o)) {
+    if ((k === 'path' || k === 'page') && typeof o[k] === 'string') o[k] = o[k].replace(/^\/+/, '');
+    else stripSlash(o[k]);
+  }
+};
+stripSlash(site.pages); stripSlash(site.navCta);
 writeFileSync(new URL('../src/site.json', import.meta.url), JSON.stringify(site, null, 2) + '\n');
 console.log('pages', site.pages.length, 'products', products.length);

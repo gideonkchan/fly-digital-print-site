@@ -8,7 +8,7 @@
   },
   "navCta": {
     "label": "Request a quote",
-    "page": "/get-a-quote"
+    "page": "get-a-quote"
   },
   "footerVariant": "simple",
   "footerLines": [
@@ -78,7 +78,7 @@
   },
   "pages": [
     {
-      "path": "/",
+      "path": "",
       "title": "Home",
       "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
       "sections": [
@@ -90,11 +90,11 @@
           "body": "Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "See all products",
-            "page": "/products"
+            "page": "products"
           }
         },
         {
@@ -126,7 +126,7 @@
           "heading": "What we print",
           "link": {
             "label": "All products",
-            "page": "/products"
+            "page": "products"
           },
           "itemLinks": false,
           "groups": [
@@ -287,18 +287,18 @@
           "body": "Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           },
           "secondaryCta": {
             "label": "Call 626.448.7000",
-            "page": "/",
+            "page": "",
             "href": "tel:+16264487000"
           }
         }
       ]
     },
     {
-      "path": "/products",
+      "path": "products",
       "title": "Products",
       "description": "Every product Fly Digital Print prints, by category. Ask for a quote; trade only.",
       "sections": [
@@ -310,7 +310,7 @@
           "body": "Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.",
           "cta": {
             "label": "Request a quote",
-            "page": "/get-a-quote"
+            "page": "get-a-quote"
           }
         },
         {
@@ -325,7 +325,7 @@
                   "title": "Banners (Vinyl)",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banners (Vinyl)"
                   }
                 },
@@ -333,7 +333,7 @@
                   "title": "Mesh Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mesh Banner"
                   }
                 },
@@ -341,7 +341,7 @@
                   "title": "Supersmooth Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Supersmooth Banner"
                   }
                 },
@@ -349,7 +349,7 @@
                   "title": "Blockout Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Blockout Banner"
                   }
                 },
@@ -357,7 +357,7 @@
                   "title": "Backlit Banner",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Banner"
                   }
                 },
@@ -365,7 +365,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -373,7 +373,7 @@
                   "title": "Street Banners",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Street Banners"
                   }
                 }
@@ -386,7 +386,7 @@
                   "title": "Windows",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Windows"
                   }
                 },
@@ -394,7 +394,7 @@
                   "title": "Walls Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Walls Graphics"
                   }
                 },
@@ -402,7 +402,7 @@
                   "title": "Floors & Sidewalk",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Floors & Sidewalk"
                   }
                 },
@@ -410,7 +410,7 @@
                   "title": "Vehicle Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Vehicle Graphics"
                   }
                 }
@@ -423,7 +423,7 @@
                   "title": "Adhesive Vinyls",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Vinyls"
                   }
                 },
@@ -431,7 +431,7 @@
                   "title": "Adhesive Textiles",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Textiles"
                   }
                 },
@@ -439,7 +439,7 @@
                   "title": "Adhesive Poster Paper",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Adhesive Poster Paper"
                   }
                 },
@@ -447,7 +447,7 @@
                   "title": "Cut Vinyl",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Cut Vinyl"
                   }
                 }
@@ -460,7 +460,7 @@
                   "title": "Backlit Film",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Backlit Film"
                   }
                 },
@@ -468,7 +468,7 @@
                   "title": "Poster Paper",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Poster Paper"
                   }
                 },
@@ -476,7 +476,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -484,7 +484,7 @@
                   "title": "Static Cling (Window Cling)",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Static Cling (Window Cling)"
                   }
                 },
@@ -492,7 +492,7 @@
                   "title": "Wall Cover",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Wall Cover"
                   }
                 },
@@ -500,7 +500,7 @@
                   "title": "Heat Transfer Graphics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Heat Transfer Graphics"
                   }
                 },
@@ -508,7 +508,7 @@
                   "title": "Packaging Mock-Up",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Packaging Mock-Up"
                   }
                 }
@@ -521,7 +521,7 @@
                   "title": "Canvas - Rolled",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Rolled"
                   }
                 },
@@ -529,7 +529,7 @@
                   "title": "Canvas - Stretched",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canvas - Stretched"
                   }
                 },
@@ -537,7 +537,7 @@
                   "title": "Textiles - Printed",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Textiles - Printed"
                   }
                 }
@@ -550,7 +550,7 @@
                   "title": "Acrylic",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Acrylic"
                   }
                 },
@@ -558,7 +558,7 @@
                   "title": "Aluminum",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Aluminum"
                   }
                 },
@@ -566,7 +566,7 @@
                   "title": "Coroplast",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Coroplast"
                   }
                 },
@@ -574,7 +574,7 @@
                   "title": "Foam, PVC & Others",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Foam, PVC & Others"
                   }
                 },
@@ -582,7 +582,7 @@
                   "title": "Magnetics",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Magnetics"
                   }
                 },
@@ -590,7 +590,7 @@
                   "title": "Propylene & Styrene",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Propylene & Styrene"
                   }
                 },
@@ -598,7 +598,7 @@
                   "title": "Giant Checks & Shakers",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Giant Checks & Shakers"
                   }
                 },
@@ -606,7 +606,7 @@
                   "title": "Mounted Products",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Mounted Products"
                   }
                 }
@@ -619,7 +619,7 @@
                   "title": "Retractables - Standard",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Standard"
                   }
                 },
@@ -627,7 +627,7 @@
                   "title": "Retractables - Deluxe",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractables - Deluxe"
                   }
                 },
@@ -635,7 +635,7 @@
                   "title": "A Frame Signs",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frame Signs"
                   }
                 },
@@ -643,7 +643,7 @@
                   "title": "X Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 },
@@ -651,7 +651,7 @@
                   "title": "Banner Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Banner Stands"
                   }
                 },
@@ -659,7 +659,7 @@
                   "title": "Flags",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Flags"
                   }
                 },
@@ -667,7 +667,7 @@
                   "title": "Trapeze Bars",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Trapeze Bars"
                   }
                 },
@@ -675,7 +675,7 @@
                   "title": "Table Throws & Table Runners",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Table Throws & Table Runners"
                   }
                 },
@@ -683,7 +683,7 @@
                   "title": "Tradeshow Pop Up Displays",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Tradeshow Pop Up Displays"
                   }
                 },
@@ -691,7 +691,7 @@
                   "title": "Canopy & Tents",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Canopy & Tents"
                   }
                 },
@@ -699,7 +699,7 @@
                   "title": "Window Roller Shades",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Window Roller Shades"
                   }
                 },
@@ -707,7 +707,7 @@
                   "title": "Custom Printed Luggage",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Custom Printed Luggage"
                   }
                 }
@@ -720,7 +720,7 @@
                   "title": "Accessories",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Accessories"
                   }
                 },
@@ -728,7 +728,7 @@
                   "title": "A Frames",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "A Frames"
                   }
                 },
@@ -736,7 +736,7 @@
                   "title": "Bars & Frames",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Bars & Frames"
                   }
                 },
@@ -744,7 +744,7 @@
                   "title": "Displays & Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Displays & Stands"
                   }
                 },
@@ -752,7 +752,7 @@
                   "title": "Easels",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Easels"
                   }
                 },
@@ -760,7 +760,7 @@
                   "title": "Retractable Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "Retractable Stands"
                   }
                 },
@@ -768,7 +768,7 @@
                   "title": "X Stands",
                   "cta": {
                     "label": "Ask for a quote",
-                    "page": "/get-a-quote",
+                    "page": "get-a-quote",
                     "product": "X Stands"
                   }
                 }
@@ -779,7 +779,7 @@
       ]
     },
     {
-      "path": "/get-a-quote",
+      "path": "get-a-quote",
       "title": "Get a quote",
       "description": "Request a custom estimate from Fly Digital Print. Trade only.",
       "sections": [
@@ -796,7 +796,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },
@@ -873,7 +873,7 @@
       ]
     },
     {
-      "path": "/samples",
+      "path": "samples",
       "title": "Samples",
       "description": "Ask Fly Digital Print about samples of its materials.",
       "sections": [
@@ -889,7 +889,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },
@@ -913,7 +913,7 @@
       ]
     },
     {
-      "path": "/contact",
+      "path": "contact",
       "title": "Contact",
       "description": "Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731. 626.448.7000.",
       "sections": [
@@ -928,7 +928,7 @@
               "text": "626.448.7000",
               "cta": {
                 "label": "Call 626.448.7000",
-                "page": "/",
+                "page": "",
                 "href": "tel:+16264487000"
               }
             },
