@@ -1,6 +1,7 @@
 // One-off seed of src/site.json for the print shop client's V1 (#1852). Every line is his own, from his public pages
 // (docs/product/cases/fly-digital-print* in midasappai/midas). After the seed, src/site.json is the source: Midas edits it.
 import { writeFileSync } from 'node:fs';
+import { readTree } from './tree.mjs';
 
 const CATS = [
   ['Banners', ['Banners (Vinyl)', 'Mesh Banner', 'Supersmooth Banner', 'Blockout Banner', 'Backlit Banner', 'Propylene & Styrene', 'Street Banners']],
@@ -12,7 +13,34 @@ const CATS = [
   ['Displays+Prints', ['Retractables - Standard', 'Retractables - Deluxe', 'A Frame Signs', 'X Stands', 'Banner Stands', 'Flags', 'Trapeze Bars', 'Table Throws & Table Runners', 'Tradeshow Pop Up Displays', 'Canopy & Tents', 'Window Roller Shades', 'Custom Printed Luggage']],
   ['Hardware Only', ['Accessories', 'A Frames', 'Bars & Frames', 'Displays & Stands', 'Easels', 'Retractable Stands', 'X Stands']],
 ];
-const ICON = { 'Banners': 'flag', '3M Products': 'shield', 'Adhesives': 'spark', 'Paper & Other': 'star', 'Textiles': 'heart', 'Rigids': 'shield', 'Displays+Prints': 'star', 'Hardware Only': 'clock' };
+// Each category's own page (role "detail": reached from Home and Products, not the menu), his list line, and the
+// product-tree slug of each subcategory, in his menu order.
+const CAT_PAGE = {
+  'Banners': ['/banners', "Wholesale Banner Printing to the print industry using high quality branded media and original manufacturer's inks.", ['wholesale-vinyl-banners', 'wholesale-banners-mesh-banner', 'wholesale-banners-supersmooth-banner', 'wholesale-banner-blockout-banner', 'wholesale-banners-backlit-banner', 'wholesale-propylene-styrene', 'wholesale-banners-street-banners']],
+  '3M Products': ['/3m-products', null, ['wholesale-windows', 'wholesale-walls-graphics', 'wholesale-floors-sidewalk', 'wholesale-vehicle-graphics']],
+  'Adhesives': ['/adhesives', "Wholesale Adhesive Vinyl to the print trade using high quality branded media and original manufacturer's inks.", ['wholesale-adhesive-vinyls', 'wholesale-adhesive-textiles', 'wholesale-adhesive-poster-paper', 'wholesale-cut-vinyl']],
+  'Paper & Other': ['/paper-and-other', "Wholesale Large Format Paper Printing to the print trade using high quality branded media and original manufacturer's inks.", ['wholesale-backlit-film', 'wholesale-poster-paper', 'wholesale-propylene-styrene', 'wholesale-static-cling-window-cling', 'wholesale-wall-cover', 'wholesale-heat-transfer-graphics', 'packaging-mock-up']],
+  'Textiles': ['/textiles', null, ['wholesale-canvas-rolled', 'wholesale-stretched-canvas', 'wholesale-printed-textiles']],
+  'Rigids': ['/rigids', "Wholesale Foamboard Printing, Wholesale Coroplast printing to the print trade using high quality branded media and original manufacturer's inks.", ['acrylic', 'wholesale-aluminum-sheets', 'wholesale-coroplast', 'wholesale-printed-rigid-boards', 'wholesale-magnetics', 'wholesale-propylene-styrene', 'wholesale-giant-checks-shakers', 'wholesale-mounted-products']],
+  'Displays+Prints': ['/displays-and-prints', null, ['wholesale-retractables-standard', 'wholesale-deluxe-retractable-stands', 'a-frame-signs', 'wholesale-x-stands', 'banner-stands', 'flags', 'wholesale-trapeze-bars', 'wholesale-table-throws', 'pop-up-displays', 'canopy-tents', 'window-roller-shades', 'custom-printed-luggage']],
+  'Hardware Only': ['/hardware-only', "Wholesale Hardware for Displays for the print trade using high quality branded media and original manufacturer's inks.", ['accessories', 'a-frames', 'bars-frames', 'displays-stands', 'easels', 'retractable-stands', 'x-stands']],
+};
+const TREE = readTree(new URL('./product-tree.md', import.meta.url));
+const ask = (product) => ({ label: 'Ask for a quote', page: '/get-a-quote', product });
+const categoryPage = ([cat, subs]) => {
+  const [path, line, slugs] = CAT_PAGE[cat];
+  return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
+    { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: cat, body: line ?? `${subs.join(', ')}.`, cta: quote, secondaryCta: { label: 'All products', page: '/products' } },
+    { kind: 'menu', variant: 'list', itemLinks: true, groups: subs.map((sub, i) => {
+      const tree = TREE[slugs[i]] ?? { items: [], partial: true };
+      // His general line (e.g. "Banners (Vinyl)") lists items that also have their own line: each item shows once, under
+      // the last line that lists it (Site Quality, #1852).
+      const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
+      const items = tree.items.filter(({ code }) => !later.has(code)).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
+      return { title: sub, ...(tree.partial || !items.length ? { note: 'Ask us for the full range in this line.' } : {}), items: items.length ? items : [{ title: sub, cta: ask(sub) }] };
+    }) },
+  ] };
+};
 const products = [...new Set(CATS.flatMap(([, subs]) => subs))];
 const quote = { label: 'Request a quote', page: '/get-a-quote' };
 const TRADE = 'Trade Only - No Retail Customers Please';
@@ -24,6 +52,9 @@ const contactItems = [
   { icon: 'pin', title: 'Address', text: '11400 Ramona Blvd. El Monte, CA 91731' },
   { icon: 'clock', title: 'Hours', text: HOURS.join(' · ') },
 ];
+
+// The eight categories as a grid of links, one tap to each category page.
+const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: 'arrow', title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
 
 const site = {
   name: 'Fly Digital Print',
@@ -64,14 +95,15 @@ const site = {
         { icon: 'spark', title: 'Colour', text: 'Artworks must be in CMYK color mode to get accurate printing. We Cannot Guarantee RGB and Pantone color accuracy.' },
         { icon: 'shield', title: 'Trade only', text: TRADE + '.' },
       ] },
-      { kind: 'menu', variant: 'list', id: 'products', heading: 'What we print', link: { label: 'All products', page: '/products' }, itemLinks: false,
-        groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.slice(0, 4).map((s) => ({ title: s })).concat(subs.length > 4 ? [{ title: `+ ${subs.length - 4} more` }] : []) })) },
+      catGrid('What we print', 'products'),
       { kind: 'closing', tone: 'bold', heading: 'Send us the job', body: 'Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.', cta: quote, secondaryCta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
     ] },
     { path: '/products', title: 'Products', description: 'Every product Fly Digital Print prints, by category. Ask for a quote; trade only.', sections: [
       { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Products', body: 'Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.', cta: quote },
-      { kind: 'menu', variant: 'list', itemLinks: true, groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.map((s) => ({ title: s, cta: { label: 'Ask for a quote', page: '/get-a-quote', product: s } })) })) },
+      catGrid('Categories'),
+      { kind: 'menu', variant: 'list', itemLinks: true, heading: 'Every line, by category', groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.map((s) => ({ title: s, cta: ask(s) })) })) },
     ] },
+    ...CATS.map(categoryPage),
     { path: '/get-a-quote', title: 'Get a quote', description: 'Request a custom estimate from Fly Digital Print. Trade only.', sections: [
       { kind: 'contact', variant: 'form', eyebrow: TRADE, heading: 'Request a quote', body: 'Custom estimates are ready within 24 hours. Estimates do not include shipping.', items: contactItems.slice(0, 2), quote: { artwork: true, fields: { products } }, collection: { heading: 'Your details', lines: KEEP } },
     ] },
