@@ -1,8 +1,8 @@
 // One-off seed of src/site.json for the print shop client's V1 (#1852). Every line is his own, from his public pages
 // (docs/product/cases/fly-digital-print* in midasappai/midas). After the seed, src/site.json is the source: Midas edits it.
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { readTree } from './tree.mjs';
-import { readFileSync } from 'node:fs';
 // His FAQ, artwork setup and reprint policy text, read from his pages (raw/pages in the case docs) once.
 const INFO = JSON.parse(readFileSync(new URL('./info.json', import.meta.url), 'utf8'));
 
@@ -61,18 +61,58 @@ const bySize = (items) => {
   return out;
 };
 
+// His product pictures (case doc section 8; scripts/images.json is its table). A picture is used only once its re-encoded
+// file is in public/images and its sha256 starts with the table's hash; fly-001 and fly-016 are under the upload's 200 px,
+// and fly-039 waits for gate (c)'s look (possibly AI-made). A picture names its line by his alt text: it goes to the item
+// with the same name (ignoring case and punctuation), or the item his cut name starts, never a guess between several.
+const IMAGES = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8')).rows;
+const SKIP = new Set(['fly-001.jpg', 'fly-016.jpg', 'fly-039.png', 'fly-039.jpg']);
+const norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const onDisk = (row) => {
+  const f = new URL(`../public/images/${row.file}`, import.meta.url);
+  return !SKIP.has(row.file) && existsSync(f) && createHash('sha256').update(readFileSync(f)).digest('hex').startsWith(row.sha256_12);
+};
+const READY = IMAGES.filter((r) => r.line && onDisk(r));
+const pictureFor = (title) => {
+  const t = norm(title);
+  const hits = READY.filter((r) => { const n = norm(r.line); return n === t || n.startsWith(t) || t.startsWith(n); });
+  const exact = hits.filter((r) => norm(r.line) === t);
+  const pick = exact.length ? exact : hits;
+  return new Set(pick.map((r) => r.sha256_12)).size === 1 ? pick[0] : null;
+};
+
+// Each of his lines: its items once (under the last line that lists them; Site Quality, #1852), small to large.
+const lineItems = (subs, slugs, i) => {
+  const tree = TREE[slugs[i]] ?? { items: [], partial: true };
+  const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
+  const items = bySize(tree.items.filter(({ code }) => !later.has(code)));
+  return { partial: tree.partial || !items.length, items };
+};
+// Without pictures: one list of his lines (as approved in #2). With pictures: one section per line, the list beside one
+// picture: his first item in that line with a picture not already shown on the page (the subcategory picture rule, PO
+// #2525 6908818619; an item without a picture is passed over). A line with no such picture stays a plain list.
+const group = ({ sub, partial, items }) => ({
+  title: sub, ...(partial ? { note: 'Ask us for the full range in this line.' } : {}),
+  items: items.length ? items.map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) })) : [{ title: sub, cta: ask(sub) }],
+});
+const lines = (subs, slugs) => {
+  const all = subs.map((sub, i) => ({ sub, ...lineItems(subs, slugs, i) }));
+  if (!all.some(({ items }) => items.some((it) => pictureFor(it.title)))) return [{ kind: 'menu', variant: 'list', itemLinks: true, groups: all.map(group) }];
+  const seen = new Set();
+  return all.map((line, k) => {
+    const pic = line.items.map((it) => ({ it, pic: pictureFor(it.title) })).find(({ pic }) => pic && !seen.has(pic.sha256_12));
+    if (pic) seen.add(pic.pic.sha256_12);
+    return { kind: 'menu', variant: pic ? 'photo' : 'list', itemLinks: true, ...(k % 2 ? { tone: 'tint' } : {}),
+      ...(pic ? { photo: { subject: pic.it.title, alt: pic.it.title, src: `/images/${pic.pic.file}` } } : {}),
+      groups: [group(line)] };
+  });
+};
+
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
   return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
     { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: cat, body: line ?? `${subs.join(', ')}.`, cta: quote, secondaryCta: { label: 'All products', page: '/products' } },
-    { kind: 'menu', variant: 'list', itemLinks: true, groups: subs.map((sub, i) => {
-      const tree = TREE[slugs[i]] ?? { items: [], partial: true };
-      // His general line (e.g. "Banners (Vinyl)") lists items that also have their own line: each item shows once, under
-      // the last line that lists it (Site Quality, #1852).
-      const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
-      const items = bySize(tree.items.filter(({ code }) => !later.has(code))).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
-      return { title: sub, ...(tree.partial || !items.length ? { note: 'Ask us for the full range in this line.' } : {}), items: items.length ? items : [{ title: sub, cta: ask(sub) }] };
-    }) },
+    ...lines(subs, slugs),
   ] };
 };
 const products = [...new Set(CATS.flatMap(([, subs]) => subs))];
