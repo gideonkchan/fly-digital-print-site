@@ -1806,8 +1806,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .040\" - 24 x 36",
-                  "text": "Item 601-1037",
+                  "title": "White Aluminum Sheet .063\" - 24 x 24",
+                  "text": "Item 601-1065",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -1824,8 +1824,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .063\" - 24 x 24",
-                  "text": "Item 601-1065",
+                  "title": "White Aluminum Sheet .040\" - 24 x 36",
+                  "text": "Item 601-1037",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2020,8 +2020,8 @@
                   }
                 },
                 {
-                  "title": "Arrow Shaker - 4mm Coroplast 24x72",
-                  "text": "Item 601-1033",
+                  "title": "Arrow Shaker - 6mm Coroplast 20x60",
+                  "text": "Item 601-1032",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2029,8 +2029,8 @@
                   }
                 },
                 {
-                  "title": "Arrow Shaker - 6mm Coroplast 20x60",
-                  "text": "Item 601-1032",
+                  "title": "Arrow Shaker - 4mm Coroplast 24x72",
+                  "text": "Item 601-1033",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -2876,6 +2876,15 @@
                   }
                 },
                 {
+                  "title": "Double C Hooks 6\"",
+                  "text": "Item 901-1030",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Accessories"
+                  }
+                },
+                {
                   "title": "Double C Hooks 12\"",
                   "text": "Item 901-1031",
                   "cta": {
@@ -2896,15 +2905,6 @@
                 {
                   "title": "Double C Hooks 36\"",
                   "text": "Item 901-1033",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Accessories"
-                  }
-                },
-                {
-                  "title": "Double C Hooks 6\"",
-                  "text": "Item 901-1030",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3061,6 +3061,24 @@
               "note": "Ask us for the full range in this line.",
               "items": [
                 {
+                  "title": "Easel Back - 5\" Double Wing with Tape",
+                  "text": "Item 901-1022",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Easels"
+                  }
+                },
+                {
+                  "title": "Easel Back - 9\" Double Wing with Tape",
+                  "text": "Item 901-1023",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Easels"
+                  }
+                },
+                {
                   "title": "Easel Back - 15\" Double Wing with Tape",
                   "text": "Item 901-1024",
                   "cta": {
@@ -3097,26 +3115,8 @@
                   }
                 },
                 {
-                  "title": "Easel Back - 5\" Double Wing with Tape",
-                  "text": "Item 901-1022",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Easels"
-                  }
-                },
-                {
                   "title": "Easel Back - 60\" Double Wing with Tape",
                   "text": "Item 901-1028",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Easels"
-                  }
-                },
-                {
-                  "title": "Easel Back - 9\" Double Wing with Tape",
-                  "text": "Item 901-1023",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3184,15 +3184,6 @@
                   }
                 },
                 {
-                  "title": "Deluxe Retractable BT04-48 (48\" x 96\")",
-                  "text": "Item 801-1052",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
                   "title": "Deluxe Retractable BT04-36 (36\" x 96\")",
                   "text": "Item 801-1051",
                   "cta": {
@@ -3202,8 +3193,8 @@
                   }
                 },
                 {
-                  "title": "47\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1047",
+                  "title": "Deluxe Retractable BT04-48 (48\" x 96\")",
+                  "text": "Item 801-1052",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3211,8 +3202,8 @@
                   }
                 },
                 {
-                  "title": "36\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1046",
+                  "title": "31.5\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1044",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3229,8 +3220,17 @@
                   }
                 },
                 {
-                  "title": "31.5\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1044",
+                  "title": "36\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1046",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "47\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1047",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
