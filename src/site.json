@@ -1806,8 +1806,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .063\" - 24 x 24",
-                  "text": "Item 601-1065",
+                  "title": "White Aluminum Sheet .040\" - 24 x 36",
+                  "text": "Item 601-1037",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -1824,8 +1824,8 @@
                   }
                 },
                 {
-                  "title": "White Aluminum Sheet .040\" - 24 x 36",
-                  "text": "Item 601-1037",
+                  "title": "White Aluminum Sheet .063\" - 24 x 24",
+                  "text": "Item 601-1065",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
@@ -3148,6 +3148,42 @@
                   }
                 },
                 {
+                  "title": "31.5\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1044",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "33.5\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1045",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "36\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1046",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "47\" Standard Retractable - Stand Only",
+                  "text": "Item 801-1047",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
                   "title": "QS Deluxe Extra Large Retractable",
                   "text": "Item 801-1059",
                   "cta": {
@@ -3195,42 +3231,6 @@
                 {
                   "title": "Deluxe Retractable BT04-48 (48\" x 96\")",
                   "text": "Item 801-1052",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
-                  "title": "31.5\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1044",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
-                  "title": "33.5\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1045",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
-                  "title": "36\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1046",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Retractable Stands"
-                  }
-                },
-                {
-                  "title": "47\" Standard Retractable - Stand Only",
-                  "text": "Item 801-1047",
                   "cta": {
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
