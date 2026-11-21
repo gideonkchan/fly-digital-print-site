@@ -1,6 +1,10 @@
 // One-off seed of src/site.json for the print shop client's V1 (#1852). Every line is his own, from his public pages
 // (docs/product/cases/fly-digital-print* in midasappai/midas). After the seed, src/site.json is the source: Midas edits it.
 import { writeFileSync } from 'node:fs';
+import { readTree } from './tree.mjs';
+import { readFileSync } from 'node:fs';
+// His FAQ, artwork setup and reprint policy text, read from his pages (raw/pages in the case docs) once.
+const INFO = JSON.parse(readFileSync(new URL('./info.json', import.meta.url), 'utf8'));
 
 const CATS = [
   ['Banners', ['Banners (Vinyl)', 'Mesh Banner', 'Supersmooth Banner', 'Blockout Banner', 'Backlit Banner', 'Propylene & Styrene', 'Street Banners']],
@@ -12,7 +16,65 @@ const CATS = [
   ['Displays+Prints', ['Retractables - Standard', 'Retractables - Deluxe', 'A Frame Signs', 'X Stands', 'Banner Stands', 'Flags', 'Trapeze Bars', 'Table Throws & Table Runners', 'Tradeshow Pop Up Displays', 'Canopy & Tents', 'Window Roller Shades', 'Custom Printed Luggage']],
   ['Hardware Only', ['Accessories', 'A Frames', 'Bars & Frames', 'Displays & Stands', 'Easels', 'Retractable Stands', 'X Stands']],
 ];
-const ICON = { 'Banners': 'flag', '3M Products': 'shield', 'Adhesives': 'spark', 'Paper & Other': 'star', 'Textiles': 'heart', 'Rigids': 'shield', 'Displays+Prints': 'star', 'Hardware Only': 'clock' };
+// Each category's own page (role "detail": reached from Home and Products, not the menu), his list line, and the
+// product-tree slug of each subcategory, in his menu order.
+const CAT_PAGE = {
+  'Banners': ['/banners', "Wholesale Banner Printing to the print industry using high quality branded media and original manufacturer's inks.", ['wholesale-vinyl-banners', 'wholesale-banners-mesh-banner', 'wholesale-banners-supersmooth-banner', 'wholesale-banner-blockout-banner', 'wholesale-banners-backlit-banner', 'wholesale-propylene-styrene', 'wholesale-banners-street-banners']],
+  '3M Products': ['/3m-products', null, ['wholesale-windows', 'wholesale-walls-graphics', 'wholesale-floors-sidewalk', 'wholesale-vehicle-graphics']],
+  'Adhesives': ['/adhesives', "Wholesale Adhesive Vinyl to the print trade using high quality branded media and original manufacturer's inks.", ['wholesale-adhesive-vinyls', 'wholesale-adhesive-textiles', 'wholesale-adhesive-poster-paper', 'wholesale-cut-vinyl']],
+  'Paper & Other': ['/paper-and-other', "Wholesale Large Format Paper Printing to the print trade using high quality branded media and original manufacturer's inks.", ['wholesale-backlit-film', 'wholesale-poster-paper', 'wholesale-propylene-styrene', 'wholesale-static-cling-window-cling', 'wholesale-wall-cover', 'wholesale-heat-transfer-graphics', 'packaging-mock-up']],
+  'Textiles': ['/textiles', null, ['wholesale-canvas-rolled', 'wholesale-stretched-canvas', 'wholesale-printed-textiles']],
+  'Rigids': ['/rigids', "Wholesale Foamboard Printing, Wholesale Coroplast printing to the print trade using high quality branded media and original manufacturer's inks.", ['acrylic', 'wholesale-aluminum-sheets', 'wholesale-coroplast', 'wholesale-printed-rigid-boards', 'wholesale-magnetics', 'wholesale-propylene-styrene', 'wholesale-giant-checks-shakers', 'wholesale-mounted-products']],
+  'Displays+Prints': ['/displays-and-prints', null, ['wholesale-retractables-standard', 'wholesale-deluxe-retractable-stands', 'a-frame-signs', 'wholesale-x-stands', 'banner-stands', 'flags', 'wholesale-trapeze-bars', 'wholesale-table-throws', 'pop-up-displays', 'canopy-tents', 'window-roller-shades', 'custom-printed-luggage']],
+  'Hardware Only': ['/hardware-only', "Wholesale Hardware for Displays for the print trade using high quality branded media and original manufacturer's inks.", ['accessories', 'a-frames', 'bars-frames', 'displays-stands', 'easels', 'retractable-stands', 'x-stands']],
+};
+const TREE = readTree(new URL('./product-tree.md', import.meta.url));
+const ask = (product) => ({ label: 'Ask for a quote', page: '/get-a-quote', product });
+// Lab Quality (low): sizes read small to large (see bySize). A size is a pair or a width in inches (12" x 18", 33.5" x 80", 47"), never a thickness
+// like 1/8" or .040". Nothing is renamed. A group with a size that may be in feet (a bare pair under 12, e.g. "8x8") keeps his order.
+const PAIR = /(?<![\d./])(\d+(?:\.\d+)?)\s*["”]?\s*[xX×]\s*(\d+(?:\.\d+)?)/;
+const WIDTH = /(?<![\d./])(\d+(?:\.\d+)?)["”]/;
+const size = (t) => { const p = PAIR.exec(t); if (p) return [Number(p[1]), Number(p[2]), /["”]/.test(p[0]) || Number(p[1]) >= 12]; const w = WIDTH.exec(t); return w ? [Number(w[1]), 0, true] : null; };
+const family = (t) => t.replace(/[\d.\/]+\s*(mm|["”])?/g, '#').replace(/\s+/g, ' ').trim();
+// Each family reads together, at the place of its first item (Site Quality, #1852: the Standard stands no longer split around the
+// Deluxe ones). Within a family: thinner stock first (.040" before .063"), then width, then height; a "Custom" item of the same
+// stock goes last in it. Unsized items keep his order.
+const THICK = /(?<![\d])(\.\d+|\d+\/\d+)["”]/;
+const thick = (t) => { const m = THICK.exec(t); if (!m) return 0; const [a, b] = m[1].split('/'); return b ? Number(a) / Number(b) : Number(a); };
+const stem = (t) => family(t).split(' - ')[0];
+const bySize = (items) => {
+  const sizes = items.map((it) => size(it.title));
+  if (sizes.some((s) => s && !s[2])) return items;
+  const fams = items.map((it, i) => (sizes[i] ? family(it.title) : null));
+  const stems = new Set(items.map((it, i) => (sizes[i] ? stem(it.title) : null)).filter(Boolean));
+  // A "Custom" item with no size joins the sized family that shares its stem (e.g. White Aluminum Sheet .040" - Custom Size).
+  items.forEach((it, i) => { if (!fams[i] && /custom/i.test(it.title) && stems.has(stem(it.title))) fams[i] = fams.find((f, j) => f && sizes[j] && stem(items[j].title) === stem(it.title)); });
+  const key = (i) => [thick(items[i].title), sizes[i] ? 0 : 1, sizes[i]?.[0] ?? 0, sizes[i]?.[1] ?? 0, i];
+  const cmp = (x, y) => { const a = key(x), b = key(y); for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] - b[k]; return 0; };
+  const out = [], done = new Set();
+  items.forEach((it, i) => {
+    if (!fams[i]) { out.push(it); return; }
+    if (done.has(fams[i])) return;
+    done.add(fams[i]);
+    items.map((_, j) => j).filter((j) => fams[j] === fams[i]).sort(cmp).forEach((j) => out.push(items[j]));
+  });
+  return out;
+};
+
+const categoryPage = ([cat, subs]) => {
+  const [path, line, slugs] = CAT_PAGE[cat];
+  return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
+    { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: cat, body: line ?? `${subs.join(', ')}.`, cta: quote, secondaryCta: { label: 'All products', page: '/products' } },
+    { kind: 'menu', variant: 'list', itemLinks: true, groups: subs.map((sub, i) => {
+      const tree = TREE[slugs[i]] ?? { items: [], partial: true };
+      // His general line (e.g. "Banners (Vinyl)") lists items that also have their own line: each item shows once, under
+      // the last line that lists it (Site Quality, #1852).
+      const later = new Set(slugs.slice(i + 1).flatMap((s) => (TREE[s]?.items ?? []).map((it) => it.code)));
+      const items = bySize(tree.items.filter(({ code }) => !later.has(code))).map(({ title, code }) => ({ title, text: `Item ${code}`, cta: ask(sub) }));
+      return { title: sub, ...(tree.partial || !items.length ? { note: 'Ask us for the full range in this line.' } : {}), items: items.length ? items : [{ title: sub, cta: ask(sub) }] };
+    }) },
+  ] };
+};
 const products = [...new Set(CATS.flatMap(([, subs]) => subs))];
 const quote = { label: 'Request a quote', page: '/get-a-quote' };
 const TRADE = 'Trade Only - No Retail Customers Please';
@@ -24,6 +86,9 @@ const contactItems = [
   { icon: 'pin', title: 'Address', text: '11400 Ramona Blvd. El Monte, CA 91731' },
   { icon: 'clock', title: 'Hours', text: HOURS.join(' · ') },
 ];
+
+// The eight categories as a grid of links, one tap to each category page.
+const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: 'arrow', title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
 
 const site = {
   name: 'Fly Digital Print',
@@ -60,23 +125,50 @@ const site = {
     { path: '/', title: 'Home', description: 'Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.', sections: [
       { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
-        { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. *Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
-        { icon: 'spark', title: 'Colour', text: 'Artworks must be in CMYK color mode to get accurate printing. We Cannot Guarantee RGB and Pantone color accuracy.' },
-        { icon: 'shield', title: 'Trade only', text: TRADE + '.' },
+        { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
+        { icon: 'spark', title: 'Colour', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
+        { icon: 'shield', title: 'No Banding Lines Guarantee', text: 'When you order a printed product from us you can have confidence that it will be free from banding lines. We only use original manufacturers inks and name brand products.', cta: { label: 'About us', page: '/about' } },
       ] },
-      { kind: 'menu', variant: 'list', id: 'products', heading: 'What we print', link: { label: 'All products', page: '/products' }, itemLinks: false,
-        groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.slice(0, 4).map((s) => ({ title: s })).concat(subs.length > 4 ? [{ title: `+ ${subs.length - 4} more` }] : []) })) },
+      catGrid('What we print', 'products'),
       { kind: 'closing', tone: 'bold', heading: 'Send us the job', body: 'Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.', cta: quote, secondaryCta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
     ] },
     { path: '/products', title: 'Products', description: 'Every product Fly Digital Print prints, by category. Ask for a quote; trade only.', sections: [
       { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Products', body: 'Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.', cta: quote },
-      { kind: 'menu', variant: 'list', itemLinks: true, groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.map((s) => ({ title: s, cta: { label: 'Ask for a quote', page: '/get-a-quote', product: s } })) })) },
+      catGrid('Categories'),
+      { kind: 'menu', variant: 'list', itemLinks: true, heading: 'Every line, by category', groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.map((s) => ({ title: s, cta: ask(s) })) })) },
     ] },
+    ...CATS.map(categoryPage),
     { path: '/get-a-quote', title: 'Get a quote', description: 'Request a custom estimate from Fly Digital Print. Trade only.', sections: [
       { kind: 'contact', variant: 'form', eyebrow: TRADE, heading: 'Request a quote', body: 'Custom estimates are ready within 24 hours. Estimates do not include shipping.', items: contactItems.slice(0, 2), quote: { artwork: true, fields: { products } }, collection: { heading: 'Your details', lines: KEEP } },
     ] },
     { path: '/samples', title: 'Samples', description: 'Ask Fly Digital Print about samples of its materials.', sections: [
       { kind: 'contact', variant: 'form', heading: 'Ask us about samples', body: 'Tell us which materials you would like to see, and where to send them.', items: contactItems.slice(0, 2), sample: { address: true }, collection: { heading: 'Your details', lines: KEEP } },
+    ] },
+    { path: '/about', title: 'About', description: 'Fly Digital Print is a Trade Only wholesale large format printing company in El Monte, CA, printing for resellers.', sections: [
+      { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Let us be your print partner', body: 'Fly Digital Print is a Trade Only wholesale large format printing company specializing in wholesale printing for resellers including large format prints and displays, wholesale banners, premium quality grand format printing and so much more!', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
+      { kind: 'text', variant: 'document', blocks: [
+        { title: 'Our Service Will Save You Time & Money', lines: ['Our company will save you the time, money and hassle of printing products in house so you can focus on growing your business and adding more money to your bottom line.', 'If the trade printing service that you need is not on our website, please request a custom quote. We also offer personalized service and excellent support for all of your printing needs.'] },
+        { title: 'At Fly Digital Print Quality Comes First', lines: ['We use branded media and original manufactures inks. We believe that quality prints begin with quality materials. We are so confident in quality that we give you a NO BANDING LINES Guarantee. We regularly maintain and replace print heads so that your prints will always be free of any Banding Lines.', 'Because we use latex inks for rolled media and UV inks for rigid media, you will never have to smell solvent when you receive your order.'] },
+        { title: 'We Are Committed To Serving You', lines: ['We always answer your phone calls during business hours. No automated voice attendant and no leaving voice mails. You can always reach us during normal business hours.', 'You can visit us anytime. We have no secrets, come see our operation to learn more about how we will be an asset for your business.'] },
+      ] },
+      { kind: 'text', heading: 'Get To Know Our Products', cta: { label: 'See all products', page: '/products' }, bullets: ['Outdoor Banners', 'Indoor Banners', 'Posters', 'Window Decals', 'Window Clings', 'Floor Graphics', 'Wall Graphics', 'Vehicle Graphics', 'Concrete Graphics', 'Magnetics', 'Gallery Wrapped Canvas', 'Promotional Signs', 'Displays & Stands', 'Table Throws', 'Flags', 'Tents/Canopies'] },
+      { kind: 'closing', tone: 'bold', heading: 'Let us know how we can serve you!', body: 'We work hard to serve our clients because, when you look good, we look good.', cta: quote, secondaryCta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
+    ] },
+    { path: '/faq', title: 'FAQ', description: 'Fly Digital Print FAQs in printing: file types, CMYK, resolution, white ink, grommets, hemming and sizes.', sections: [
+      { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'FAQs in Printing', body: 'Artwork must be in CMYK color mode to get accurate printing. Turnaround time is based off of when artworks are received, not by order date/time.', cta: quote, secondaryCta: { label: 'Help with Artwork Setup', page: '/artwork-setup' } },
+      ...INFO.faq.map((g) => ({ kind: 'faq', heading: g.title, items: g.items })),
+    ] },
+    { path: '/artwork-setup', role: 'detail', title: 'Help with Artwork Setup', description: 'How to set up white ink (mask file) and contour cut files for Fly Digital Print.', sections: [
+      { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Help with Artwork Setup', body: 'Our preferred file type is PDF, however we also accept Photoshop (PSD), Illustrator (AI), TIFF and JPG/JPEG.', cta: quote, secondaryCta: { label: 'FAQs in Printing', page: '/faq' } },
+      { kind: 'text', variant: 'document', blocks: [
+        { title: 'White Ink Setup', lines: ['When creating a White Ink job, You must include a White Ink template file (Mask File) along with the regular full color file.', 'The White Ink template file (Mask File) is used to show where the White Ink will be placed.', 'Note: White Mask File must be made in vector format and be saved as EPS or PDF format.', 'To setup your mask file (White Ink) we need it to be represented in a 100% black and white format. Black will represent where the finishing will be placed in relevance to the print size while the white will remain untouched. The rest of the area will be represent transparency.'] },
+        { title: 'Contour Cut file Setup', lines: ['Vector graphic images are fairly simple. The difficulty lies when creating a contour around a bitmap image or certain portions of the bitmap (for example, there may be white space surrounding the image). Cutting individual images out of a larger sheet with tight tolerances is very exacting work, therefore, correct image preparations are vitally important.', 'Before producing Die-Cut stickers, the images must be made ready for cutting by first generating a line or contour around each image that is to be cut out. This line - called a cut contour line - is added to indicate to cutting equipment the shape of the image that needs to be cut out and indicates the path which the blade should follow.', 'The finished sticker will have a 1/16” to 1/8” border around it when removed from the backing.'] },
+        { title: 'Color Cut Lines For A Bleed Effect', lines: ['Contours cuts in various colors to give the illusion of a full bleed or to accomplish other visual effects. While white cut contour lines as standard, we have the capability to accept files that have custom cut contour lines applied.', 'With a cut line the same color as the image, the 1/16“ to 1/8” border still exists on the final sticker, but is invisible since it’s the same color as the image it surrounds.'] },
+        { title: 'Designer Information', lines: ['Please note that adding custom cut lines is a procedure that requires an advanced level of proficiency in vector design applications. When submitting an image with a color cut line, we must receive one of the following pure vector layered formats: .EPS /.AI /.PDF'] },
+      ] },
+    ] },
+    { path: '/reprint-policy', role: 'detail', title: 'Reprint/Return Policy', description: 'Fly Digital Print reprint and return policy.', sections: [
+      { kind: 'text', variant: 'document', heading: 'Reprint/Return Policy', paragraphs: INFO.reprint.slice(0, 3), blocks: [{ title: INFO.reprint[3].replace(/:$/, ''), lines: INFO.reprint.slice(4) }], cta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
     ] },
     { path: '/contact', title: 'Contact', description: 'Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731. 626.448.7000.', sections: [
       { kind: 'contact', variant: 'form', heading: 'Contact us', items: contactItems, collection: { heading: 'Your details', lines: KEEP } },
