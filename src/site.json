@@ -1,0 +1,962 @@
+{
+  "name": "Fly Digital Print",
+  "tagline": "Wholesale Large Format Printing & Displays.",
+  "language": "en",
+  "badge": false,
+  "theme": {
+    "direction": "corporate-trust"
+  },
+  "navCta": {
+    "label": "Request a quote",
+    "page": "get-a-quote"
+  },
+  "footerVariant": "simple",
+  "footerLines": [
+    "Trade Only - No Retail Customers Please",
+    "11400 Ramona Blvd. El Monte, CA 91731 · 626.448.7000 · support@flydigitalprint.com",
+    "Monday - Friday 8:30AM - 6:00PM (PST)"
+  ],
+  "business": {
+    "phone": "626.448.7000",
+    "address": "11400 Ramona Blvd. El Monte, CA 91731",
+    "email": "support@flydigitalprint.com"
+  },
+  "labels": {
+    "placeholder": "Placeholder: replace with your real details",
+    "formName": "Your name",
+    "formEmail": "Your email",
+    "formMessage": "Your message",
+    "formSend": "Send to Fly Digital Print",
+    "formInvalid": "Please enter a valid email address.",
+    "formMessageRequired": "Please write a message.",
+    "formMock": "Thanks! This form is a demo (Midas Forms mock), so your message was not sent anywhere.",
+    "formSending": "Sending…",
+    "formSent": "Thank you. Fly Digital Print has your message and will reply by email or phone.",
+    "formFailed": "Sorry, your message could not be sent. Please try again in a moment, or call 626.448.7000.",
+    "formRateLimited": "You have sent several messages in a short time. Please wait a little and try again.",
+    "formCaptcha": "Please complete the check above the button, then send again.",
+    "menu": "Menu",
+    "skip": "Skip to content",
+    "nav": "Main",
+    "badge": "Built with Midas",
+    "photo": "Photo",
+    "map": "Map",
+    "today": "Today",
+    "artworkLabel": "Artwork files (optional)",
+    "artworkHint": "Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them to support@flydigitalprint.com.",
+    "artworkTooMany": "Please attach up to 3 files. Everything else you typed is kept.",
+    "artworkTooLarge": "Each file can be up to 50 MB. Everything else you typed is kept; please email larger files.",
+    "artworkNotAllowed": "Please attach PDF, AI, EPS, TIFF, PNG or JPG files.",
+    "quoteJob": "The job",
+    "quoteBusiness": "Business name",
+    "quotePhone": "Phone",
+    "quoteProduct": "Product",
+    "quoteProductPick": "Choose a product",
+    "quoteProductOther": "Other",
+    "quoteWidth": "Width (in)",
+    "quoteHeight": "Height (in)",
+    "quoteMaterial": "Material",
+    "quoteQuantity": "Quantity",
+    "quoteFinishing": "Finishing (Sewing, Velcro, etc.)",
+    "quoteWantedBy": "Wanted by (optional)",
+    "quoteNotes": "Notes",
+    "quoteInvalid": "Please check the size, quantity, date and phone.",
+    "quoteSend": "Request a quote",
+    "quoteSent": "Thank you. Your quote request is with Fly Digital Print. Custom estimates are ready within 24 hours; we reply by email.",
+    "quoteFailed": "Sorry, your quote request could not be sent. Please try again in a moment, or call 626.448.7000.",
+    "sampleBusiness": "Business name",
+    "samplePhone": "Phone",
+    "sampleAddress": "Where to send the samples",
+    "sampleStreet": "Street address",
+    "sampleStreet2": "Address line 2 (optional)",
+    "sampleCity": "City",
+    "sampleRegion": "State",
+    "samplePostcode": "Zip",
+    "sampleCountry": "Country (optional)",
+    "sampleNotes": "Which products or materials, and how many of each",
+    "sampleInvalid": "Please give the street and the city, and check the zip and phone."
+  },
+  "pages": [
+    {
+      "path": "",
+      "title": "Home",
+      "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
+      "sections": [
+        {
+          "kind": "intro",
+          "tone": "tint",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "Wholesale Large Format Printing & Displays.",
+          "body": "Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "See all products",
+            "page": "products"
+          }
+        },
+        {
+          "kind": "highlights",
+          "variant": "grid",
+          "heading": "How we print",
+          "items": [
+            {
+              "icon": "clock",
+              "title": "Turnaround",
+              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. *Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time."
+            },
+            {
+              "icon": "spark",
+              "title": "Colour",
+              "text": "Artworks must be in CMYK color mode to get accurate printing. We Cannot Guarantee RGB and Pantone color accuracy."
+            },
+            {
+              "icon": "shield",
+              "title": "Trade only",
+              "text": "Trade Only - No Retail Customers Please."
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "id": "products",
+          "heading": "What we print",
+          "link": {
+            "label": "All products",
+            "page": "products"
+          },
+          "itemLinks": false,
+          "groups": [
+            {
+              "title": "Banners",
+              "items": [
+                {
+                  "title": "Banners (Vinyl)"
+                },
+                {
+                  "title": "Mesh Banner"
+                },
+                {
+                  "title": "Supersmooth Banner"
+                },
+                {
+                  "title": "Blockout Banner"
+                },
+                {
+                  "title": "+ 3 more"
+                }
+              ]
+            },
+            {
+              "title": "3M Products",
+              "items": [
+                {
+                  "title": "Windows"
+                },
+                {
+                  "title": "Walls Graphics"
+                },
+                {
+                  "title": "Floors & Sidewalk"
+                },
+                {
+                  "title": "Vehicle Graphics"
+                }
+              ]
+            },
+            {
+              "title": "Adhesives",
+              "items": [
+                {
+                  "title": "Adhesive Vinyls"
+                },
+                {
+                  "title": "Adhesive Textiles"
+                },
+                {
+                  "title": "Adhesive Poster Paper"
+                },
+                {
+                  "title": "Cut Vinyl"
+                }
+              ]
+            },
+            {
+              "title": "Paper & Other",
+              "items": [
+                {
+                  "title": "Backlit Film"
+                },
+                {
+                  "title": "Poster Paper"
+                },
+                {
+                  "title": "Propylene & Styrene"
+                },
+                {
+                  "title": "Static Cling (Window Cling)"
+                },
+                {
+                  "title": "+ 3 more"
+                }
+              ]
+            },
+            {
+              "title": "Textiles",
+              "items": [
+                {
+                  "title": "Canvas - Rolled"
+                },
+                {
+                  "title": "Canvas - Stretched"
+                },
+                {
+                  "title": "Textiles - Printed"
+                }
+              ]
+            },
+            {
+              "title": "Rigids",
+              "items": [
+                {
+                  "title": "Acrylic"
+                },
+                {
+                  "title": "Aluminum"
+                },
+                {
+                  "title": "Coroplast"
+                },
+                {
+                  "title": "Foam, PVC & Others"
+                },
+                {
+                  "title": "+ 4 more"
+                }
+              ]
+            },
+            {
+              "title": "Displays+Prints",
+              "items": [
+                {
+                  "title": "Retractables - Standard"
+                },
+                {
+                  "title": "Retractables - Deluxe"
+                },
+                {
+                  "title": "A Frame Signs"
+                },
+                {
+                  "title": "X Stands"
+                },
+                {
+                  "title": "+ 8 more"
+                }
+              ]
+            },
+            {
+              "title": "Hardware Only",
+              "items": [
+                {
+                  "title": "Accessories"
+                },
+                {
+                  "title": "A Frames"
+                },
+                {
+                  "title": "Bars & Frames"
+                },
+                {
+                  "title": "Displays & Stands"
+                },
+                {
+                  "title": "+ 3 more"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "closing",
+          "tone": "bold",
+          "heading": "Send us the job",
+          "body": "Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          },
+          "secondaryCta": {
+            "label": "Call 626.448.7000",
+            "page": "",
+            "href": "tel:+16264487000"
+          }
+        }
+      ]
+    },
+    {
+      "path": "products",
+      "title": "Products",
+      "description": "Every product Fly Digital Print prints, by category. Ask for a quote; trade only.",
+      "sections": [
+        {
+          "kind": "intro",
+          "tone": "tint",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "Products",
+          "body": "Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.",
+          "cta": {
+            "label": "Request a quote",
+            "page": "get-a-quote"
+          }
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "itemLinks": true,
+          "groups": [
+            {
+              "title": "Banners",
+              "items": [
+                {
+                  "title": "Banners (Vinyl)",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Banners (Vinyl)"
+                  }
+                },
+                {
+                  "title": "Mesh Banner",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Mesh Banner"
+                  }
+                },
+                {
+                  "title": "Supersmooth Banner",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Supersmooth Banner"
+                  }
+                },
+                {
+                  "title": "Blockout Banner",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Blockout Banner"
+                  }
+                },
+                {
+                  "title": "Backlit Banner",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Backlit Banner"
+                  }
+                },
+                {
+                  "title": "Propylene & Styrene",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Propylene & Styrene"
+                  }
+                },
+                {
+                  "title": "Street Banners",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Street Banners"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "3M Products",
+              "items": [
+                {
+                  "title": "Windows",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Windows"
+                  }
+                },
+                {
+                  "title": "Walls Graphics",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Walls Graphics"
+                  }
+                },
+                {
+                  "title": "Floors & Sidewalk",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Floors & Sidewalk"
+                  }
+                },
+                {
+                  "title": "Vehicle Graphics",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Vehicle Graphics"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Adhesives",
+              "items": [
+                {
+                  "title": "Adhesive Vinyls",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Adhesive Vinyls"
+                  }
+                },
+                {
+                  "title": "Adhesive Textiles",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Adhesive Textiles"
+                  }
+                },
+                {
+                  "title": "Adhesive Poster Paper",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Adhesive Poster Paper"
+                  }
+                },
+                {
+                  "title": "Cut Vinyl",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Cut Vinyl"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Paper & Other",
+              "items": [
+                {
+                  "title": "Backlit Film",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Backlit Film"
+                  }
+                },
+                {
+                  "title": "Poster Paper",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Poster Paper"
+                  }
+                },
+                {
+                  "title": "Propylene & Styrene",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Propylene & Styrene"
+                  }
+                },
+                {
+                  "title": "Static Cling (Window Cling)",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Static Cling (Window Cling)"
+                  }
+                },
+                {
+                  "title": "Wall Cover",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Wall Cover"
+                  }
+                },
+                {
+                  "title": "Heat Transfer Graphics",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Heat Transfer Graphics"
+                  }
+                },
+                {
+                  "title": "Packaging Mock-Up",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Packaging Mock-Up"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Textiles",
+              "items": [
+                {
+                  "title": "Canvas - Rolled",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Canvas - Rolled"
+                  }
+                },
+                {
+                  "title": "Canvas - Stretched",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Canvas - Stretched"
+                  }
+                },
+                {
+                  "title": "Textiles - Printed",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Textiles - Printed"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Rigids",
+              "items": [
+                {
+                  "title": "Acrylic",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Acrylic"
+                  }
+                },
+                {
+                  "title": "Aluminum",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Aluminum"
+                  }
+                },
+                {
+                  "title": "Coroplast",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Coroplast"
+                  }
+                },
+                {
+                  "title": "Foam, PVC & Others",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Foam, PVC & Others"
+                  }
+                },
+                {
+                  "title": "Magnetics",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Magnetics"
+                  }
+                },
+                {
+                  "title": "Propylene & Styrene",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Propylene & Styrene"
+                  }
+                },
+                {
+                  "title": "Giant Checks & Shakers",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Giant Checks & Shakers"
+                  }
+                },
+                {
+                  "title": "Mounted Products",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Mounted Products"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Displays+Prints",
+              "items": [
+                {
+                  "title": "Retractables - Standard",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractables - Standard"
+                  }
+                },
+                {
+                  "title": "Retractables - Deluxe",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractables - Deluxe"
+                  }
+                },
+                {
+                  "title": "A Frame Signs",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "A Frame Signs"
+                  }
+                },
+                {
+                  "title": "X Stands",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "X Stands"
+                  }
+                },
+                {
+                  "title": "Banner Stands",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Banner Stands"
+                  }
+                },
+                {
+                  "title": "Flags",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Flags"
+                  }
+                },
+                {
+                  "title": "Trapeze Bars",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Trapeze Bars"
+                  }
+                },
+                {
+                  "title": "Table Throws & Table Runners",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Table Throws & Table Runners"
+                  }
+                },
+                {
+                  "title": "Tradeshow Pop Up Displays",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Tradeshow Pop Up Displays"
+                  }
+                },
+                {
+                  "title": "Canopy & Tents",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Canopy & Tents"
+                  }
+                },
+                {
+                  "title": "Window Roller Shades",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Window Roller Shades"
+                  }
+                },
+                {
+                  "title": "Custom Printed Luggage",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Custom Printed Luggage"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Hardware Only",
+              "items": [
+                {
+                  "title": "Accessories",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Accessories"
+                  }
+                },
+                {
+                  "title": "A Frames",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "A Frames"
+                  }
+                },
+                {
+                  "title": "Bars & Frames",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Bars & Frames"
+                  }
+                },
+                {
+                  "title": "Displays & Stands",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Displays & Stands"
+                  }
+                },
+                {
+                  "title": "Easels",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Easels"
+                  }
+                },
+                {
+                  "title": "Retractable Stands",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "Retractable Stands"
+                  }
+                },
+                {
+                  "title": "X Stands",
+                  "cta": {
+                    "label": "Ask for a quote",
+                    "page": "get-a-quote",
+                    "product": "X Stands"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "get-a-quote",
+      "title": "Get a quote",
+      "description": "Request a custom estimate from Fly Digital Print. Trade only.",
+      "sections": [
+        {
+          "kind": "contact",
+          "variant": "form",
+          "eyebrow": "Trade Only - No Retail Customers Please",
+          "heading": "Request a quote",
+          "body": "Custom estimates are ready within 24 hours. Estimates do not include shipping.",
+          "items": [
+            {
+              "icon": "phone",
+              "title": "Phone",
+              "text": "626.448.7000",
+              "cta": {
+                "label": "Call 626.448.7000",
+                "page": "",
+                "href": "tel:+16264487000"
+              }
+            },
+            {
+              "icon": "mail",
+              "title": "Email",
+              "text": "support@flydigitalprint.com"
+            }
+          ],
+          "quote": {
+            "artwork": true,
+            "fields": {
+              "products": [
+                "Banners (Vinyl)",
+                "Mesh Banner",
+                "Supersmooth Banner",
+                "Blockout Banner",
+                "Backlit Banner",
+                "Propylene & Styrene",
+                "Street Banners",
+                "Windows",
+                "Walls Graphics",
+                "Floors & Sidewalk",
+                "Vehicle Graphics",
+                "Adhesive Vinyls",
+                "Adhesive Textiles",
+                "Adhesive Poster Paper",
+                "Cut Vinyl",
+                "Backlit Film",
+                "Poster Paper",
+                "Static Cling (Window Cling)",
+                "Wall Cover",
+                "Heat Transfer Graphics",
+                "Packaging Mock-Up",
+                "Canvas - Rolled",
+                "Canvas - Stretched",
+                "Textiles - Printed",
+                "Acrylic",
+                "Aluminum",
+                "Coroplast",
+                "Foam, PVC & Others",
+                "Magnetics",
+                "Giant Checks & Shakers",
+                "Mounted Products",
+                "Retractables - Standard",
+                "Retractables - Deluxe",
+                "A Frame Signs",
+                "X Stands",
+                "Banner Stands",
+                "Flags",
+                "Trapeze Bars",
+                "Table Throws & Table Runners",
+                "Tradeshow Pop Up Displays",
+                "Canopy & Tents",
+                "Window Roller Shades",
+                "Custom Printed Luggage",
+                "Accessories",
+                "A Frames",
+                "Bars & Frames",
+                "Displays & Stands",
+                "Easels",
+                "Retractable Stands"
+              ]
+            }
+          },
+          "collection": {
+            "heading": "Your details",
+            "lines": [
+              "Fly Digital Print reads what you send here, to answer you.",
+              "It is kept for up to a year, then deleted."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "path": "samples",
+      "title": "Samples",
+      "description": "Ask Fly Digital Print about samples of its materials.",
+      "sections": [
+        {
+          "kind": "contact",
+          "variant": "form",
+          "heading": "Ask us about samples",
+          "body": "Tell us which materials you would like to see, and where to send them.",
+          "items": [
+            {
+              "icon": "phone",
+              "title": "Phone",
+              "text": "626.448.7000",
+              "cta": {
+                "label": "Call 626.448.7000",
+                "page": "",
+                "href": "tel:+16264487000"
+              }
+            },
+            {
+              "icon": "mail",
+              "title": "Email",
+              "text": "support@flydigitalprint.com"
+            }
+          ],
+          "sample": {
+            "address": true
+          },
+          "collection": {
+            "heading": "Your details",
+            "lines": [
+              "Fly Digital Print reads what you send here, to answer you.",
+              "It is kept for up to a year, then deleted."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "path": "contact",
+      "title": "Contact",
+      "description": "Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731. 626.448.7000.",
+      "sections": [
+        {
+          "kind": "contact",
+          "variant": "form",
+          "heading": "Contact us",
+          "items": [
+            {
+              "icon": "phone",
+              "title": "Phone",
+              "text": "626.448.7000",
+              "cta": {
+                "label": "Call 626.448.7000",
+                "page": "",
+                "href": "tel:+16264487000"
+              }
+            },
+            {
+              "icon": "mail",
+              "title": "Email",
+              "text": "support@flydigitalprint.com"
+            },
+            {
+              "icon": "pin",
+              "title": "Address",
+              "text": "11400 Ramona Blvd. El Monte, CA 91731"
+            },
+            {
+              "icon": "clock",
+              "title": "Hours",
+              "text": "Monday - Friday 8:30AM - 6:00PM (PST) · Closed for Lunch: 12:30PM - 1:30PM (PST) · Closed on weekends"
+            }
+          ],
+          "collection": {
+            "heading": "Your details",
+            "lines": [
+              "Fly Digital Print reads what you send here, to answer you.",
+              "It is kept for up to a year, then deleted."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

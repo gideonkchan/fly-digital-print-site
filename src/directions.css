@@ -1,0 +1,78 @@
+/*
+ * The eight visual directions. Each one sets type, colour, spacing, shape, shadow, image treatment and motion.
+ * Colours must match visualDirections in @midas/config; a unit test checks this.
+ */
+[data-direction='warm-watercolor'] {
+  --bg: #FFFFFF; --tint: #F4EFE6; --surface: #FFFFFF; --text: #1E1B18; --muted: #4A4038; --primary: #9A3412; --on-primary: #FFFFFF;
+  --line: #ECE4D8; --band-bg: #1E1B18; --band-text: #FFFFFF; --band-muted: #E7DED3; --band-accent: #F2C9A0;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', var(--zh); --font-body: 'Inter Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 600; --display-track: -0.02em; --h1-max: 4.25rem; --h2-max: 3rem;
+  --radius: 22px; --radius-lg: 28px; --radius-btn: 999px; --section: clamp(4rem, 8vw, 6.5rem); --eyebrow-track: .12em; --eyebrow-case: uppercase;
+  --shadow: 0 1px 2px rgb(30 27 24 / .05), 0 18px 40px -22px rgb(30 27 24 / .28);
+  --ph-a: #D8C3A1; --ph-b: #C59A6D; --ph-c: #E3CFB2; --ph-d: #BFA27F; --ph-filter: none; --lift: 18px; --ease-ms: 650ms;
+}
+[data-direction='clean-minimal'] {
+  --bg: #FFFFFF; --tint: #F5F5F4; --surface: #FFFFFF; --text: #1C1917; --muted: #57534E; --primary: #1C1917; --on-primary: #FFFFFF;
+  --line: #E7E5E4; --band-bg: #F5F5F4; --band-text: #1C1917; --band-muted: #57534E; --band-accent: #57534E; --band-btn: #1C1917; --band-btn-text: #FFFFFF;
+  --font-display: 'Manrope Variable', system-ui, sans-serif, var(--zh); --font-body: 'Inter Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 500; --display-track: -0.035em; --h1-max: 4.5rem; --h2-max: 2.75rem;
+  --radius: 6px; --radius-lg: 8px; --radius-btn: 6px; --section: clamp(4.5rem, 10vw, 8.5rem); --eyebrow-track: .02em; --eyebrow-case: none;
+  --shadow: none;
+  --ph-a: #E7E5E4; --ph-b: #D6D3D1; --ph-c: #F0EFEE; --ph-d: #C8C5C2; --ph-filter: grayscale(.25); --lift: 8px; --ease-ms: 500ms;
+}
+[data-direction='bold-playful'] {
+  --bg: #FFF7ED; --tint: #FFEDD5; --surface: #FFFFFF; --text: #18152E; --muted: #3D3854; --primary: #BE123C; --on-primary: #FFFFFF;
+  --line: #1E1B4B; --band-bg: #1E1B4B; --band-text: #FFFFFF; --band-muted: #E0E7FF; --band-accent: #FDBA74;
+  --font-display: 'Outfit Variable', system-ui, sans-serif, var(--zh); --font-body: 'DM Sans Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 800; --display-track: -0.03em; --h1-max: 5.25rem; --h2-max: 3.5rem;
+  --radius: 26px; --radius-lg: 36px; --radius-btn: 999px; --section: clamp(3.5rem, 7vw, 5.5rem); --eyebrow-track: .06em; --eyebrow-case: uppercase;
+  --shadow: 7px 7px 0 #1E1B4B;
+  --ph-a: #FFEDD5; --ph-b: #FED7AA; --ph-c: #FFE4C4; --ph-d: #FDE68A; --ph-filter: none; --lift: 26px; --ease-ms: 480ms;
+}
+[data-direction='dark-modern'] {
+  --bg: #0F1115; --tint: #1A1D24; --surface: #1A1D24; --text: #F3F4F6; --muted: #B4BAC6; --primary: #7DD3FC; --on-primary: #0F1115;
+  --line: #2A2F39; --band-bg: #1F2937; --band-text: #F3F4F6; --band-muted: #CBD5E1; --band-accent: #7DD3FC; --band-btn: #7DD3FC; --band-btn-text: #0F1115;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif, var(--zh); --font-body: 'Inter Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 600; --display-track: -0.03em; --h1-max: 4.75rem; --h2-max: 3.25rem;
+  --radius: 14px; --radius-lg: 20px; --radius-btn: 12px; --section: clamp(4rem, 8vw, 6.5rem); --eyebrow-track: .14em; --eyebrow-case: uppercase;
+  --shadow: 0 24px 60px -30px rgb(125 211 252 / .3);
+  --ph-a: #334155; --ph-b: #1E3A5F; --ph-c: #475569; --ph-d: #27384F; --ph-filter: contrast(1.05); --lift: 16px; --ease-ms: 600ms;
+  color-scheme: dark;
+}
+[data-direction='editorial-serif'] {
+  --bg: #FAF8F3; --tint: #EFEBE1; --surface: #FAF8F3; --text: #1F1B16; --muted: #5A5346; --primary: #7C2D12; --on-primary: #FFFFFF;
+  --line: #1F1B16; --band-bg: #1F1B16; --band-text: #FAF8F3; --band-muted: #DDD6C8; --band-accent: #E5C9A8;
+  --font-display: 'Playfair Display Variable', Georgia, serif, var(--zh); --font-body: 'Newsreader Variable', Georgia, serif, var(--zh);
+  --display-weight: 500; --display-track: -0.015em; --h1-max: 5.5rem; --h2-max: 3.5rem;
+  --radius: 0px; --radius-lg: 0px; --radius-btn: 0px; --section: clamp(4.5rem, 9vw, 7.5rem); --eyebrow-track: .2em; --eyebrow-case: uppercase;
+  --shadow: none;
+  --ph-a: #D9D2C1; --ph-b: #BDB39C; --ph-c: #E6E0D2; --ph-d: #A89D85; --ph-filter: sepia(.15); --lift: 10px; --ease-ms: 800ms;
+}
+[data-direction='corporate-trust'] {
+  --bg: #F8FAFC; --tint: #E2E8F0; --surface: #FFFFFF; --text: #0F172A; --muted: #475569; --primary: #1D4ED8; --on-primary: #FFFFFF;
+  --line: #CBD5E1; --band-bg: #0F172A; --band-text: #FFFFFF; --band-muted: #CBD5E1; --band-accent: #93C5FD;
+  --font-display: 'Public Sans Variable', system-ui, sans-serif, var(--zh); --font-body: 'Public Sans Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 700; --display-track: -0.025em; --h1-max: 3.75rem; --h2-max: 2.625rem;
+  --radius: 8px; --radius-lg: 12px; --radius-btn: 8px; --section: clamp(3.5rem, 7vw, 5.5rem); --eyebrow-track: .08em; --eyebrow-case: uppercase;
+  --shadow: 0 1px 3px rgb(15 23 42 / .08), 0 10px 24px -14px rgb(15 23 42 / .2);
+  --ph-a: #BFDBFE; --ph-b: #94A3B8; --ph-c: #DBEAFE; --ph-d: #CBD5E1; --ph-filter: none; --lift: 10px; --ease-ms: 450ms;
+}
+[data-direction='calm-nature'] {
+  --bg: #F4F7F1; --tint: #E3EBDD; --surface: #FBFCF9; --text: #1F2E22; --muted: #4A5D4E; --primary: #2F6B3F; --on-primary: #FFFFFF;
+  --line: #CDD9C5; --band-bg: #1F2E22; --band-text: #F4F7F1; --band-muted: #D5E0CE; --band-accent: #BBD8A8;
+  --font-display: 'Newsreader Variable', Georgia, serif, var(--zh); --font-body: 'DM Sans Variable', system-ui, sans-serif, var(--zh);
+  --display-weight: 500; --display-track: -0.02em; --h1-max: 4.5rem; --h2-max: 3.125rem;
+  --radius: 28px; --radius-lg: 44px; --radius-btn: 999px; --section: clamp(4.5rem, 9vw, 7.5rem); --eyebrow-track: .06em; --eyebrow-case: none;
+  --shadow: 0 20px 50px -30px rgb(31 46 34 / .3);
+  --ph-a: #B7CBA8; --ph-b: #9AB48F; --ph-c: #CFDDC4; --ph-d: #8AA57F; --ph-filter: saturate(.9); --lift: 14px; --ease-ms: 900ms;
+}
+[data-direction='neon-tech'] {
+  --bg: #0A0A14; --tint: #161628; --surface: #161628; --text: #EDEDFF; --muted: #B3B3D9; --primary: #39FF9C; --on-primary: #0A0A14;
+  --line: #39FF9C; --band-bg: #161628; --band-text: #EDEDFF; --band-muted: #C8C8E8; --band-accent: #39FF9C; --band-btn: #39FF9C; --band-btn-text: #0A0A14;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif, var(--zh); --font-body: 'JetBrains Mono Variable', ui-monospace, monospace, var(--zh);
+  --display-weight: 700; --display-track: -0.04em; --h1-max: 5rem; --h2-max: 3.25rem;
+  --radius: 4px; --radius-lg: 4px; --radius-btn: 2px; --section: clamp(3.5rem, 7vw, 6rem); --eyebrow-track: .18em; --eyebrow-case: uppercase;
+  --shadow: 0 0 0 1px #39FF9C, 0 0 32px -10px #39FF9C;
+  --ph-a: #1C1C3A; --ph-b: #262650; --ph-c: #15152E; --ph-d: #2E2E5E; --ph-filter: none; --lift: 12px; --ease-ms: 350ms;
+  color-scheme: dark;
+}
