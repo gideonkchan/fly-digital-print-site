@@ -438,3 +438,20 @@ a { color: inherit; }
   .hero-pair .eyebrow { font-size: .8125rem; letter-spacing: .04em; }
   .hero-pair { gap: 1.25rem; padding-block: 1.25rem 2rem; }
 }
+/*
+ * Print shop site only (#1852, Design Critic 1 7075184173, Site Quality 7075373764 points 1-3):
+ * - One shared backdrop: his cut-out pictures on white (Banners, 3M, canopy, X-stand, the backpack) and his full-bleed
+ *   scenes sit on the page's warm tint, the picture multiplied onto it, so white turns to tint and the cards read as one set.
+ * - Room under the tilted trade-only tag, so it no longer touches the headline (on phones it runs to two lines).
+ * - Narrow phones (under 360 px): the two hero buttons stack, and the category cards go one across (about 288 px wide,
+ *   still within his 290 px), so no button clips and no "See ..." link wraps.
+ */
+.products-compact .product-photo, .hero-collage .ph { background: var(--tint); }
+.products-compact .product-photo img, .hero-collage .ph img { mix-blend-mode: multiply; }
+[data-direction='bold-playful'] .hero-pair .eyebrow { margin-bottom: 1.25rem; }
+@media (max-width: 359px) {
+  .hero-pair .actions { flex-wrap: wrap; }
+  .hero-pair .actions .btn { flex: 1 1 100%; }
+  .products-compact { grid-template-columns: minmax(0, 1fr); }
+  .products-compact .text-link { font-size: 1rem; }
+}
