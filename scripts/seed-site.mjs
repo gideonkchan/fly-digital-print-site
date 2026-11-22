@@ -182,7 +182,7 @@ const site = {
     formCaptcha: 'Please complete the check above the button, then send again.',
     menu: 'Menu', skip: 'Skip to content', nav: 'Main', badge: 'Built with Midas', photo: 'Photo', map: 'Map', today: 'Today',
     artworkLabel: 'Artwork files (optional)', artworkHint: 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them to support@flydigitalprint.com.',
-    artworkTooMany: 'Please attach up to 3 files. Everything else you typed is kept.', artworkTooLarge: 'Each file can be up to 50 MB. Everything else you typed is kept; please email larger files.',
+    artworkTooMany: 'Please attach up to 3 files. Everything else you typed is kept.', artworkTooLarge: 'Each file can be up to 50 MB. Everything else you typed is kept; please email larger files to support@flydigitalprint.com.',
     artworkNotAllowed: 'Please attach PDF, AI, EPS, TIFF, PNG or JPG files.',
     // The server's other file refusals (Midas theme-wiring.ts wording, with the shop's own email; shorter, and saying the rest is kept, per SQ 7082901010), so none falls back to the file-type line (SQ, #1852 7082167249).
     artworkType: 'Please attach PDF, AI, EPS, TIFF, PNG or JPG files.', artworkEmpty: 'One of the files is empty. Please choose it again. Everything else you typed is kept.',
