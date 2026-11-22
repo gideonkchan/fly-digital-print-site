@@ -184,6 +184,11 @@ const site = {
     artworkLabel: 'Artwork files (optional)', artworkHint: 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them to support@flydigitalprint.com.',
     artworkTooMany: 'Please attach up to 3 files. Everything else you typed is kept.', artworkTooLarge: 'Each file can be up to 50 MB. Everything else you typed is kept; please email larger files.',
     artworkNotAllowed: 'Please attach PDF, AI, EPS, TIFF, PNG or JPG files.',
+    // The server's other file refusals (Midas theme-wiring.ts wording, with his own email), so none falls back to the file-type line (SQ, #1852 7082167249).
+    artworkType: 'Please attach PDF, AI, EPS, TIFF, PNG or JPG files.', artworkEmpty: 'One of the files is empty. Please choose it again. Everything else you typed is kept.',
+    artworkSenderHourly: 'You have sent several files in a short time. Please wait a little, or email them to support@flydigitalprint.com.',
+    artworkSiteDaily: 'We cannot take more files online today. Please email them to support@flydigitalprint.com.',
+    artworkSiteFull: 'We cannot take more files online today. Please email them to support@flydigitalprint.com.',
     quoteJob: 'The job', quoteBusiness: 'Business name', quotePhone: 'Phone', quoteProduct: 'Product', quoteProductPick: 'Choose a product', quoteProductOther: 'Other',
     quoteWidth: 'Width (in)', quoteHeight: 'Height (in)', quoteMaterial: 'Material', quoteQuantity: 'Quantity', quoteFinishing: 'Finishing (Sewing, Velcro, etc.)',
     quoteWantedBy: 'Wanted by (optional)', quoteNotes: 'Notes', quoteInvalid: 'Please check the size, quantity, date and phone.', quoteSend: 'Request a quote',
