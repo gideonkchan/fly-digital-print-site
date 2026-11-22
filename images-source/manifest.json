@@ -1,0 +1,2272 @@
+[
+ {
+  "section8File": "fly-001.jpg",
+  "storedAs": "fly-001.jpg",
+  "sha256": "c05cce198e656b36bb84a3a8bf961785d83b70967e1f03dd1d51fdf5b6be1a8d",
+  "width": 276,
+  "height": 183,
+  "usedOn": "About",
+  "shouldShow": "the picture on his About page",
+  "sourceUrl": "https://flydigitalprint.com/media/wysiwyg/images.jpg"
+ },
+ {
+  "section8File": "fly-002.png",
+  "storedAs": "fly-002.png",
+  "sha256": "112f08d6fd3512dd82c557263210737fdc2aaa31cbf97d7bede263df30dc62de",
+  "width": 959,
+  "height": 674,
+  "usedOn": "Artwork guidelines",
+  "shouldShow": "his FAQ banner (light)",
+  "sourceUrl": "https://flydigitalprint.com/media/wysiwyg/new/faq-banner.png"
+ },
+ {
+  "section8File": "fly-003.jpg",
+  "storedAs": "fly-003.jpg",
+  "sha256": "decb213e8986c16a984cfc007a5982ccb011871720958a169fb94d5b7583441c",
+  "width": 962,
+  "height": 587,
+  "usedOn": "Artwork guidelines",
+  "shouldShow": "his FAQ banner (dark)",
+  "sourceUrl": "https://flydigitalprint.com/media/wysiwyg/new/faq-banner-black.png"
+ },
+ {
+  "section8File": "fly-004.png",
+  "storedAs": "fly-004.png",
+  "sha256": "7139827c07883b4daab155e7dc3823436c5dd64f0214e39476776cf11e3ac005",
+  "width": 1169,
+  "height": 723,
+  "usedOn": "Artwork guidelines (resolution example)",
+  "shouldShow": "a giraffe, his resolution example",
+  "sourceUrl": "https://flydigitalprint.com/media/wysiwyg/new/giraffe.png"
+ },
+ {
+  "section8File": "fly-005.png",
+  "storedAs": "fly-005.png",
+  "sha256": "795db5d63745968fb59a566e50d755499e39e99b7e1f54d4416cb826551e9f7d",
+  "width": 1379,
+  "height": 671,
+  "usedOn": "Artwork guidelines (resolution example)",
+  "shouldShow": "an octopus, his resolution example",
+  "sourceUrl": "https://flydigitalprint.com/media/wysiwyg/new/octopus.png"
+ },
+ {
+  "section8File": "fly-006.jpg",
+  "storedAs": "fly-006.jpg",
+  "sha256": "53fb3714b126f214fa7996a5739c82f4111a577840bcb33e6f23af80d67bb3b3",
+  "width": 300,
+  "height": 286,
+  "usedOn": "Products, Canopy & Tents",
+  "shouldShow": "a printed canopy tent",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/category/Tent_Casita_Full_1.jpg"
+ },
+ {
+  "section8File": "fly-007.jpg",
+  "storedAs": "fly-007.jpg",
+  "sha256": "1abd04b0bd9098b70e1126137bbc848ae5b6ab1df6f0662680f1313cc0702458",
+  "width": 300,
+  "height": 236,
+  "usedOn": "Products, Table Throws & Table Runners",
+  "shouldShow": "a printed table throw",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/category/Table_Throw_Full_Color2_1.jpg"
+ },
+ {
+  "section8File": "fly-008.jpg",
+  "storedAs": "fly-008.jpg",
+  "sha256": "adc4f0ee9c57a52ec05706297a2261dcb337a98918799a81bd50932045e7174e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Changeable Window Clear Film (3M™ IJ61)\"",
+  "shouldShow": "his product picture for \"Changeable Window Clear Film (3M™ IJ61)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/m/3m_ij61.jpg"
+ },
+ {
+  "section8File": "fly-009.jpg",
+  "storedAs": "fly-009.jpg",
+  "sha256": "5c5f53e0853d8390af2ce29dbc116a1ef472a2b046dd6fcf66e67def0e961a08",
+  "width": 325,
+  "height": 265,
+  "usedOn": "Products, the line of \"Car Wrap Cast Vinyl - (3M IJ180mC) + Lamination (3M 8518)\"",
+  "shouldShow": "his product picture for \"Car Wrap Cast Vinyl - (3M IJ180mC) + Lamination (3M 8518)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/3/m/3mij180c_1.jpg"
+ },
+ {
+  "section8File": "fly-010.jpg",
+  "storedAs": "fly-010.jpg",
+  "sha256": "3c3dd3cec5ab2cac232a164cf28075b9a521cc28777780655507448ef01e0d74",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"White Intermediate Vinyl (3M IJ35C)\"",
+  "shouldShow": "his product picture for \"White Intermediate Vinyl (3M IJ35C)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/m/3mij35c-vinyl_1_1.png"
+ },
+ {
+  "section8File": "fly-011.jpg",
+  "storedAs": "fly-011.jpg",
+  "sha256": "42642485ca7598af54fdde8f8d02493b8a9c2cff444e6d052165cdf4d41df0dc",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"High Tack Graphic Film (3M IJ39)\"",
+  "shouldShow": "his product picture for \"High Tack Graphic Film (3M IJ39)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/m/3mij39film.jpeg"
+ },
+ {
+  "section8File": "fly-012.png",
+  "storedAs": "fly-012.png",
+  "sha256": "cef95b0326cbe290cb99bb55bd32f43bb4decc27595d57d4fcc398238e49a628",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Floor Graphics Vinyl Combo - Indoors (3M IJ40C) + Luster Skid Resistant Lamination (3M 8509)\"",
+  "shouldShow": "his product picture for \"Floor Graphics Vinyl Combo - Indoors (3M IJ40C) + Luster Skid Resistant Lamination (3M 8509)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/m/3mij40c_floor.png"
+ },
+ {
+  "section8File": "fly-013.jpg",
+  "storedAs": "fly-013.jpg",
+  "sha256": "38e37fd97ee964b6892b23f408c96099ae3dbbde443c24cac6dc1eddbac8dd24",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Clear Controltac™ Print Film (3M™ 40C-114R)\"",
+  "shouldShow": "his product picture for \"Clear Controltac™ Print Film (3M™ 40C-114R)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/4/0/40c-114r.jpg"
+ },
+ {
+  "section8File": "fly-014.jpg",
+  "storedAs": "fly-014.jpg",
+  "sha256": "1a0691b2192ea7987d736dbe50a2c6e48abd5391ac0f8c99eded83282c4c444d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"3M™ Controltac™ Print Film 40C\"",
+  "shouldShow": "his product picture for \"3M™ Controltac™ Print Film 40C\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/4/0/40c.jpg"
+ },
+ {
+  "section8File": "fly-015.jpg",
+  "storedAs": "fly-015.jpg",
+  "sha256": "dfb29a5db0f1b9856079d66c9ecd71fce50241df1b4e835cdb081b598bf5ecbc",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"White Controltac CAST Vinyl (3M IJ180Cv3)\"",
+  "shouldShow": "his product picture for \"White Controltac CAST Vinyl (3M IJ180Cv3)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/v/e/vechile-vinyl.png"
+ },
+ {
+  "section8File": "fly-016.jpg",
+  "storedAs": "fly-016.jpg",
+  "sha256": "693ba4e14d2cd20c82f6d0cc9735dfd606d85ba47a480023ebd45e18ee8d4b3d",
+  "width": 261,
+  "height": 193,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/3/m/3m_ij180cv3_truck_2.jpg"
+ },
+ {
+  "section8File": "fly-017.jpg",
+  "storedAs": "fly-017.jpg",
+  "sha256": "5ee23c07c134799ffafbfbfe7afc5e7c536fdc3a8c47c6bcfa6f7c595150b5d3",
+  "width": 325,
+  "height": 265,
+  "usedOn": "Products, the line of \"3M IJ180Cv3\"",
+  "shouldShow": "his product picture for \"3M IJ180Cv3\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/v/e/vechile-vinyl-lam_1.jpg"
+ },
+ {
+  "section8File": "fly-018.jpg",
+  "storedAs": "fly-018.jpg",
+  "sha256": "22196e49f99f04f3ac927f217b0018b7f310b0b31dd8dedd4e70a19903dbe4b2",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Car Wrap Cast Vinyl - (GF230 Automark Vinyl)\"",
+  "shouldShow": "his product picture for \"Car Wrap Cast Vinyl - (GF230 Automark Vinyl)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/2/7/2714.jpg"
+ },
+ {
+  "section8File": "fly-019.jpg",
+  "storedAs": "fly-019.jpg",
+  "sha256": "4089af450a57548e2ce20baa2bd3808bdca17a43c2266a1ba587e02044613fa3",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Clear Permanent Vinyl (Oracal 3651)\"",
+  "shouldShow": "his product picture for \"Clear Permanent Vinyl (Oracal 3651)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/1/3151-vinyl.png"
+ },
+ {
+  "section8File": "fly-020.jpg",
+  "storedAs": "fly-020.jpg",
+  "sha256": "3db7e416c56ae19d91661422263c796514dc17a52eb2735d41633cf41b8575cf",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Clear Removable Vinyl (Oracal 3620)\"",
+  "shouldShow": "his product picture for \"Clear Removable Vinyl (Oracal 3620)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/6/3620-vinyl.png"
+ },
+ {
+  "section8File": "fly-021.jpg",
+  "storedAs": "fly-021.jpg",
+  "sha256": "6de71cbfa4a31115d2c93c3fe865f9adfc55f4e4d3b66899912c187b7e9f0a5c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Metamark MDT-600\"",
+  "shouldShow": "his product picture for \"Metamark MDT-600\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/backlit-vinyl-1.jpg"
+ },
+ {
+  "section8File": "fly-022.jpg",
+  "storedAs": "fly-022.jpg",
+  "sha256": "dc92616553bdecad559de53870cb17a96165c5d0d43303b94d24077d92c894f4",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Chalk Talk Vinyl\"",
+  "shouldShow": "his product picture for \"Chalk Talk Vinyl\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/h/chalktalk.jpg"
+ },
+ {
+  "section8File": "fly-023.jpg",
+  "storedAs": "fly-023.jpg",
+  "sha256": "5c74607e765c0e1a6e3b74a78aa3e1f043e1efeb935b34b29d57fca2aad50ff6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Carpet Floor Combo - Briteline Carpet Film - IM3211 + Briteline Floor Film Overlaminate - OLFL309\"",
+  "shouldShow": "his product picture for \"Carpet Floor Combo - Briteline Carpet Film - IM3211 + Briteline Floor Film Overlaminate - OLFL309\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/i/m/im3211_carpetfilm.jpg"
+ },
+ {
+  "section8File": "fly-024.png",
+  "storedAs": "fly-024.png",
+  "sha256": "e5ac273a385ddc5e117d1ff385e5e40930606957edd49b00f4b254bdbe9a8d10",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Concrete Floor Vinyl (Mactac Streetrap) + Lamination (MACTAC PERMAFLEX PF6315 5 MIL LUSTER)\"",
+  "shouldShow": "his product picture for \"Concrete Floor Vinyl (Mactac Streetrap) + Lamination (MACTAC PERMAFLEX PF6315 5 MIL LUSTER)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/mactac_floor.png"
+ },
+ {
+  "section8File": "fly-025.jpg",
+  "storedAs": "fly-025.jpg",
+  "sha256": "a67e360530c2f193f972ae67e600ec3baf1b44f242eb99f392fe120dd19e57cb",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Adhesive Textile\"",
+  "shouldShow": "his product picture for \"Adhesive Textile\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/e/textile-adhsive-vinyl.jpg"
+ },
+ {
+  "section8File": "fly-026.jpg",
+  "storedAs": "fly-026.jpg",
+  "sha256": "7ea5d4138ecb16d88eb29741f660120115ec2a65ba3c2a233f9fde373f1ffbbf",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Fibermark Poster\"",
+  "shouldShow": "his product picture for \"Fibermark Poster\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/o/poster-vinyl.jpg"
+ },
+ {
+  "section8File": "fly-027.jpg",
+  "storedAs": "fly-027.jpg",
+  "sha256": "4b4cf2bb1c33319d9e50c0ca6e5a0783166599d73abe011232aaab0efc61ce73",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Wall Paper\"",
+  "shouldShow": "his product picture for \"Wall Paper\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/w/a/wateractivated.jpg"
+ },
+ {
+  "section8File": "fly-028.jpg",
+  "storedAs": "fly-028.jpg",
+  "sha256": "aaba0cb91989571d4b2436cd42112c17417d9c197f794a67a92bcc5a90599d7b",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easy Apply Print 'N Walk Dot Adhesive Floor Vinyl (Neschen)\"",
+  "shouldShow": "his product picture for \"Easy Apply Print 'N Walk Dot Adhesive Floor Vinyl (Neschen)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/r/print_n_walk4.jpg"
+ },
+ {
+  "section8File": "fly-029.jpg",
+  "storedAs": "fly-029.jpg",
+  "sha256": "0641da06bf56b4f45b5e1653509473a4fb22f83360d712c7d2266b6f290ba394",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Cut Vinyl - Removable 6mil Wall Vinyl (Oracal 3268)\"",
+  "shouldShow": "his product picture for \"Cut Vinyl - Removable 6mil Wall Vinyl (Oracal 3268)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/2/3268_3.jpeg"
+ },
+ {
+  "section8File": "fly-030.jpg",
+  "storedAs": "fly-030.jpg",
+  "sha256": "707430a1ec9f5fde78477eafb7f3e4f0925cfd85006206b79e27dd7a730abb68",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Cut Vinyl - ORACAL® 651 Intermediate Calendered Vinyl Film\"",
+  "shouldShow": "his product picture for \"Cut Vinyl - ORACAL® 651 Intermediate Calendered Vinyl Film\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/l/black_sq.jpg"
+ },
+ {
+  "section8File": "fly-031.jpg",
+  "storedAs": "fly-031.jpg",
+  "sha256": "251080781a04ffd26a6f01b2882edff62edcad4564f3e90eca1984406ec5c9b5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Cut Vinyl - Standard (Oracal 3164)\"",
+  "shouldShow": "his product picture for \"Cut Vinyl - Standard (Oracal 3164)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/u/cut-vinyl.png"
+ },
+ {
+  "section8File": "fly-032.jpg",
+  "storedAs": "fly-032.jpg",
+  "sha256": "ac34cd885640016a6cd157e1dfe4255a27d843ded81871a922d83cfacb992a5d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Cut Vinyl\"",
+  "shouldShow": "his product picture for \"Cut Vinyl\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/u/cut-vinyl_1.jpg"
+ },
+ {
+  "section8File": "fly-033.jpg",
+  "storedAs": "fly-033.jpg",
+  "sha256": "54b4b625a43896b92ac3ed066a48ad7b87ea2b9f73d868029513237e5de9ead7",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Glossy Banner - Ultraflex Superprint Plus Glossy 13oz. Scrim\"",
+  "shouldShow": "his product picture for \"Glossy Banner - Ultraflex Superprint Plus Glossy 13oz. Scrim\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/3/13oz_glossy_1.png"
+ },
+ {
+  "section8File": "fly-034.jpg",
+  "storedAs": "fly-034.jpg",
+  "sha256": "35c7db9eb15efe0d5b0d4d8e7fa05cfc615a22de739d2d1e1f2edc205a998e4c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Matte Banner - 14oz. Premium Coated Banner\"",
+  "shouldShow": "his product picture for \"Matte Banner - 14oz. Premium Coated Banner\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/4/14oz.png"
+ },
+ {
+  "section8File": "fly-035.jpg",
+  "storedAs": "fly-035.jpg",
+  "sha256": "9f3aeb49d74c55257c72a4dd731acc7a04dc35f0c9a702985004c6eee4cd5261",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Matte Banner - 15oz. Premium Coated Banner\"",
+  "shouldShow": "his product picture for \"Matte Banner - 15oz. Premium Coated Banner\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/5/15oz.png"
+ },
+ {
+  "section8File": "fly-036.jpg",
+  "storedAs": "fly-036.jpg",
+  "sha256": "c2fee2048bc0cd6c4d337b1c99f35a49686290605368228f33ee9726e8b397b5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Blockout Banner - 18oz. Scrim (Ultraflex Pole Banner)\"",
+  "shouldShow": "his product picture for \"Blockout Banner - 18oz. Scrim (Ultraflex Pole Banner)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/8/18oz_1.png"
+ },
+ {
+  "section8File": "fly-037.jpg",
+  "storedAs": "fly-037.jpg",
+  "sha256": "58da5f375776bb0394db2a0f4355ff425af534f0fbcbf43dd51bbcccad933160",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Backlit Banner - 15oz. (Ultraflex Vulite Pro)\"",
+  "shouldShow": "his product picture for \"Backlit Banner - 15oz. (Ultraflex Vulite Pro)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/backlit_banner.png"
+ },
+ {
+  "section8File": "fly-038.jpg",
+  "storedAs": "fly-038.jpg",
+  "sha256": "300cf26fbd17469a8c1e2260132e8b9750fc6ed736120025259ca94643092806",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)\"",
+  "shouldShow": "his product picture for \"Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner_stand.png"
+ },
+ {
+  "section8File": "fly-039.jpg",
+  "storedAs": "fly-039.jpg",
+  "sha256": "422ed43343fdfd4c0c6e5ab605171c2a5c09d6927ea5117b4879188878508e4d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Matte Banner - 13oz. Scrim\"",
+  "shouldShow": "his product picture for \"Matte Banner - 13oz. Scrim\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/h/chatgpt_image_feb_5_2026_02_53_09_pm.png"
+ },
+ {
+  "section8File": "fly-040.jpg",
+  "storedAs": "fly-040.jpg",
+  "sha256": "0da486db0b42b7de71fab1aecd1bce2d53fe9fb0759c43099e72ca397fc9f718",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Mesh Banner - 9oz. (Strip Mesh)\"",
+  "shouldShow": "his product picture for \"Mesh Banner - 9oz. (Strip Mesh)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/e/mesh_banner.png"
+ },
+ {
+  "section8File": "fly-041.jpg",
+  "storedAs": "fly-041.jpg",
+  "sha256": "16a1bb24906ffd093c6716b8e8fb0f923ae65bc7797cdbaf03a1f49e1a4c2741",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Pennant Banner 12\" x 18\"\"",
+  "shouldShow": "his product picture for \"Pennant Banner 12\" x 18\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/e/pennant_banner.png"
+ },
+ {
+  "section8File": "fly-042.jpg",
+  "storedAs": "fly-042.jpg",
+  "sha256": "342176ceba628858d96bf0fb8dc4f1f8621d46a68e5c34c845830ee095a25b80",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Pennant Banner Custom Size\"",
+  "shouldShow": "his product picture for \"Pennant Banner Custom Size\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/e/pennatnbanner_2.jpg"
+ },
+ {
+  "section8File": "fly-043.jpg",
+  "storedAs": "fly-043.jpg",
+  "sha256": "94227eddb2f648c76bc6a3919af0b4c73933795a305b143fa74e43f22540c287",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Propylene Pop Up\"",
+  "shouldShow": "his product picture for \"Propylene Pop Up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/o/popup.jpg"
+ },
+ {
+  "section8File": "fly-044.jpg",
+  "storedAs": "fly-044.jpg",
+  "sha256": "77c95466d81a2824ea34a4e226de1c0b624a6020863941c5f504cd0e1a8eccbc",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Pos Pro\"",
+  "shouldShow": "his product picture for \"Pos Pro\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/o/pospro.jpg"
+ },
+ {
+  "section8File": "fly-045.jpg",
+  "storedAs": "fly-045.jpg",
+  "sha256": "78cec5d11b3df34afccdc4aa15802ce07346ca24f58a639e1114232ec04d3878",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Supersmooth banner\"",
+  "shouldShow": "his product picture for \"Supersmooth banner\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/u/supersmooth-banner_3.jpg"
+ },
+ {
+  "section8File": "fly-046.jpg",
+  "storedAs": "fly-046.jpg",
+  "sha256": "d82d8ec2d082cb2d21fcc8fd5cd13b71527977d63a980ec23083db3c35c34413",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Street Banner\"",
+  "shouldShow": "his product picture for \"Street Banner\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/t/street-banner.jpg"
+ },
+ {
+  "section8File": "fly-047.jpg",
+  "storedAs": "fly-047.jpg",
+  "sha256": "449e7364c79365b5edf1c0fb5ef1d56bd684201c9d4c533973e95a419b610eb7",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Street Pole Banner\"",
+  "shouldShow": "his product picture for \"Street Pole Banner\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/w/e/web_streetpole.png"
+ },
+ {
+  "section8File": "fly-048.jpg",
+  "storedAs": "fly-048.jpg",
+  "sha256": "9cdfee71ec18338ae57f27a765358b79f9ceafbe584424e05b4eabb6ce421a07",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Acrylic Prints - 18\" x 24\"\"",
+  "shouldShow": "his product picture for \"Acrylic Prints - 18\" x 24\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/0/2/02_1_2.jpeg"
+ },
+ {
+  "section8File": "fly-049.jpg",
+  "storedAs": "fly-048.jpg",
+  "sha256": "9cdfee71ec18338ae57f27a765358b79f9ceafbe584424e05b4eabb6ce421a07",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Acrylic Prints - 24\" x 36\"\"",
+  "shouldShow": "his product picture for \"Acrylic Prints - 24\" x 36\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/0/2/02_1_2_1.jpeg"
+ },
+ {
+  "section8File": "fly-050.jpg",
+  "storedAs": "fly-050.jpg",
+  "sha256": "ee396ba64f37f3d10327da45144aedeefbaa0bb0a8d72c6d6245c33bf5601ab9",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Arrow Shaker\"",
+  "shouldShow": "his product picture for \"Arrow Shaker\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/r/arrows.jpg"
+ },
+ {
+  "section8File": "fly-051.jpg",
+  "storedAs": "fly-050.jpg",
+  "sha256": "ee396ba64f37f3d10327da45144aedeefbaa0bb0a8d72c6d6245c33bf5601ab9",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Arrow Shaker\"",
+  "shouldShow": "his product picture for \"Arrow Shaker\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/r/arrows_1.jpg"
+ },
+ {
+  "section8File": "fly-052.jpg",
+  "storedAs": "fly-050.jpg",
+  "sha256": "ee396ba64f37f3d10327da45144aedeefbaa0bb0a8d72c6d6245c33bf5601ab9",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Arrow Shaker\"",
+  "shouldShow": "his product picture for \"Arrow Shaker\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/r/arrows_2.jpg"
+ },
+ {
+  "section8File": "fly-053.jpg",
+  "storedAs": "fly-050.jpg",
+  "sha256": "ee396ba64f37f3d10327da45144aedeefbaa0bb0a8d72c6d6245c33bf5601ab9",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Arrow Shaker\"",
+  "shouldShow": "his product picture for \"Arrow Shaker\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/r/arrows_3.jpg"
+ },
+ {
+  "section8File": "fly-054.png",
+  "storedAs": "fly-054.png",
+  "sha256": "cdc1cedc988cafbed5f389bc49430599f4f8a365b32b3a2de857e5e72cd0bc54",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Coroplast - Custom Size (4mm, 6mm)\"",
+  "shouldShow": "his product picture for \"Coroplast - Custom Size (4mm, 6mm)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/o/coroplast-custom.gif"
+ },
+ {
+  "section8File": "fly-055.jpg",
+  "storedAs": "fly-055.jpg",
+  "sha256": "49998106f61f3d3fc27fe68f690645dfa10b0258c1578afa05c6874200a30f0b",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Foam Board\"",
+  "shouldShow": "his product picture for \"Foam Board\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/o/foam-core_4.jpg"
+ },
+ {
+  "section8File": "fly-056.jpg",
+  "storedAs": "fly-056.jpg",
+  "sha256": "77c1cf79bc00f6f1d50474de0f716460362f1259e0ffdd468999d6e884c1a41c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Giant Checks\"",
+  "shouldShow": "his product picture for \"Giant Checks\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/g/i/giant-checks.jpg"
+ },
+ {
+  "section8File": "fly-057.jpg",
+  "storedAs": "fly-056.jpg",
+  "sha256": "77c1cf79bc00f6f1d50474de0f716460362f1259e0ffdd468999d6e884c1a41c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Giant Checks\"",
+  "shouldShow": "his product picture for \"Giant Checks\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/g/i/giant-checks_1.jpg"
+ },
+ {
+  "section8File": "fly-058.jpg",
+  "storedAs": "fly-058.jpg",
+  "sha256": "3b6b85a3c1329b22bdc0770b483fdde4d438fd613c0a02bff3d442862175cfc8",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Duratex Polystyrene Film - 15 mil\"",
+  "shouldShow": "his product picture for \"Duratex Polystyrene Film - 15 mil\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/i/m/image014-1.png"
+ },
+ {
+  "section8File": "fly-059.png",
+  "storedAs": "fly-059.png",
+  "sha256": "da2664f692c0ae2fa8e33494175267b3f41721e40c87fd244bd7796e89082b38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magnet\"",
+  "shouldShow": "his product picture for \"Magnet\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/magnetic-sheets-pre-cut-size-no_1.png"
+ },
+ {
+  "section8File": "fly-060.jpg",
+  "storedAs": "fly-060.jpg",
+  "sha256": "ef4da882aafd9a58b73e1be2af8c2a9c747eb37f5d4335fad76c80fc0391d989",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"AlumBoard Dibond\"",
+  "shouldShow": "his product picture for \"AlumBoard Dibond\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/alumboard-di-bond.jpg"
+ },
+ {
+  "section8File": "fly-061.jpg",
+  "storedAs": "fly-061.jpg",
+  "sha256": "1b8ab956a2dbbe8db0a9ac4e417e245a40ee84e71bc5aed30282cb55ac37d1c1",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"White Alumboard (1/8\" Dibond) - 18\" x 24\"\"",
+  "shouldShow": "his product picture for \"White Alumboard (1/8\" Dibond) - 18\" x 24\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/alumboard-di-bond_2.jpeg"
+ },
+ {
+  "section8File": "fly-062.jpg",
+  "storedAs": "fly-060.jpg",
+  "sha256": "ef4da882aafd9a58b73e1be2af8c2a9c747eb37f5d4335fad76c80fc0391d989",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"AlumBoard Dibond\"",
+  "shouldShow": "his product picture for \"AlumBoard Dibond\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/alumboard-di-bond_2.jpg"
+ },
+ {
+  "section8File": "fly-063.jpg",
+  "storedAs": "fly-060.jpg",
+  "sha256": "ef4da882aafd9a58b73e1be2af8c2a9c747eb37f5d4335fad76c80fc0391d989",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"AlumBoard Dibond\"",
+  "shouldShow": "his product picture for \"AlumBoard Dibond\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/alumboard-di-bond_3.jpg"
+ },
+ {
+  "section8File": "fly-064.jpg",
+  "storedAs": "fly-064.jpg",
+  "sha256": "c40220f25b9a270d2c58d4d651baa07d4e97aa59573e17030f94010e0ffafa38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Aluminum Panel\"",
+  "shouldShow": "his product picture for \"Aluminum Panel\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/aluminum-panel.jpg"
+ },
+ {
+  "section8File": "fly-065.jpg",
+  "storedAs": "fly-064.jpg",
+  "sha256": "c40220f25b9a270d2c58d4d651baa07d4e97aa59573e17030f94010e0ffafa38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Aluminum Panel\"",
+  "shouldShow": "his product picture for \"Aluminum Panel\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/aluminum-panel_1.jpg"
+ },
+ {
+  "section8File": "fly-066.jpg",
+  "storedAs": "fly-064.jpg",
+  "sha256": "c40220f25b9a270d2c58d4d651baa07d4e97aa59573e17030f94010e0ffafa38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Aluminum Panel\"",
+  "shouldShow": "his product picture for \"Aluminum Panel\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/aluminum-panel_1_1.jpg"
+ },
+ {
+  "section8File": "fly-067.jpg",
+  "storedAs": "fly-064.jpg",
+  "sha256": "c40220f25b9a270d2c58d4d651baa07d4e97aa59573e17030f94010e0ffafa38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Aluminum Panel\"",
+  "shouldShow": "his product picture for \"Aluminum Panel\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/aluminum-panel_2_1.jpg"
+ },
+ {
+  "section8File": "fly-068.jpg",
+  "storedAs": "fly-064.jpg",
+  "sha256": "c40220f25b9a270d2c58d4d651baa07d4e97aa59573e17030f94010e0ffafa38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Aluminum Panel\"",
+  "shouldShow": "his product picture for \"Aluminum Panel\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/l/aluminum-panel_3.jpg"
+ },
+ {
+  "section8File": "fly-069.jpg",
+  "storedAs": "fly-069.jpg",
+  "sha256": "f9c2555b9f5213eca335465f9f89d638a41712af9a488330b4df3de1d509e34c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"18x24 Quicksign A Frame with Graphic (2 pieces of 18x24 coroplast)\"",
+  "shouldShow": "his product picture for \"18x24 Quicksign A Frame with Graphic (2 pieces of 18x24 coroplast)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/q/u/quicksign_3.jpg"
+ },
+ {
+  "section8File": "fly-070.jpg",
+  "storedAs": "fly-070.jpg",
+  "sha256": "f4b8dcdfa4610dc8df881a1dcc032aada0077627dfbc2d25a9dd55a6769f8185",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magnetic Receptive\"",
+  "shouldShow": "his product picture for \"Magnetic Receptive\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/magnetic-receptive-media.jpg"
+ },
+ {
+  "section8File": "fly-071.png",
+  "storedAs": "fly-059.png",
+  "sha256": "da2664f692c0ae2fa8e33494175267b3f41721e40c87fd244bd7796e89082b38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magnet\"",
+  "shouldShow": "his product picture for \"Magnet\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/magnetic-sheets-pre-cut-size-no.png"
+ },
+ {
+  "section8File": "fly-072.png",
+  "storedAs": "fly-059.png",
+  "sha256": "da2664f692c0ae2fa8e33494175267b3f41721e40c87fd244bd7796e89082b38",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magnet\"",
+  "shouldShow": "his product picture for \"Magnet\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/magnetic-sheets-pre-cut-size-no_2.png"
+ },
+ {
+  "section8File": "fly-073.jpg",
+  "storedAs": "fly-073.jpg",
+  "sha256": "cad54aab488f3390dce96359627859890935fc0b025811188283215e3d846cdc",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magnet\"",
+  "shouldShow": "his product picture for \"Magnet\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/magnetic-sheets-pre-cut-size-original.jpg"
+ },
+ {
+  "section8File": "fly-074.jpg",
+  "storedAs": "fly-074.jpg",
+  "sha256": "7aaa7ca93feaf5c7c6096c1a8f9b29b10e92e4a50daa2b28e80e9cd9e070eda4",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Stretched Canvas\"",
+  "shouldShow": "his product picture for \"Stretched Canvas\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/a/canvas.jpg"
+ },
+ {
+  "section8File": "fly-075.jpg",
+  "storedAs": "fly-075.jpg",
+  "sha256": "2b1c37b45a708cfc0560d6df0f47d72892632fa2957ae52b09197040c0538087",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Vinyl Mount - 1.5mm E-Flute Carton\"",
+  "shouldShow": "his product picture for \"Vinyl Mount - 1.5mm E-Flute Carton\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/r/free-large-box-packaging-mockup.jpg"
+ },
+ {
+  "section8File": "fly-076.jpg",
+  "storedAs": "fly-075.jpg",
+  "sha256": "2b1c37b45a708cfc0560d6df0f47d72892632fa2957ae52b09197040c0538087",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Vinyl Mount - 3mm B-Flute Carton\"",
+  "shouldShow": "his product picture for \"Vinyl Mount - 3mm B-Flute Carton\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/r/free-large-box-packaging-mockup_1.jpg"
+ },
+ {
+  "section8File": "fly-077.jpg",
+  "storedAs": "fly-077.jpg",
+  "sha256": "f2d9d296a353d926ef68e1c211b94c5a8a0f1d5ba6aa6eb1e0c4879261b84280",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Vinyl Mount PVC\"",
+  "shouldShow": "his product picture for \"Vinyl Mount PVC\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/v/i/vinyl-mount-on-3mm-pvc-boards.jpg"
+ },
+ {
+  "section8File": "fly-078.jpg",
+  "storedAs": "fly-077.jpg",
+  "sha256": "f2d9d296a353d926ef68e1c211b94c5a8a0f1d5ba6aa6eb1e0c4879261b84280",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Vinyl Mount PVC\"",
+  "shouldShow": "his product picture for \"Vinyl Mount PVC\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/v/i/vinyl-mount-on-3mm-pvc-boards_1.jpg"
+ },
+ {
+  "section8File": "fly-079.jpg",
+  "storedAs": "fly-079.jpg",
+  "sha256": "b88e29d1711e350a4f2dabe1dac60557b19f8dfc34223dbf2948bf692d97b97a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Ultra Board - Black *with White Face\"",
+  "shouldShow": "his product picture for \"Ultra Board - Black *with White Face\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/l/black-ultra-boards.png"
+ },
+ {
+  "section8File": "fly-080.jpg",
+  "storedAs": "fly-080.jpg",
+  "sha256": "9966ec96e8b2a696a1f5c1e859a9fbad3d92b6af773c813a396d6670eff2f4cf",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"4 pcs of Standoff\"",
+  "shouldShow": "his product picture for \"4 pcs of Standoff\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/i/m/img_8656_40c1204a-2251-4f52-a96b-080d5698d162_2048x_1.jpg"
+ },
+ {
+  "section8File": "fly-081.jpg",
+  "storedAs": "fly-081.jpg",
+  "sha256": "ccab544cbef535bb05c1bfee22f24ca1fa5930667dcf84d70118d2e548305c04",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"PVC (Palight Brand)\"",
+  "shouldShow": "his product picture for \"PVC (Palight Brand)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/v/pvc.png"
+ },
+ {
+  "section8File": "fly-082.jpg",
+  "storedAs": "fly-082.jpg",
+  "sha256": "de85312f6ed712a325a01cba0f4a1318656d8469268d53190de25214ef9c20b3",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Ultra White DP\"",
+  "shouldShow": "his product picture for \"Ultra White DP\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/u/l/ultra-white-dp3_1.png"
+ },
+ {
+  "section8File": "fly-083.jpg",
+  "storedAs": "fly-083.jpg",
+  "sha256": "5b06132550bd4280126a36e4fef6a4d10d29e9a3af76e2bfabe67afda95892cc",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"UltraBoard\"",
+  "shouldShow": "his product picture for \"UltraBoard\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/w/h/white-ultra-boards.jpg"
+ },
+ {
+  "section8File": "fly-084.jpg",
+  "storedAs": "fly-084.jpg",
+  "sha256": "bd7c7f0d7279256ba42f5c72b3d745df640f6732260dcd5320f33adbcb6dfe7a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Styrene\"",
+  "shouldShow": "his product picture for \"Styrene\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/0/30mil-styrene_1.jpg"
+ },
+ {
+  "section8File": "fly-085.jpg",
+  "storedAs": "fly-085.jpg",
+  "sha256": "1d1ba5e8723bac9b28254aaa0a5675a196a07d00af1bce443f4c2a428b69a069",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"18x24 Double Panel Iron A Frame (AF1824)\"",
+  "shouldShow": "his product picture for \"18x24 Double Panel Iron A Frame (AF1824)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/8/18x24_iron_a_frame_-_af1824b.jpg"
+ },
+ {
+  "section8File": "fly-086.jpg",
+  "storedAs": "fly-086.jpg",
+  "sha256": "524b1ebea6dd339b9f0c8a47d1dae19f9a6f6598d0ff7917a4efc1777004454f",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"33.5\" Standard Retractable - Stand Only (SPECIAL)\"",
+  "shouldShow": "his product picture for \"33.5\" Standard Retractable - Stand Only (SPECIAL)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_1_2_1.jpg"
+ },
+ {
+  "section8File": "fly-087.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"31.5\" Standard Retractable - Stand Only\"",
+  "shouldShow": "his product picture for \"31.5\" Standard Retractable - Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_6.jpg"
+ },
+ {
+  "section8File": "fly-088.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"33.5\" Standard Retractable - Stand Only\"",
+  "shouldShow": "his product picture for \"33.5\" Standard Retractable - Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_6_1.jpg"
+ },
+ {
+  "section8File": "fly-089.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"36\" Standard Retractable - Stand Only\"",
+  "shouldShow": "his product picture for \"36\" Standard Retractable - Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_6_1_1.jpg"
+ },
+ {
+  "section8File": "fly-090.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"47\" Standard Retractable - Stand Only\"",
+  "shouldShow": "his product picture for \"47\" Standard Retractable - Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_6_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-091.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"24\" Standard Retractable - Stand Only\"",
+  "shouldShow": "his product picture for \"24\" Standard Retractable - Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_7.jpg"
+ },
+ {
+  "section8File": "fly-092.jpg",
+  "storedAs": "fly-092.jpg",
+  "sha256": "086de41b3e1e9e7d2af28bbb0b4cf76caac35ea7fb1a3346cbdbfda5374b54f3",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"18x24 Foldable Wire Stand (FW1824)\"",
+  "shouldShow": "his product picture for \"18x24 Foldable Wire Stand (FW1824)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/o/foldable_wire_stand18x24.jpg"
+ },
+ {
+  "section8File": "fly-093.jpg",
+  "storedAs": "fly-069.jpg",
+  "sha256": "f9c2555b9f5213eca335465f9f89d638a41712af9a488330b4df3de1d509e34c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"18x24 Quicksign A Frame\"",
+  "shouldShow": "his product picture for \"18x24 Quicksign A Frame\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/q/u/quicksign.jpg"
+ },
+ {
+  "section8File": "fly-094.jpg",
+  "storedAs": "fly-094.jpg",
+  "sha256": "9a7b5a3e9099f5bdf38035c8e633ddddab2dbfea6b3201bc2329a1343dd26ae0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 12\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 12\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/i/6ineasel_1_2.jpg"
+ },
+ {
+  "section8File": "fly-095.jpg",
+  "storedAs": "fly-095.jpg",
+  "sha256": "229a312a5f1059870657946c376cab6e3170bb836d216303d49fc6e6fdd5ed4f",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 15\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 15\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/9/i/9ineasel.jpg"
+ },
+ {
+  "section8File": "fly-096.jpg",
+  "storedAs": "fly-096.jpg",
+  "sha256": "41f8ddf0031331c8198246e26069b3343846639163659562ba4b8534b69cea4d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Black Hawk Rigid Sign Holder 16.5 Long\"",
+  "shouldShow": "his product picture for \"Black Hawk Rigid Sign Holder 16.5 Long\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/l/black_hawk_foot.jpg"
+ },
+ {
+  "section8File": "fly-097.jpg",
+  "storedAs": "fly-097.jpg",
+  "sha256": "18129155cd699db94bcd7e885bbb3259b806cf706c00b0528e8039d36073a7c5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double C Hooks 6\"\"",
+  "shouldShow": "his product picture for \"Double C Hooks 6\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/d/o/doublechooks.jpg"
+ },
+ {
+  "section8File": "fly-098.jpg",
+  "storedAs": "fly-097.jpg",
+  "sha256": "18129155cd699db94bcd7e885bbb3259b806cf706c00b0528e8039d36073a7c5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double C Hooks 12\"\"",
+  "shouldShow": "his product picture for \"Double C Hooks 12\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/d/o/doublechooks_1.jpg"
+ },
+ {
+  "section8File": "fly-099.jpg",
+  "storedAs": "fly-097.jpg",
+  "sha256": "18129155cd699db94bcd7e885bbb3259b806cf706c00b0528e8039d36073a7c5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double C Hooks 24\"\"",
+  "shouldShow": "his product picture for \"Double C Hooks 24\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/d/o/doublechooks_1_1.jpg"
+ },
+ {
+  "section8File": "fly-100.jpg",
+  "storedAs": "fly-097.jpg",
+  "sha256": "18129155cd699db94bcd7e885bbb3259b806cf706c00b0528e8039d36073a7c5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double C Hooks 36\"\"",
+  "shouldShow": "his product picture for \"Double C Hooks 36\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/d/o/doublechooks_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-101.jpg",
+  "storedAs": "fly-101.jpg",
+  "sha256": "912a9d037daa4aa9add84501ecbd37b198ddc7ece658aa5ab74f8e16258315ec",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Caribiner (Snap Ring) 3\"\"",
+  "shouldShow": "his product picture for \"Caribiner (Snap Ring) 3\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/n/snap-rings.png"
+ },
+ {
+  "section8File": "fly-102.jpg",
+  "storedAs": "fly-102.jpg",
+  "sha256": "76bcc2d080862a9f48d81ec634a7c5ed7b1496f0fabf0d97ef16c50a805c8334",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Street Pole Banner Brackets (Double Side)\"",
+  "shouldShow": "his product picture for \"Street Pole Banner Brackets (Double Side)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/o/pole_banner_double_1.jpg"
+ },
+ {
+  "section8File": "fly-103.jpg",
+  "storedAs": "fly-103.jpg",
+  "sha256": "2968d4ce5c9fc23ce627bc03e926cf0023741c93d4ffa7458ad51a9a1f782ce6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Street Pole Banner Brackets (Single Side)\"",
+  "shouldShow": "his product picture for \"Street Pole Banner Brackets (Single Side)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/o/pole_banner_single.jpg"
+ },
+ {
+  "section8File": "fly-104.jpg",
+  "storedAs": "fly-104.jpg",
+  "sha256": "4fe12b41255c82693fc8c6f664d7770019125e1058c3108fb5b41326529bc367",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars\"",
+  "shouldShow": "his product picture for \"Trapeze Bars\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero.jpg"
+ },
+ {
+  "section8File": "fly-105.jpg",
+  "storedAs": "fly-105.jpg",
+  "sha256": "f47316afb96039f122803857714ae7cefeb5cbc86748e0db168473d52e78a28e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Budget Banner Stand 30\"\"",
+  "shouldShow": "his product picture for \"Budget Banner Stand 30\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-budget-bdg2-s.jpg"
+ },
+ {
+  "section8File": "fly-106.jpg",
+  "storedAs": "fly-106.jpg",
+  "sha256": "ff6d9ea08515637a55d34cf785e062190067accd2f2b80053f6d2ed7bafadd0e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"GripGraphics GCO Banner Stand 24\"\"",
+  "shouldShow": "his product picture for \"GripGraphics GCO Banner Stand 24\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-gco-stand-gco.jpg"
+ },
+ {
+  "section8File": "fly-107.jpg",
+  "storedAs": "fly-107.jpg",
+  "sha256": "7dbbdf6a5d2e5de7cd2162c4c92847f66cdbcd482fda214e37ec8b7ad74c44fa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"GripGraphics Banner Stand 24\"\"",
+  "shouldShow": "his product picture for \"GripGraphics Banner Stand 24\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-gripgraphic-gs2-gs3-a.jpg"
+ },
+ {
+  "section8File": "fly-108.jpg",
+  "storedAs": "fly-108.jpg",
+  "sha256": "3981a6d4d4b5f37daae9936c41796313a2396815fc45eac1ea8758a307e21ff6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"LL Mount\"",
+  "shouldShow": "his product picture for \"LL Mount\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/d/o/double_ll__mounts_anatomy.jpg"
+ },
+ {
+  "section8File": "fly-109.jpg",
+  "storedAs": "fly-109.jpg",
+  "sha256": "b09023e64133e5f42e63637b81c1c51c291987487dbbf1320e86bedecdbc1f64",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Water Base for Rigids\"",
+  "shouldShow": "his product picture for \"Water Base for Rigids\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/a/panda_water_base_1.jpg"
+ },
+ {
+  "section8File": "fly-110.jpg",
+  "storedAs": "fly-110.jpg",
+  "sha256": "dd31194c2dd287ad3e74803c238b16cfe2d59ef01c2c26a8e575379db19b0ccd",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Mightee Mount 48\"\"",
+  "shouldShow": "his product picture for \"Mightee Mount 48\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/i/signholders-mightee-mounts-mm-anatomy.jpg"
+ },
+ {
+  "section8File": "fly-111.jpg",
+  "storedAs": "fly-094.jpg",
+  "sha256": "9a7b5a3e9099f5bdf38035c8e633ddddab2dbfea6b3201bc2329a1343dd26ae0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 5\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 5\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/i/6ineasel.jpg"
+ },
+ {
+  "section8File": "fly-112.jpg",
+  "storedAs": "fly-094.jpg",
+  "sha256": "9a7b5a3e9099f5bdf38035c8e633ddddab2dbfea6b3201bc2329a1343dd26ae0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 9\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 9\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/i/6ineasel_1.jpg"
+ },
+ {
+  "section8File": "fly-113.jpg",
+  "storedAs": "fly-095.jpg",
+  "sha256": "229a312a5f1059870657946c376cab6e3170bb836d216303d49fc6e6fdd5ed4f",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 18\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 18\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/9/i/9ineasel_1.jpg"
+ },
+ {
+  "section8File": "fly-114.jpg",
+  "storedAs": "fly-095.jpg",
+  "sha256": "229a312a5f1059870657946c376cab6e3170bb836d216303d49fc6e6fdd5ed4f",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 24\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 24\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/9/i/9ineasel_2.jpg"
+ },
+ {
+  "section8File": "fly-115.jpg",
+  "storedAs": "fly-115.jpg",
+  "sha256": "c71d8a8407e29283e203a386156ca9a07d6f389666e2ef4b126fd0f69dae975c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 48\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 48\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/l/a/large-easel.jpg"
+ },
+ {
+  "section8File": "fly-116.jpg",
+  "storedAs": "fly-115.jpg",
+  "sha256": "c71d8a8407e29283e203a386156ca9a07d6f389666e2ef4b126fd0f69dae975c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Easel Back - 60\" Double Wing with Tape\"",
+  "shouldShow": "his product picture for \"Easel Back - 60\" Double Wing with Tape\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/l/a/large-easel_1.jpg"
+ },
+ {
+  "section8File": "fly-117.jpg",
+  "storedAs": "fly-117.jpg",
+  "sha256": "a3d601a33b6a2788ccd011b56a080c107b7716d72691ffbfedd2c433fcebf2ff",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable BT04-48 (48\" x 96\") Stand Only\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable BT04-48 (48\" x 96\") Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-04-02-stand_2.jpg"
+ },
+ {
+  "section8File": "fly-118.jpg",
+  "storedAs": "fly-117.jpg",
+  "sha256": "a3d601a33b6a2788ccd011b56a080c107b7716d72691ffbfedd2c433fcebf2ff",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable BT04-36 (36\" x 96\") Stand Only\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable BT04-36 (36\" x 96\") Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-04-02-stand_3.jpg"
+ },
+ {
+  "section8File": "fly-119.jpg",
+  "storedAs": "fly-119.jpg",
+  "sha256": "94fb3cc546722a83e5ea95e4a8bb556c01d6fc1c9740ad6d578782121253af0e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double Sided Retractable BT-07 (31.5 or 33.5 x 79) Stand Only\"",
+  "shouldShow": "his product picture for \"Double Sided Retractable BT-07 (31.5 or 33.5 x 79) Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-07-stand_2.jpg"
+ },
+ {
+  "section8File": "fly-120.jpg",
+  "storedAs": "fly-120.jpg",
+  "sha256": "9559692efffdd54b533ed06ba89ddcf4105b1ef352b46713c9d8ff3ca685877a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"QS Deluxe Retractable (33.5\" x 95\") Stand Only\"",
+  "shouldShow": "his product picture for \"QS Deluxe Retractable (33.5\" x 95\") Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-qs33-stand_1.jpg"
+ },
+ {
+  "section8File": "fly-121.jpg",
+  "storedAs": "fly-121.jpg",
+  "sha256": "335080f7b8c69d3552d09c83225e5c4294711353a319606f1b1e03ea5a08b1c3",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"QS Deluxe Extra Large Retractable (90\" X 95\") Stand Only\"",
+  "shouldShow": "his product picture for \"QS Deluxe Extra Large Retractable (90\" X 95\") Stand Only\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-qs96-stand_1.jpg"
+ },
+ {
+  "section8File": "fly-122.jpg",
+  "storedAs": "fly-122.jpg",
+  "sha256": "243778508216d9725d7031ea8b0cd075b0753caf916cc65be72972399ef0e76c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Desktop Retractable 12\" x16\" (Stand Only)\"",
+  "shouldShow": "his product picture for \"Desktop Retractable 12\" x16\" (Stand Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/r/front_3.jpg"
+ },
+ {
+  "section8File": "fly-123.jpg",
+  "storedAs": "fly-123.jpg",
+  "sha256": "dd02077ba989ee4b7861d2fc40fe8ee3b34aaf7a71d02735ba9fa578b5238b23",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Signtific Mars Retractable (33.5\" x 95\") Stand Only *3 in stock*\"",
+  "shouldShow": "his product picture for \"Signtific Mars Retractable (33.5\" x 95\") Stand Only *3 in stock*\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/mars-stand_1.jpg"
+ },
+ {
+  "section8File": "fly-124.jpg",
+  "storedAs": "fly-124.jpg",
+  "sha256": "189b92226f1c16b24a805bb0523a3acf80c827e471149da2c21ae2747f5bee16",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Outdoor X Stand (Single side)\"",
+  "shouldShow": "his product picture for \"Outdoor X Stand (Single side)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/c/screen_shot_2021-10-19_at_1.47.25_pm-1_1.png"
+ },
+ {
+  "section8File": "fly-125.jpg",
+  "storedAs": "fly-125.jpg",
+  "sha256": "a8c3fcedbcc8e3eb2107420731d57bbefe10dd84b9643a89a4f691c7e7674ec5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Small (24x63)\"",
+  "shouldShow": "his product picture for \"X Stand - Small (24x63)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/_/x_stand.jpg"
+ },
+ {
+  "section8File": "fly-126.jpg",
+  "storedAs": "fly-125.jpg",
+  "sha256": "a8c3fcedbcc8e3eb2107420731d57bbefe10dd84b9643a89a4f691c7e7674ec5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Medium (31.5x70.87)\"",
+  "shouldShow": "his product picture for \"X Stand - Medium (31.5x70.87)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/_/x_stand_1.jpg"
+ },
+ {
+  "section8File": "fly-127.jpg",
+  "storedAs": "fly-125.jpg",
+  "sha256": "a8c3fcedbcc8e3eb2107420731d57bbefe10dd84b9643a89a4f691c7e7674ec5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Large (47x78.74)\"",
+  "shouldShow": "his product picture for \"X Stand - Large (47x78.74)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/_/x_stand_1_1.jpg"
+ },
+ {
+  "section8File": "fly-128.jpg",
+  "storedAs": "fly-128.jpg",
+  "sha256": "c97101c540fdff3a443fa62745742ae3d587352df91bba1da64b18ed77575718",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Photo Paper - 10 mil Glossy - (Kodak)\"",
+  "shouldShow": "his product picture for \"Photo Paper - 10 mil Glossy - (Kodak)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/0/10milkodak.png"
+ },
+ {
+  "section8File": "fly-129.jpg",
+  "storedAs": "fly-129.jpg",
+  "sha256": "a28f060ed71df11ac701e95976ea8c29569dda914a445a51ab6c8dd22e024b90",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Poster Tube with Strap\"",
+  "shouldShow": "his product picture for \"Poster Tube with Strap\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/1/61qesrm7rhl._ac_sl1200_.jpg"
+ },
+ {
+  "section8File": "fly-130.jpg",
+  "storedAs": "fly-130.jpg",
+  "sha256": "3d28d0706d8e383412afa9c49a2d523a7f34e3a34bd29af1542cf27098e858f1",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Fibermark Poster\"",
+  "shouldShow": "his product picture for \"Fibermark Poster\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/m/8milposter.jpg"
+ },
+ {
+  "section8File": "fly-131.jpg",
+  "storedAs": "fly-131.jpg",
+  "sha256": "42854d72eb1eb27d50e7c668e79ca91bb2e6ca82b121527b8dacbdfeb7fb6d55",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Magiclee SBL-7\"",
+  "shouldShow": "his product picture for \"Magiclee SBL-7\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/backlit-film.jpg"
+ },
+ {
+  "section8File": "fly-132.jpg",
+  "storedAs": "fly-132.jpg",
+  "sha256": "22b959588027292371163ed506dfd50bc28e8c7d87065f0a226c315431318a01",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Chrome Poster\"",
+  "shouldShow": "his product picture for \"Chrome Poster\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/h/chrome-poster.jpg"
+ },
+ {
+  "section8File": "fly-133.jpg",
+  "storedAs": "fly-133.jpg",
+  "sha256": "f00c709136459c6799b241a5302db88f46f6697e62570adfca3f7842cef3d71a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Clear Static Cling\"",
+  "shouldShow": "his product picture for \"Clear Static Cling\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/l/clear_static_cling_1_1.jpg"
+ },
+ {
+  "section8File": "fly-134.jpg",
+  "storedAs": "fly-134.jpg",
+  "sha256": "341aa3c5edb5d78abc44e7b256f4808cc0c8379f1ced63d23eb5883d76b61856",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Wet Strength Poster Paper\"",
+  "shouldShow": "his product picture for \"Wet Strength Poster Paper\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/w/e/wetstrength_1.jpg"
+ },
+ {
+  "section8File": "fly-135.jpg",
+  "storedAs": "fly-135.jpg",
+  "sha256": "64e67590447ebc386fab17c49e81060ff19e0aeab875a5106a55534fc901e3f5",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Static Cling Clear - Clear Window Cling (Briteline)\"",
+  "shouldShow": "his product picture for \"Static Cling Clear - Clear Window Cling (Briteline)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/l/clearstatic.png"
+ },
+ {
+  "section8File": "fly-136.jpg",
+  "storedAs": "fly-136.jpg",
+  "sha256": "3b5c4b6584139482eec4a51a64c782e2215d0224d89a480bca3fd078969d659d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Static Cling White - White Window Cling (Briteline)\"",
+  "shouldShow": "his product picture for \"Static Cling White - White Window Cling (Briteline)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/w/h/whitestatic.png"
+ },
+ {
+  "section8File": "fly-137.jpg",
+  "storedAs": "fly-137.jpg",
+  "sha256": "c955eb1ae88105192da50d938202f09644d411952d0c80d98019728383920302",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10FT Curved Pop Up Display with Graphic (Dye Sublimated)\"",
+  "shouldShow": "his product picture for \"10FT Curved Pop Up Display with Graphic (Dye Sublimated)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/0/10ft_cur_pop.jpg"
+ },
+ {
+  "section8File": "fly-138.jpg",
+  "storedAs": "fly-138.jpg",
+  "sha256": "26169f35be67aa95ce507af489236672950d5b00409e1c53f807b2391654f741",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10FT Curved Pop Up (Graphic Only)\"",
+  "shouldShow": "his product picture for \"10FT Curved Pop Up (Graphic Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/0/10ft_cur_pope.jpg"
+ },
+ {
+  "section8File": "fly-139.jpg",
+  "storedAs": "fly-139.jpg",
+  "sha256": "d78133ce06e874f16ec4f72e01e5996c6456e4940b19c63010369df77da6cb89",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10FT Straight Pop Up Display (Graphic Only)\"",
+  "shouldShow": "his product picture for \"10FT Straight Pop Up Display (Graphic Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/0/10ft_pop_dis_copy.jpg"
+ },
+ {
+  "section8File": "fly-140.jpg",
+  "storedAs": "fly-140.jpg",
+  "sha256": "0111240c8b2572703492f5b05ab3fd700bf19ca9ba6d2c940c6b3eaead5cce26",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10FT Straight Pop Up Display with Graphic (SPECIAL)\"",
+  "shouldShow": "his product picture for \"10FT Straight Pop Up Display with Graphic (SPECIAL)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/9/1993.jpg_q1432262841.pagespeed.ce.dthhmwmfwd.jpg"
+ },
+ {
+  "section8File": "fly-141.jpg",
+  "storedAs": "fly-141.jpg",
+  "sha256": "ec6b8fc0771452072324965a798ca3f73db8b6e974f23fd16dec3a97c0f6603e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"8FT Curved Pop Up Display with Graphic (Dye Sublimated)\"",
+  "shouldShow": "his product picture for \"8FT Curved Pop Up Display with Graphic (Dye Sublimated)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_cur_pop_1_1.jpg"
+ },
+ {
+  "section8File": "fly-142.jpg",
+  "storedAs": "fly-142.jpg",
+  "sha256": "b08ecfb7f6f6bb7581db8a1fdb206febd49af789888c821ac3c76433920739b7",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"8FT Curved Pop Up Display (Graphic Only)\"",
+  "shouldShow": "his product picture for \"8FT Curved Pop Up Display (Graphic Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_cur_pop_dis_copy_1.jpg"
+ },
+ {
+  "section8File": "fly-143.jpg",
+  "storedAs": "fly-143.jpg",
+  "sha256": "2c289669bf3f612129d996e6daf33afacd785afa9c9419a99bb28cc21f890a50",
+  "width": 496,
+  "height": 570,
+  "usedOn": "Products, the line of \"8FT Straight Pop Up Display with Graphic (Dye Sublimated)\"",
+  "shouldShow": "his product picture for \"8FT Straight Pop Up Display with Graphic (Dye Sublimated)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_pop_1.jpg"
+ },
+ {
+  "section8File": "fly-144.jpg",
+  "storedAs": "fly-144.jpg",
+  "sha256": "abb7193b56275f485aaf3bf6b06ea05a8adcac181e649acc33ca64a4810d6715",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"8FT Straight Pop Up Display (Graphic Only)\"",
+  "shouldShow": "his product picture for \"8FT Straight Pop Up Display (Graphic Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_pop_dis_copy.jpg"
+ },
+ {
+  "section8File": "fly-145.jpg",
+  "storedAs": "fly-145.jpg",
+  "sha256": "ab05278d5e90a88abc9d314ba77c4032d645109d380be35e29c5af63bf0587d0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10x15 Custom UV Tent Canopy\"",
+  "shouldShow": "his product picture for \"10x15 Custom UV Tent Canopy\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/e/tent_uv_15.jpg"
+ },
+ {
+  "section8File": "fly-146.jpg",
+  "storedAs": "fly-146.jpg",
+  "sha256": "cd32007b9ed99815252d0b4c269715df88c44db77252765a0130d6d117c51a30",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10x20 Custom UV Tent Canopy\"",
+  "shouldShow": "his product picture for \"10x20 Custom UV Tent Canopy\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/e/tent_uv_20.jpg"
+ },
+ {
+  "section8File": "fly-147.jpg",
+  "storedAs": "fly-147.jpg",
+  "sha256": "2ddb2af32220c6a280aa65fa93afece0f61a462846441537532efa383782866e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"10x10 Custom UV Tent Canopy\"",
+  "shouldShow": "his product picture for \"10x10 Custom UV Tent Canopy\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/u/v/uv_tent_10.jpeg"
+ },
+ {
+  "section8File": "fly-148.jpg",
+  "storedAs": "fly-148.jpg",
+  "sha256": "32069192b05edaf38033d4e49ea77dec9df8b8f93d1aa0b538d72cbd1096e5d6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Foldable Wire A Frame (18\" x 24\") with Graphics\"",
+  "shouldShow": "his product picture for \"Foldable Wire A Frame (18\" x 24\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/3/33_5_2.jpg"
+ },
+ {
+  "section8File": "fly-149.png",
+  "storedAs": "fly-149.png",
+  "sha256": "14ea83f28effa88752ccc003f90c3d9ec222ecabb3dd6134b840e136097c9364",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Sidewalk Signs A Frame (23.5\" x 35.5\") with Graphics\"",
+  "shouldShow": "his product picture for \"Sidewalk Signs A Frame (23.5\" x 35.5\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/c/screen_shot_2020-06-12_at_2.01.29_pm.png"
+ },
+ {
+  "section8File": "fly-150.jpg",
+  "storedAs": "fly-150.jpg",
+  "sha256": "46b1caa3a6bc6d4fc17d117122eb5177b487b26e93523fd5c9546e6cf6da62b1",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Signicade Deluxe A Frame (24\" x 36\") with Graphics\"",
+  "shouldShow": "his product picture for \"Signicade Deluxe A Frame (24\" x 36\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/i/signicade-deluxe-a-frame_1.png"
+ },
+ {
+  "section8File": "fly-151.jpg",
+  "storedAs": "fly-151.jpg",
+  "sha256": "d1ce45ade0fc34e12526b647756cf9100c6e40bba0a7fa877d85ba679b3092c4",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Budget Banner Stand 30\" x 48\" (on sales)\"",
+  "shouldShow": "his product picture for \"Budget Banner Stand 30\" x 48\" (on sales)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-budget-bdg2-s-palm-travel-agency-graphic_2.jpg"
+ },
+ {
+  "section8File": "fly-152.jpg",
+  "storedAs": "fly-152.jpg",
+  "sha256": "1f8a55369ff97e242fbd3d8891aedce6cc9b47cdd26b320f03ae1528e00e7201",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Single Graphics silver Banner Stand 24\" x 96\"\"",
+  "shouldShow": "his product picture for \"Single Graphics silver Banner Stand 24\" x 96\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-classics-bn2-b-testrite-graphic_1_2_2.jpg"
+ },
+ {
+  "section8File": "fly-153.jpg",
+  "storedAs": "fly-153.jpg",
+  "sha256": "30d4b53a0683ae39647ebc6ac9d38e2c01eecc30f57dab26b12e67b8db957ba6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Single Graphics silver Banner Stand 36\" x 118\"\"",
+  "shouldShow": "his product picture for \"Single Graphics silver Banner Stand 36\" x 118\"\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/banner-stands-classics-bn2-b-w-bl9-and-pb1_1_1_3.jpg"
+ },
+ {
+  "section8File": "fly-154.jpg",
+  "storedAs": "fly-154.jpg",
+  "sha256": "ffe2f347393d68b952148bcbf6b8aceebf96c1457d327da58fb792280dbb4f0b",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Dye-Sub Back wall Graphic Only for Classic Tent 10 ft.\"",
+  "shouldShow": "his product picture for \"Dye-Sub Back wall Graphic Only for Classic Tent 10 ft.\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/back-wall-for-casita-canopy-with-single-sided-graphic-no-rail_1_1.jpg"
+ },
+ {
+  "section8File": "fly-155.jpg",
+  "storedAs": "fly-155.jpg",
+  "sha256": "ca48a503be2a4586bfbc4ba9c17f4f301f43f6ba362298d2c6e4c099c8fa186b",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Canopy Graphic Only for Classic Tent 10 ft.\"",
+  "shouldShow": "his product picture for \"Canopy Graphic Only for Classic Tent 10 ft.\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/a/canopy-for-casita-canopy-10ft_1.jpg"
+ },
+ {
+  "section8File": "fly-156.jpg",
+  "storedAs": "fly-156.jpg",
+  "sha256": "ac3b600fdaffe400fa0cd1efb77a8c4e669af9ab76cbfc2529a71ecfd076c66f",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Custom Printed Back Pack - 18\" Large\"",
+  "shouldShow": "his product picture for \"Custom Printed Back Pack - 18\" Large\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/back-l.jpg"
+ },
+ {
+  "section8File": "fly-157.jpg",
+  "storedAs": "fly-157.jpg",
+  "sha256": "b418b840bcad3db5576a9ea75b32af505d2e206de5511f01865a6af3bb6688b0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Custom Printed Back Pack - 15\" Small (on sales)\"",
+  "shouldShow": "his product picture for \"Custom Printed Back Pack - 15\" Small (on sales)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/back-s_1.jpg"
+ },
+ {
+  "section8File": "fly-158.jpg",
+  "storedAs": "fly-158.jpg",
+  "sha256": "c988b87bb28f6b348260a0a4c974ac49ec5df023f3cd62227c8c562e91ea43d4",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Custom Printed Backpack and Luggage - special price (All in one)\"",
+  "shouldShow": "his product picture for \"Custom Printed Backpack and Luggage - special price (All in one)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/c/o/combin-suitcase.jpg"
+ },
+ {
+  "section8File": "fly-159.jpg",
+  "storedAs": "fly-159.jpg",
+  "sha256": "73b0fc25906d419d36037fb7e77be4cbd4a882c6a27fd4082e5aa74ca836e92d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Custom Printed Luggage - 28\" Large\"",
+  "shouldShow": "his product picture for \"Custom Printed Luggage - 28\" Large\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/l/u/lug-l.jpg"
+ },
+ {
+  "section8File": "fly-160.jpg",
+  "storedAs": "fly-160.jpg",
+  "sha256": "47d854a39c788d35275b0019c3d1399147bda5968c3269187df34c45e65da088",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Custom Printed Luggage - 24\" Medium\"",
+  "shouldShow": "his product picture for \"Custom Printed Luggage - 24\" Medium\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/l/u/lug-m.jpg"
+ },
+ {
+  "section8File": "fly-161.jpg",
+  "storedAs": "fly-161.jpg",
+  "sha256": "ed8e5ec93980b19d0a9730e93028e2b71940f2b28bd85be28c5c310530d2130a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Tear Drop Flag - Medium / Single Side\"",
+  "shouldShow": "his product picture for \"Tear Drop Flag - Medium / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1254.jpg"
+ },
+ {
+  "section8File": "fly-162.jpg",
+  "storedAs": "fly-161.jpg",
+  "sha256": "ed8e5ec93980b19d0a9730e93028e2b71940f2b28bd85be28c5c310530d2130a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Tear Drop Flag - Medium / Double Side\"",
+  "shouldShow": "his product picture for \"Tear Drop Flag - Medium / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1254_1.jpg"
+ },
+ {
+  "section8File": "fly-163.jpg",
+  "storedAs": "fly-163.jpg",
+  "sha256": "64b8d303aca25b2551020a937f8914131f281ea82c7b4a617005dee4f1551ad1",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Tear Drop Flag - Large / Single Side\"",
+  "shouldShow": "his product picture for \"Tear Drop Flag - Large / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1282.jpg"
+ },
+ {
+  "section8File": "fly-164.jpg",
+  "storedAs": "fly-163.jpg",
+  "sha256": "64b8d303aca25b2551020a937f8914131f281ea82c7b4a617005dee4f1551ad1",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Tear Drop Flag - Large / Double Side\"",
+  "shouldShow": "his product picture for \"Tear Drop Flag - Large / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1282_1.jpg"
+ },
+ {
+  "section8File": "fly-165.jpg",
+  "storedAs": "fly-165.jpg",
+  "sha256": "cef0ec8b5e87a9ee026a46c2af004e87be7d8b5682d491c42d5cd8dd6e0b0362",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Extra Large / Single Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Extra Large / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1288.jpg"
+ },
+ {
+  "section8File": "fly-166.jpg",
+  "storedAs": "fly-165.jpg",
+  "sha256": "cef0ec8b5e87a9ee026a46c2af004e87be7d8b5682d491c42d5cd8dd6e0b0362",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Extra Large / Double Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Extra Large / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1288_1.jpg"
+ },
+ {
+  "section8File": "fly-167.jpg",
+  "storedAs": "fly-167.jpg",
+  "sha256": "325b598b2e33a9a8a54a99eb7389b9dcf724316bbfa26d36bfd2061533139180",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Large / Single Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Large / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1289.jpg"
+ },
+ {
+  "section8File": "fly-168.jpg",
+  "storedAs": "fly-167.jpg",
+  "sha256": "325b598b2e33a9a8a54a99eb7389b9dcf724316bbfa26d36bfd2061533139180",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Large / Double Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Large / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1289_1.jpg"
+ },
+ {
+  "section8File": "fly-169.jpg",
+  "storedAs": "fly-169.jpg",
+  "sha256": "c178fece6b3a1a76baab74fb38c0dd1408ad67e5828a1c81f95ed15d3a82ccdb",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Medium / Single Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Medium / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1290.jpg"
+ },
+ {
+  "section8File": "fly-170.jpg",
+  "storedAs": "fly-169.jpg",
+  "sha256": "c178fece6b3a1a76baab74fb38c0dd1408ad67e5828a1c81f95ed15d3a82ccdb",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Medium / Double Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Medium / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1290_1.jpg"
+ },
+ {
+  "section8File": "fly-171.jpg",
+  "storedAs": "fly-171.jpg",
+  "sha256": "7674da64c6c92b9c8d95bd47304ebc2fd3772f3079807250873a6480eaddbd89",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Small / Double Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Small / Double Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1291_1.jpg"
+ },
+ {
+  "section8File": "fly-172.jpg",
+  "storedAs": "fly-171.jpg",
+  "sha256": "7674da64c6c92b9c8d95bd47304ebc2fd3772f3079807250873a6480eaddbd89",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Feather Angled Flag - Small / Single Side\"",
+  "shouldShow": "his product picture for \"Feather Angled Flag - Small / Single Side\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/1/2/1291_1_1.jpg"
+ },
+ {
+  "section8File": "fly-173.jpg",
+  "storedAs": "fly-173.jpg",
+  "sha256": "1e824c4196d1a2b34cf8db046554652140a6c5d1ffa5f1c89909a7ffbe47aff8",
+  "width": 3333,
+  "height": 2500,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_cur_pop_frame2_2.jpg"
+ },
+ {
+  "section8File": "fly-174.jpg",
+  "storedAs": "fly-174.jpg",
+  "sha256": "e52b9f3602766634e302fee2011f51e8f86d36ff9694ac5675a600f076ae474b",
+  "width": 535,
+  "height": 597,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_cur_pop_frame3_2.jpg"
+ },
+ {
+  "section8File": "fly-175.jpg",
+  "storedAs": "fly-175.jpg",
+  "sha256": "212af678ba925540105ff77545971c2374283b0359afdda76295593aef035e2b",
+  "width": 666,
+  "height": 879,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_pop2_1.jpg"
+ },
+ {
+  "section8File": "fly-176.jpg",
+  "storedAs": "fly-176.jpg",
+  "sha256": "afb81f6ff5489321598cf32c311bbb462535af2e170eb18f08dbf8a6411c8880",
+  "width": 800,
+  "height": 600,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_pop3.jpg"
+ },
+ {
+  "section8File": "fly-177.jpg",
+  "storedAs": "fly-177.jpg",
+  "sha256": "dac140827c68353cb75f69a201aed71fac54275e4b72c14c51ceaa43538a8906",
+  "width": 800,
+  "height": 600,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft_pop_frame.jpg"
+ },
+ {
+  "section8File": "fly-178.jpg",
+  "storedAs": "fly-178.jpg",
+  "sha256": "0a66e6de5505e1db8c9164eb55ebbe255365e54e108ac3feebaa2c23b78ed396",
+  "width": 1245,
+  "height": 916,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/p/o/pop_case_bag_3.jpg"
+ },
+ {
+  "section8File": "fly-179.jpg",
+  "storedAs": "fly-179.jpg",
+  "sha256": "e744700a42f4870d15c74ff083ade0b7c444a7ec9fadaa65ba825dd089890fc2",
+  "width": 1000,
+  "height": 890,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/p/o/pop_lights2_3.jpg"
+ },
+ {
+  "section8File": "fly-180.jpg",
+  "storedAs": "fly-180.jpg",
+  "sha256": "5f1da7a8e5b42b9fee0bfa8f0ea8bdaaf7da1fed6c3bf90aa631519a0f5ab082",
+  "width": 800,
+  "height": 600,
+  "usedOn": "Products, the line of \"-\"",
+  "shouldShow": "his product picture for \"-\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/p/o/pop_lights_3.jpg"
+ },
+ {
+  "section8File": "fly-181.jpg",
+  "storedAs": "fly-181.jpg",
+  "sha256": "bdf8c70176b4d998a4c7ebad4c906e0fe3dd2568c21f1cb6322f9cd4af9eab4e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Double Sided Delux Retractable BT-DUO (33.5x80) With Graphics\"",
+  "shouldShow": "his product picture for \"Double Sided Delux Retractable BT-DUO (33.5x80) With Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/3/n/3npmyt54-s1000.jpg"
+ },
+ {
+  "section8File": "fly-182.jpg",
+  "storedAs": "fly-117.jpg",
+  "sha256": "a3d601a33b6a2788ccd011b56a080c107b7716d72691ffbfedd2c433fcebf2ff",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-04-02-stand.jpg"
+ },
+ {
+  "section8File": "fly-183.jpg",
+  "storedAs": "fly-117.jpg",
+  "sha256": "a3d601a33b6a2788ccd011b56a080c107b7716d72691ffbfedd2c433fcebf2ff",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-04-02-stand_1.jpg"
+ },
+ {
+  "section8File": "fly-184.jpg",
+  "storedAs": "fly-119.jpg",
+  "sha256": "94fb3cc546722a83e5ea95e4a8bb556c01d6fc1c9740ad6d578782121253af0e",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-07-stand_1.jpg"
+ },
+ {
+  "section8File": "fly-185.jpg",
+  "storedAs": "fly-120.jpg",
+  "sha256": "9559692efffdd54b533ed06ba89ddcf4105b1ef352b46713c9d8ff3ca685877a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-qs33-stand.jpg"
+ },
+ {
+  "section8File": "fly-186.jpg",
+  "storedAs": "fly-121.jpg",
+  "sha256": "335080f7b8c69d3552d09c83225e5c4294711353a319606f1b1e03ea5a08b1c3",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/t/bt-qs96-stand.jpg"
+ },
+ {
+  "section8File": "fly-187.jpg",
+  "storedAs": "fly-122.jpg",
+  "sha256": "243778508216d9725d7031ea8b0cd075b0753caf916cc65be72972399ef0e76c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Desktop Retractable with Graphics 11.7\"w x 16.5\"h\"",
+  "shouldShow": "his product picture for \"Desktop Retractable with Graphics 11.7\"w x 16.5\"h\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/r/front_2.jpg"
+ },
+ {
+  "section8File": "fly-188.jpg",
+  "storedAs": "fly-123.jpg",
+  "sha256": "dd02077ba989ee4b7861d2fc40fe8ee3b34aaf7a71d02735ba9fa578b5238b23",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Deluxe Retractable Stand\"",
+  "shouldShow": "his product picture for \"Deluxe Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/m/a/mars-stand.jpg"
+ },
+ {
+  "section8File": "fly-189.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Retractable Stand\"",
+  "shouldShow": "his product picture for \"Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable.jpg"
+ },
+ {
+  "section8File": "fly-190.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Retractable Stand\"",
+  "shouldShow": "his product picture for \"Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_1.jpg"
+ },
+ {
+  "section8File": "fly-191.jpg",
+  "storedAs": "fly-191.jpg",
+  "sha256": "f490807975c477a8a21ba4fa249a8bbf2d5eb6ad821e1b4741cdc1192509795d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Economy Retractable 33 (33.5\" x 80\") with Graphics\"",
+  "shouldShow": "his product picture for \"Economy Retractable 33 (33.5\" x 80\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_1_2.jpg"
+ },
+ {
+  "section8File": "fly-192.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Retractable Stand\"",
+  "shouldShow": "his product picture for \"Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_2.jpg"
+ },
+ {
+  "section8File": "fly-193.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Retractable Stand\"",
+  "shouldShow": "his product picture for \"Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_3.jpg"
+ },
+ {
+  "section8File": "fly-194.jpg",
+  "storedAs": "fly-087.jpg",
+  "sha256": "26347e931f0753435ebbd60cdece92ba24dc853e38aa7d5365d30a9698f2e5aa",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Retractable Stand\"",
+  "shouldShow": "his product picture for \"Retractable Stand\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/e/c/econ-retractable_4.jpg"
+ },
+ {
+  "section8File": "fly-195.jpg",
+  "storedAs": "fly-195.jpg",
+  "sha256": "e09403ab38fa22d97e1dc5c3c7ef9e5c5ee865bc543274213e6377b581bd9650",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Full Color Table Throw - 6 ft. / Three Sides\"",
+  "shouldShow": "his product picture for \"Full Color Table Throw - 6 ft. / Three Sides\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/_/6_tablethrow-3sides.jpg"
+ },
+ {
+  "section8File": "fly-196.jpg",
+  "storedAs": "fly-196.jpg",
+  "sha256": "73f32ec055df468902b030b9fff0646551416eec39916eb18b5671147ee47c4a",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Full Color Table Throw - 8 ft. / Three Sides\"",
+  "shouldShow": "his product picture for \"Full Color Table Throw - 8 ft. / Three Sides\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft-3side.jpg"
+ },
+ {
+  "section8File": "fly-197.jpg",
+  "storedAs": "fly-197.jpg",
+  "sha256": "c09409190277ff13549dbd21f14f7d56838dde57f0b1204031279d92c21b28a6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 2 Ft. Full Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 2 Ft. Full Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_1.jpg"
+ },
+ {
+  "section8File": "fly-198.jpg",
+  "storedAs": "fly-197.jpg",
+  "sha256": "c09409190277ff13549dbd21f14f7d56838dde57f0b1204031279d92c21b28a6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 3 Ft. Full Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 3 Ft. Full Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_1_2.jpg"
+ },
+ {
+  "section8File": "fly-199.jpg",
+  "storedAs": "fly-197.jpg",
+  "sha256": "c09409190277ff13549dbd21f14f7d56838dde57f0b1204031279d92c21b28a6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 4 Ft. Full Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 4 Ft. Full Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_1_2_2.jpg"
+ },
+ {
+  "section8File": "fly-200.jpg",
+  "storedAs": "fly-197.jpg",
+  "sha256": "c09409190277ff13549dbd21f14f7d56838dde57f0b1204031279d92c21b28a6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 5 Ft. Full Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 5 Ft. Full Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_1_2_2_1.jpg"
+ },
+ {
+  "section8File": "fly-201.jpg",
+  "storedAs": "fly-201.jpg",
+  "sha256": "07f2ac409da8bfb527adebcc69d9f452cd28b307c1f64fddb7635577c513734c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 2 Ft Open Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 2 Ft Open Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_2.jpg"
+ },
+ {
+  "section8File": "fly-202.jpg",
+  "storedAs": "fly-201.jpg",
+  "sha256": "07f2ac409da8bfb527adebcc69d9f452cd28b307c1f64fddb7635577c513734c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 3 Ft. Open Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 3 Ft. Open Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_2_1.jpg"
+ },
+ {
+  "section8File": "fly-203.jpg",
+  "storedAs": "fly-201.jpg",
+  "sha256": "07f2ac409da8bfb527adebcc69d9f452cd28b307c1f64fddb7635577c513734c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 4 Ft. Open Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 4 Ft. Open Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_2_1_1.jpg"
+ },
+ {
+  "section8File": "fly-204.jpg",
+  "storedAs": "fly-201.jpg",
+  "sha256": "07f2ac409da8bfb527adebcc69d9f452cd28b307c1f64fddb7635577c513734c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Table Runner - Full Color / 5 Ft. Open Back\"",
+  "shouldShow": "his product picture for \"Table Runner - Full Color / 5 Ft. Open Back\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/a/table_runner_2_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-205.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 18\" With Graphics $6 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 18\" With Graphics $6 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2.jpg"
+ },
+ {
+  "section8File": "fly-206.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 22\" With Graphics $8 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 22\" With Graphics $8 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1.jpg"
+ },
+ {
+  "section8File": "fly-207.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 24\" With Graphics $10 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 24\" With Graphics $10 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1_1.jpg"
+ },
+ {
+  "section8File": "fly-208.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 28\" With Graphics $12 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 28\" With Graphics $12 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-209.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 36\" With Graphics $14 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 36\" With Graphics $14 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-210.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 48\" With Graphics $16 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 48\" With Graphics $16 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1_1_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-211.jpg",
+  "storedAs": "fly-205.jpg",
+  "sha256": "8f2bf0c8068c77c37d46f5ba4032f26efd78dd7001038b53777491bb58c66bd0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Trapeze Bars - 60\" With Graphics $26 &up\"",
+  "shouldShow": "his product picture for \"Trapeze Bars - 60\" With Graphics $26 &up\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/t/r/trapeze_bp_double_aquazero_2_1_1_1_1_1_1.jpg"
+ },
+ {
+  "section8File": "fly-212.jpg",
+  "storedAs": "fly-124.jpg",
+  "sha256": "189b92226f1c16b24a805bb0523a3acf80c827e471149da2c21ae2747f5bee16",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Outdoor X Stand with Single Side Graphics\"",
+  "shouldShow": "his product picture for \"Outdoor X Stand with Single Side Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/c/screen_shot_2021-10-19_at_1.47.25_pm-1.png"
+ },
+ {
+  "section8File": "fly-213.png",
+  "storedAs": "fly-213.png",
+  "sha256": "0439622e1d2c63d00aeab07cee64c9d0ce95df0f748b8dfd96de5a9c8ee3f112",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Outdoor X Stand with Double Side Graphics\"",
+  "shouldShow": "his product picture for \"Outdoor X Stand with Double Side Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/c/screen_shot_2021-10-19_at_1.47.25_pm.png"
+ },
+ {
+  "section8File": "fly-214.jpg",
+  "storedAs": "fly-214.jpg",
+  "sha256": "d779ba27689bfc078639ab47418daead64ac6e21e3ae2c28c071e4071d415fb6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Small (24\" x 63\") with Graphics\"",
+  "shouldShow": "his product picture for \"X Stand - Small (24\" x 63\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/-/x-stand-thumbnail.jpg"
+ },
+ {
+  "section8File": "fly-215.jpg",
+  "storedAs": "fly-214.jpg",
+  "sha256": "d779ba27689bfc078639ab47418daead64ac6e21e3ae2c28c071e4071d415fb6",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Medium (31.5\" x 70.87\") with Graphics\"",
+  "shouldShow": "his product picture for \"X Stand - Medium (31.5\" x 70.87\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/-/x-stand-thumbnail_1.jpg"
+ },
+ {
+  "section8File": "fly-216.jpg",
+  "storedAs": "fly-216.jpg",
+  "sha256": "b79398d98c7cc72f5b8a1bfdf4eeb8f66a240f832ef0e60c352effc003255945",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"X Stand - Large (47\" x 78.74\") with Graphics\"",
+  "shouldShow": "his product picture for \"X Stand - Large (47\" x 78.74\") with Graphics\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/x/_/x_stand3_2.jpg"
+ },
+ {
+  "section8File": "fly-217.png",
+  "storedAs": "fly-217.png",
+  "sha256": "b3a1d80031298c915e6baf521e0ee7aed96873f759a9fa704e7f83620f4218c7",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Window Shade Hardware (Parts Only)\"",
+  "shouldShow": "his product picture for \"Window Shade Hardware (Parts Only)\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/r/bracket_1_2.png"
+ },
+ {
+  "section8File": "fly-218.jpg",
+  "storedAs": "fly-218.jpg",
+  "sha256": "9159f563746d208a048af9ca165d98b2277ac8048cf6359fc1b4a8f46edec037",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Art Textile\"",
+  "shouldShow": "his product picture for \"Art Textile\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/a/r/art-textile.jpg"
+ },
+ {
+  "section8File": "fly-219.jpg",
+  "storedAs": "fly-219.jpg",
+  "sha256": "96a500292c1fd9f7d6e7910585ea1c153c5d5a71849208356ed1a120c0e5fea0",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Backdrop Fabric\"",
+  "shouldShow": "his product picture for \"Backdrop Fabric\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/a/backdrop-fabric.jpg"
+ },
+ {
+  "section8File": "fly-220.jpg",
+  "storedAs": "fly-220.jpg",
+  "sha256": "16c59a20e1b8901b82411385b0131630ca89922190fea07ead5b42367cc990ff",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Blockout Fabric\"",
+  "shouldShow": "his product picture for \"Blockout Fabric\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/b/l/blockout-fabric_2.jpg"
+ },
+ {
+  "section8File": "fly-221.jpg",
+  "storedAs": "fly-221.jpg",
+  "sha256": "d9bd40dd7f42783bb7f043393747b6dbd17e8fdb52cd805b945fb039579c5593",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Flag (Mesh) Fabric\"",
+  "shouldShow": "his product picture for \"Flag (Mesh) Fabric\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/f/l/flag.jpg"
+ },
+ {
+  "section8File": "fly-222.jpg",
+  "storedAs": "fly-222.jpg",
+  "sha256": "9bab14b01d855d9ee0940f65495b1cd85659f218c2b47dbd712aa8a6b34043af",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Heavy Knit Fabric\"",
+  "shouldShow": "his product picture for \"Heavy Knit Fabric\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/h/e/heavy-knit.jpg"
+ },
+ {
+  "section8File": "fly-223.jpg",
+  "storedAs": "fly-223.jpg",
+  "sha256": "87735a3940b6571ef3cfa63d44f5e08b4bd8c382292d9e317419211a4b249123",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Textile Premium\"",
+  "shouldShow": "his product picture for \"Textile Premium\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/p/r/premium-textile.jpg"
+ },
+ {
+  "section8File": "fly-224.jpg",
+  "storedAs": "fly-224.jpg",
+  "sha256": "6a60a47d2575582bc425526d35efe39b7618c6161620bf984a6f8e2ad3dae819",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Canvas Rolled\"",
+  "shouldShow": "his product picture for \"Canvas Rolled\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/e/semiglossy-canvas.jpg"
+ },
+ {
+  "section8File": "fly-225.jpg",
+  "storedAs": "fly-225.jpg",
+  "sha256": "78863219f4952f75f60a2a236640dca2945796ad0fbbb924a555ec632336366d",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Soft Knit Fabric\"",
+  "shouldShow": "his product picture for \"Soft Knit Fabric\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/s/o/soft-knit.jpg"
+ },
+ {
+  "section8File": "fly-226.jpg",
+  "storedAs": "fly-226.jpg",
+  "sha256": "0f3bac403c4d025b6548ce62554b9a66eb3108eafa50685f12afd66f52123624",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Full Color Table Throw - 6 ft. / Four Sides\"",
+  "shouldShow": "his product picture for \"Full Color Table Throw - 6 ft. / Four Sides\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/6/_/6_tablethrow.jpg"
+ },
+ {
+  "section8File": "fly-227.jpg",
+  "storedAs": "fly-227.jpg",
+  "sha256": "538101263e70b5728e8e0e754c16913a08edd7bc9b178b969c023eea4808879c",
+  "width": 290,
+  "height": 290,
+  "usedOn": "Products, the line of \"Full Color Table Throw - 8 ft. / Four Sides\"",
+  "shouldShow": "his product picture for \"Full Color Table Throw - 8 ft. / Four Sides\"",
+  "sourceUrl": "https://flydigitalprint.com/media/catalog/product/cache/1/small_image/290x/9df78eab33525d08d6e5fb8d27136e95/8/f/8ft-4side.jpg"
+ }
+]
