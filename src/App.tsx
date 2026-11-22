@@ -1858,7 +1858,9 @@ export const App = ({ path }: { path: string }) => {
             <PhotoCredits site={site} labels={labels} />
           </div>
           <div className="footer-links">
-            {sameLocale.map((p) => <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>)}
+            {/* Every page of the language except a print shop's category pages, which sit under Products and are reached
+                from it (G-N23: 49 of them filled a phone screen). Top-level detail pages (FAQ, Reprint policy, Terms) stay. */}
+            {sameLocale.filter((p) => !(p.role === 'detail' && basePath(p).includes('/'))).map((p) => <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>)}
           </div>
           {site.badge && <p className="footer-badge">{labels.badge}</p>}
         </div>
