@@ -63,10 +63,13 @@ const bySize = (items) => {
 
 // His product pictures (case doc section 8; scripts/images.json is its table). A picture is used only once its re-encoded
 // file is in public/images and its sha256 starts with the table's hash; fly-001 and fly-016 are under the upload's 200 px,
-// and fly-039 waits for gate (c)'s look (possibly AI-made). A picture names its line by his alt text: it goes to the item
+// and fly-039 waits for gate (c)'s look (possibly AI-made). Pictures that show another company's brand as if it were a
+// customer (table throws with Google, Firefox, Taco Bell, Hardee's or Propel; fly-050 with Ford and Subway) stay out: a
+// reseller could read them as a client claim (Site Review and Site Quality on #1852). Material makers (3M, Kodak) stay. A picture names its line by his alt text: it goes to the item
 // with the same name (ignoring case and punctuation), or the item his cut name starts, never a guess between several.
 const IMAGES = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8')).rows;
-const SKIP = new Set(['fly-001.jpg', 'fly-016.jpg', 'fly-039.png', 'fly-039.jpg']);
+const SKIP = new Set(['fly-001.jpg', 'fly-016.jpg', 'fly-039.png', 'fly-039.jpg',
+  'fly-007.jpg', 'fly-050.jpg', 'fly-195.jpg', 'fly-196.jpg', 'fly-226.jpg', 'fly-227.jpg']);
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const onDisk = (row) => {
   const f = new URL(`../public/images/${row.file}`, import.meta.url);
@@ -134,7 +137,18 @@ const contactItems = [
 ];
 
 // The eight categories as a grid of links, one tap to each category page.
-const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: 'arrow', title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
+// One of his pictures for each category on Home and Products (Site Quality point 3, #1852): picked by eye from the
+// pictures already placed on that category's page, with no customer brand and little baked-in text. Alt is the line it
+// shows. If any is missing, the grid stays the text-only highlights grid.
+const COVER = { Banners: 'fly-038.jpg', '3M Products': 'fly-011.jpg', Adhesives: 'fly-032.jpg', 'Paper & Other': 'fly-128.jpg',
+  Textiles: 'fly-074.jpg', Rigids: 'fly-048.jpg', 'Displays+Prints': 'fly-147.jpg', 'Hardware Only': 'fly-127.jpg' };
+const cover = (cat) => { const r = READY.find((x) => x.file === COVER[cat]); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
+const catGrid = (heading, id) => {
+  const items = CATS.map(([cat, subs]) => ({ title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } }));
+  return CATS.every(([cat]) => cover(cat))
+    ? { kind: 'products', variant: 'compact', ...(id ? { id } : {}), heading, items: items.map((it) => ({ ...it, photo: cover(it.title) })) }
+    : { kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: items.map((it) => ({ icon: 'arrow', ...it })) };
+};
 
 const site = {
   name: 'Fly Digital Print',
