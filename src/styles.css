@@ -455,3 +455,16 @@ a { color: inherit; }
   .products-compact { grid-template-columns: minmax(0, 1fr); }
   .products-compact .text-link { font-size: 1rem; }
 }
+/*
+ * Print shop site only (#1852, Design Critic 1 7075770222 "bold": a colour drawn from his work). He prints CMYK only
+ * (his words, Home's Colour highlight), so the press's four inks are his signature: a thin C-M-Y-K bar on top of the
+ * sticky header and footer, and the chunky offset shadows of the category cards and hero tiles take cyan, magenta,
+ * yellow and key in turn. Decoration only: no text, no picture and no content change.
+ */
+.site { --ink-c: #00A0DF; --ink-m: #E6007E; --ink-y: #FFD500; --ink-k: #1E1B4B; }
+.site .nav, .site .footer { border-top: 0; background-image: linear-gradient(90deg, var(--ink-c) 0 25%, var(--ink-m) 25% 50%, var(--ink-y) 50% 75%, var(--ink-k) 75%); background-size: 100% 5px; background-repeat: no-repeat; }
+.site .nav { background-color: color-mix(in srgb, var(--bg) 96%, transparent); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+1) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+1) { box-shadow: 7px 7px 0 var(--ink-c); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+2) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+2) { box-shadow: 7px 7px 0 var(--ink-m); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+3) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n) { box-shadow: 7px 7px 0 var(--ink-y); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n) .product-photo { box-shadow: 7px 7px 0 var(--ink-k); }
