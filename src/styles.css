@@ -463,7 +463,10 @@ a { color: inherit; }
  */
 .site { --ink-c: #00A0DF; --ink-m: #E6007E; --ink-y: #FFD500; --ink-k: #1E1B4B; }
 .site .nav, .site .footer { border-top: 0; background-image: linear-gradient(90deg, var(--ink-c) 0 25%, var(--ink-m) 25% 50%, var(--ink-y) 50% 75%, var(--ink-k) 75%); background-size: 100% 5px; background-repeat: no-repeat; }
-.site .nav { background-color: color-mix(in srgb, var(--bg) 96%, transparent); }
+.site .nav { background-color: var(--bg); }
+/* Footer bar sits 6 px below the footer's top edge, so a cream strip keeps the K quarter apart from a navy band above
+ * it (Design Critic 1 7076370491, Site Quality 7076560456). The header is solid so headings don't ghost under it. */
+.site .footer { background-position: 0 6px; }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n+1) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+1) { box-shadow: 7px 7px 0 var(--ink-c); }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n+2) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+2) { box-shadow: 7px 7px 0 var(--ink-m); }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n+3) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n) { box-shadow: 7px 7px 0 var(--ink-y); }
