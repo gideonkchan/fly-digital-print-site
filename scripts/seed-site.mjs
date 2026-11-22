@@ -2,7 +2,7 @@
 // (docs/product/cases/fly-digital-print* in midasappai/midas). After the seed, src/site.json is the source: Midas edits it.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { readTree } from './tree.mjs';
+import { readTree, clean } from './tree.mjs';
 // His FAQ, artwork setup and reprint policy text, read from his pages (raw/pages in the case docs) once.
 const INFO = JSON.parse(readFileSync(new URL('./info.json', import.meta.url), 'utf8'));
 
@@ -122,7 +122,7 @@ const lines = (subs, slugs) => {
 // The retractables picture (fly-187) had white bands baked in above and below, so the second tile is now the window
 // film picture (fly-008, edge to edge, no brand), which is also on the 3M Products page (Design Critic 1 7074615014).
 const HERO = ['fly-038.jpg', 'fly-008.jpg', 'fly-157.jpg'];
-const heroPhoto = (f) => { const r = READY.find((x) => x.file === f); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
+const heroPhoto = (f) => { const r = READY.find((x) => x.file === f); return r && { subject: clean(r.line), alt: clean(r.line), src: `/images/${r.file}` }; };
 const homeHero = () => HERO.every(heroPhoto)
   ? { kind: 'hero', variant: 'collage', photo: heroPhoto(HERO[0]), photo2: heroPhoto(HERO[1]), photo3: heroPhoto(HERO[2]) }
   : { kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' };
@@ -154,7 +154,7 @@ const contactItems = [
 // peel picture placed on that page (Design Critic 1 and Site Quality point 2).
 const COVER = { Banners: 'fly-037.jpg', '3M Products': 'fly-011.jpg', Adhesives: 'fly-032.jpg', 'Paper & Other': 'fly-025.jpg',
   Textiles: 'fly-074.jpg', Rigids: 'fly-048.jpg', 'Displays+Prints': 'fly-147.jpg', 'Hardware Only': 'fly-127.jpg' };
-const cover = (cat) => { const r = READY.find((x) => x.file === COVER[cat]); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
+const cover = (cat) => { const r = READY.find((x) => x.file === COVER[cat]); return r && { subject: clean(r.line), alt: clean(r.line), src: `/images/${r.file}` }; };
 const catGrid = (heading, id) => {
   const items = CATS.map(([cat, subs]) => ({ title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } }));
   return CATS.every(([cat]) => cover(cat))
