@@ -404,3 +404,6 @@ a { color: inherit; }
   .menu-photo { grid-template-columns: minmax(0, 1fr); }
   .menu-photo .story-photo { width: min(100%, 18.125rem); }
 }
+/* Print shop site only (#1852): the eight category cards sit 4 + 4 on desktop and 2 across on phones, near the pictures' own 290 px. */
+.products-compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+@media (max-width: 640px) { .products-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; } }

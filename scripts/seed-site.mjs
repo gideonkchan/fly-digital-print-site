@@ -137,7 +137,18 @@ const contactItems = [
 ];
 
 // The eight categories as a grid of links, one tap to each category page.
-const catGrid = (heading, id) => ({ kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: CATS.map(([cat, subs]) => ({ icon: 'arrow', title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } })) });
+// One of his pictures for each category on Home and Products (Site Quality point 3, #1852): picked by eye from the
+// pictures already placed on that category's page, with no customer brand and little baked-in text. Alt is the line it
+// shows. If any is missing, the grid stays the text-only highlights grid.
+const COVER = { Banners: 'fly-038.jpg', '3M Products': 'fly-011.jpg', Adhesives: 'fly-032.jpg', 'Paper & Other': 'fly-128.jpg',
+  Textiles: 'fly-074.jpg', Rigids: 'fly-048.jpg', 'Displays+Prints': 'fly-147.jpg', 'Hardware Only': 'fly-127.jpg' };
+const cover = (cat) => { const r = READY.find((x) => x.file === COVER[cat]); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
+const catGrid = (heading, id) => {
+  const items = CATS.map(([cat, subs]) => ({ title: cat, text: subs.join(' · '), cta: { label: `See ${cat}`, page: CAT_PAGE[cat][0] } }));
+  return CATS.every(([cat]) => cover(cat))
+    ? { kind: 'products', variant: 'compact', ...(id ? { id } : {}), heading, items: items.map((it) => ({ ...it, photo: cover(it.title) })) }
+    : { kind: 'highlights', variant: 'grid', ...(id ? { id } : {}), heading, items: items.map((it) => ({ icon: 'arrow', ...it })) };
+};
 
 const site = {
   name: 'Fly Digital Print',
