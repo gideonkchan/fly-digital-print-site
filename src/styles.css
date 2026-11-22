@@ -393,3 +393,14 @@ a { color: inherit; }
   .footer { padding-block: 2rem; }
 }
 
+
+/*
+ * Print shop site only (#1852, Site Quality point 1): his product pictures are 290 px squares, so a product line's
+ * picture is shown at its own size (18.125rem) rather than stretched across the column, where it went soft.
+ */
+.menu-photo { grid-template-columns: 18.125rem minmax(0, 1fr); }
+.menu-photo .story-photo { min-height: 0; width: 100%; aspect-ratio: 1; }
+@media (max-width: 860px) {
+  .menu-photo { grid-template-columns: minmax(0, 1fr); }
+  .menu-photo .story-photo { width: min(100%, 18.125rem); }
+}

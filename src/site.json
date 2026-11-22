@@ -2341,13 +2341,8 @@
         },
         {
           "kind": "menu",
-          "variant": "photo",
+          "variant": "list",
           "itemLinks": true,
-          "photo": {
-            "subject": "Arrow Shaker - 4mm Coroplast 20x60",
-            "alt": "Arrow Shaker - 4mm Coroplast 20x60",
-            "src": "/images/fly-050.jpg"
-          },
           "groups": [
             {
               "title": "Giant Checks & Shakers",
@@ -2996,14 +2991,9 @@
         },
         {
           "kind": "menu",
-          "variant": "photo",
+          "variant": "list",
           "itemLinks": true,
           "tone": "tint",
-          "photo": {
-            "subject": "Full Color Table Throw - 6 ft. / Four Sides",
-            "alt": "Full Color Table Throw - 6 ft. / Four Sides",
-            "src": "/images/fly-226.jpg"
-          },
           "groups": [
             {
               "title": "Table Throws & Table Runners",
