@@ -108,15 +108,11 @@ const lines = (subs, slugs) => {
   });
 };
 
-// Home opens with a hero (design pass towards wow 8, #1852): his own trade-show picture (fly-173, his curved pop-up frame,
-// 3333x2500, the only large product photo in section 8) beside the words once its file is in and matches its hash; until
-// then a type-led hero with his name as the mark (no stock or invented picture, ever).
-const homeHero = () => {
-  const row = IMAGES.find((r) => r.file === 'fly-173.jpg');
-  return row && onDisk(row)
-    ? { kind: 'hero', variant: 'split', photo: { subject: 'Pop-up display frame, curved', alt: 'A curved pop-up display frame', src: `/images/${row.file}` } }
-    : { kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' };
-};
+// Home opens with a type-led hero, his name as the mark (design pass towards wow 8, #1852). His three pop-up pictures were
+// tried as a split hero once the files were in and passed over (Level 1): fly-173 (3333x2500) is a close-up of a frame joint
+// with arrows; fly-175 (666x879) crops to a grocery brand's graphic, so the hero reads as that brand's ad (shots/trial/);
+// fly-176 (800x600) carries "Optional LED Lights" text. No stock or invented picture, ever.
+const homeHero = () => ({ kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' });
 
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
