@@ -115,7 +115,15 @@ const lines = (subs, slugs) => {
 // tried as a split hero once the files were in and passed over (Level 1): fly-173 (3333x2500) is a close-up of a frame joint
 // with arrows; fly-175 (666x879) crops to a grocery brand's graphic, so the hero reads as that brand's ad (shots/trial/);
 // fly-176 (800x600) carries "Optional LED Lights" text. No stock or invented picture, ever.
-const homeHero = () => ({ kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' });
+// Design Critic 1 and Site Quality (#1852 7074047786, 7074203988): the first screen should show his work, not his name a
+// third time. So the hero is a collage of three of his own pictures, each near its own 290 px (site-only CSS block):
+// the "NEW ARRIVALS" banner stand, the desktop retractables and the custom backpack, none showing a customer's brand
+// and none used as a category cover below (Level 1). On phones only the first shows, under the buttons.
+const HERO = ['fly-038.jpg', 'fly-187.jpg', 'fly-157.jpg'];
+const heroPhoto = (f) => { const r = READY.find((x) => x.file === f); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
+const homeHero = () => HERO.every(heroPhoto)
+  ? { kind: 'hero', variant: 'collage', photo: heroPhoto(HERO[0]), photo2: heroPhoto(HERO[1]), photo3: heroPhoto(HERO[2]) }
+  : { kind: 'hero', variant: 'type', mark: 'FLY\nDIGITAL\nPRINT' };
 
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
@@ -140,7 +148,9 @@ const contactItems = [
 // One of his pictures for each category on Home and Products (Site Quality point 3, #1852): picked by eye from the
 // pictures already placed on that category's page, with no customer brand and little baked-in text. Alt is the line it
 // shows. If any is missing, the grid stays the text-only highlights grid.
-const COVER = { Banners: 'fly-038.jpg', '3M Products': 'fly-011.jpg', Adhesives: 'fly-032.jpg', 'Paper & Other': 'fly-128.jpg',
+// Banners moved off fly-038 (now the hero) to fly-037; Paper & Other off the Kodak-logo fly-128 to fly-025, his own
+// peel picture placed on that page (Design Critic 1 and Site Quality point 2).
+const COVER = { Banners: 'fly-037.jpg', '3M Products': 'fly-011.jpg', Adhesives: 'fly-032.jpg', 'Paper & Other': 'fly-025.jpg',
   Textiles: 'fly-074.jpg', Rigids: 'fly-048.jpg', 'Displays+Prints': 'fly-147.jpg', 'Hardware Only': 'fly-127.jpg' };
 const cover = (cat) => { const r = READY.find((x) => x.file === COVER[cat]); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
 const catGrid = (heading, id) => {

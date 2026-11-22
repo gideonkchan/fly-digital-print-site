@@ -407,3 +407,11 @@ a { color: inherit; }
 /* Print shop site only (#1852): the eight category cards sit 4 + 4 on desktop and 2 across on phones, near the pictures' own 290 px. */
 .products-compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 @media (max-width: 640px) { .products-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; } }
+/*
+ * Print shop site only (#1852, Design Critic 1 and Site Quality): the hero collage holds three of his 290 px pictures,
+ * so each is a square near its own size (17rem) instead of a stretched strip; the first sits between the other two.
+ * On phones only the first shows, under the buttons, at its own size.
+ */
+.hero-collage { grid-template-columns: repeat(2, 17rem); grid-template-rows: repeat(2, 17rem); height: auto; justify-content: center; }
+.hero-collage .c-a { grid-row: 1 / 3; align-self: center; height: 17rem; }
+@media (max-width: 640px) { .hero-collage .c-a { width: min(100%, 18.125rem); height: auto; aspect-ratio: 1; } }
