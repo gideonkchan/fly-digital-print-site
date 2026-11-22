@@ -125,81 +125,113 @@
           ]
         },
         {
-          "kind": "highlights",
-          "variant": "grid",
+          "kind": "products",
+          "variant": "compact",
           "id": "products",
           "heading": "What we print",
           "items": [
             {
-              "icon": "arrow",
               "title": "Banners",
               "text": "Banners (Vinyl) · Mesh Banner · Supersmooth Banner · Blockout Banner · Backlit Banner · Propylene & Styrene · Street Banners",
               "cta": {
                 "label": "See Banners",
                 "page": "banners"
+              },
+              "photo": {
+                "subject": "Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)",
+                "alt": "Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)",
+                "src": "/images/fly-038.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "3M Products",
               "text": "Windows · Walls Graphics · Floors & Sidewalk · Vehicle Graphics",
               "cta": {
                 "label": "See 3M Products",
                 "page": "3m-products"
+              },
+              "photo": {
+                "subject": "High Tack Graphic Film (3M IJ39)",
+                "alt": "High Tack Graphic Film (3M IJ39)",
+                "src": "/images/fly-011.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Adhesives",
               "text": "Adhesive Vinyls · Adhesive Textiles · Adhesive Poster Paper · Cut Vinyl",
               "cta": {
                 "label": "See Adhesives",
                 "page": "adhesives"
+              },
+              "photo": {
+                "subject": "Cut Vinyl",
+                "alt": "Cut Vinyl",
+                "src": "/images/fly-032.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Paper & Other",
               "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
                 "page": "paper-and-other"
+              },
+              "photo": {
+                "subject": "Photo Paper - 10 mil Glossy - (Kodak)",
+                "alt": "Photo Paper - 10 mil Glossy - (Kodak)",
+                "src": "/images/fly-128.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Textiles",
               "text": "Canvas - Rolled · Canvas - Stretched · Textiles - Printed",
               "cta": {
                 "label": "See Textiles",
                 "page": "textiles"
+              },
+              "photo": {
+                "subject": "Stretched Canvas",
+                "alt": "Stretched Canvas",
+                "src": "/images/fly-074.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Rigids",
               "text": "Acrylic · Aluminum · Coroplast · Foam, PVC & Others · Magnetics · Propylene & Styrene · Giant Checks & Shakers · Mounted Products",
               "cta": {
                 "label": "See Rigids",
                 "page": "rigids"
+              },
+              "photo": {
+                "subject": "Acrylic Prints - 18\" x 24\"",
+                "alt": "Acrylic Prints - 18\" x 24\"",
+                "src": "/images/fly-048.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Displays+Prints",
               "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
                 "page": "displays-and-prints"
+              },
+              "photo": {
+                "subject": "10x10 Custom UV Tent Canopy",
+                "alt": "10x10 Custom UV Tent Canopy",
+                "src": "/images/fly-147.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Hardware Only",
               "text": "Accessories · A Frames · Bars & Frames · Displays & Stands · Easels · Retractable Stands · X Stands",
               "cta": {
                 "label": "See Hardware Only",
                 "page": "hardware-only"
+              },
+              "photo": {
+                "subject": "X Stand - Large (47x78.74)",
+                "alt": "X Stand - Large (47x78.74)",
+                "src": "/images/fly-127.jpg"
               }
             }
           ]
@@ -238,80 +270,112 @@
           }
         },
         {
-          "kind": "highlights",
-          "variant": "grid",
+          "kind": "products",
+          "variant": "compact",
           "heading": "Categories",
           "items": [
             {
-              "icon": "arrow",
               "title": "Banners",
               "text": "Banners (Vinyl) · Mesh Banner · Supersmooth Banner · Blockout Banner · Backlit Banner · Propylene & Styrene · Street Banners",
               "cta": {
                 "label": "See Banners",
                 "page": "banners"
+              },
+              "photo": {
+                "subject": "Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)",
+                "alt": "Adjustable Banner Stand 8x8, or 10x8 (black color with carry bag)",
+                "src": "/images/fly-038.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "3M Products",
               "text": "Windows · Walls Graphics · Floors & Sidewalk · Vehicle Graphics",
               "cta": {
                 "label": "See 3M Products",
                 "page": "3m-products"
+              },
+              "photo": {
+                "subject": "High Tack Graphic Film (3M IJ39)",
+                "alt": "High Tack Graphic Film (3M IJ39)",
+                "src": "/images/fly-011.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Adhesives",
               "text": "Adhesive Vinyls · Adhesive Textiles · Adhesive Poster Paper · Cut Vinyl",
               "cta": {
                 "label": "See Adhesives",
                 "page": "adhesives"
+              },
+              "photo": {
+                "subject": "Cut Vinyl",
+                "alt": "Cut Vinyl",
+                "src": "/images/fly-032.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Paper & Other",
               "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
                 "page": "paper-and-other"
+              },
+              "photo": {
+                "subject": "Photo Paper - 10 mil Glossy - (Kodak)",
+                "alt": "Photo Paper - 10 mil Glossy - (Kodak)",
+                "src": "/images/fly-128.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Textiles",
               "text": "Canvas - Rolled · Canvas - Stretched · Textiles - Printed",
               "cta": {
                 "label": "See Textiles",
                 "page": "textiles"
+              },
+              "photo": {
+                "subject": "Stretched Canvas",
+                "alt": "Stretched Canvas",
+                "src": "/images/fly-074.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Rigids",
               "text": "Acrylic · Aluminum · Coroplast · Foam, PVC & Others · Magnetics · Propylene & Styrene · Giant Checks & Shakers · Mounted Products",
               "cta": {
                 "label": "See Rigids",
                 "page": "rigids"
+              },
+              "photo": {
+                "subject": "Acrylic Prints - 18\" x 24\"",
+                "alt": "Acrylic Prints - 18\" x 24\"",
+                "src": "/images/fly-048.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Displays+Prints",
               "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
                 "page": "displays-and-prints"
+              },
+              "photo": {
+                "subject": "10x10 Custom UV Tent Canopy",
+                "alt": "10x10 Custom UV Tent Canopy",
+                "src": "/images/fly-147.jpg"
               }
             },
             {
-              "icon": "arrow",
               "title": "Hardware Only",
               "text": "Accessories · A Frames · Bars & Frames · Displays & Stands · Easels · Retractable Stands · X Stands",
               "cta": {
                 "label": "See Hardware Only",
                 "page": "hardware-only"
+              },
+              "photo": {
+                "subject": "X Stand - Large (47x78.74)",
+                "alt": "X Stand - Large (47x78.74)",
+                "src": "/images/fly-127.jpg"
               }
             }
           ]
