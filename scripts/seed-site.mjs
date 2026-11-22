@@ -119,7 +119,9 @@ const lines = (subs, slugs) => {
 // third time. So the hero is a collage of three of his own pictures, each near its own 290 px (site-only CSS block):
 // the "NEW ARRIVALS" banner stand, the desktop retractables and the custom backpack, none showing a customer's brand
 // and none used as a category cover below (Level 1). On phones only the first shows, under the buttons.
-const HERO = ['fly-038.jpg', 'fly-187.jpg', 'fly-157.jpg'];
+// The retractables picture (fly-187) had white bands baked in above and below, so the second tile is now the window
+// film picture (fly-008, edge to edge, no brand), which is also on the 3M Products page (Design Critic 1 7074615014).
+const HERO = ['fly-038.jpg', 'fly-008.jpg', 'fly-157.jpg'];
 const heroPhoto = (f) => { const r = READY.find((x) => x.file === f); return r && { subject: r.line, alt: r.line, src: `/images/${r.file}` }; };
 const homeHero = () => HERO.every(heroPhoto)
   ? { kind: 'hero', variant: 'collage', photo: heroPhoto(HERO[0]), photo2: heroPhoto(HERO[1]), photo3: heroPhoto(HERO[2]) }
