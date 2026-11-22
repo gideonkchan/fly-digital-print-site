@@ -4,7 +4,7 @@
   "language": "en",
   "badge": false,
   "theme": {
-    "direction": "corporate-trust"
+    "direction": "bold-playful"
   },
   "navCta": {
     "label": "Request a quote",
@@ -83,8 +83,9 @@
       "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
       "sections": [
         {
-          "kind": "intro",
-          "tone": "tint",
+          "kind": "hero",
+          "variant": "type",
+          "mark": "FLY\nDIGITAL\nPRINT",
           "eyebrow": "Trade Only - No Retail Customers Please",
           "heading": "Wholesale Large Format Printing & Displays.",
           "body": "Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.",
@@ -109,7 +110,7 @@
             },
             {
               "icon": "spark",
-              "title": "Colour",
+              "title": "Color",
               "text": "CMYK only. We Cannot Guarantee RGB and Pantone color accuracy."
             },
             {
@@ -804,8 +805,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "Glossy Banner - Ultraflex Superprint Plus Glossy",
+            "alt": "Glossy Banner - Ultraflex Superprint Plus Glossy",
+            "src": "/images/fly-033.jpg"
+          },
           "groups": [
             {
               "title": "Banners (Vinyl)",
@@ -866,7 +872,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Mesh Banner - 9oz. (Strip Mesh)",
+            "alt": "Mesh Banner - 9oz. (Strip Mesh)",
+            "src": "/images/fly-040.jpg"
+          },
+          "groups": [
             {
               "title": "Mesh Banner",
               "items": [
@@ -880,7 +899,14 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "itemLinks": true,
+          "groups": [
             {
               "title": "Supersmooth Banner",
               "note": "Ask us for the full range in this line.",
@@ -894,7 +920,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Adjustable Banner Stand 8x8, or 10x8",
+            "alt": "Adjustable Banner Stand 8x8, or 10x8",
+            "src": "/images/fly-038.jpg"
+          },
+          "groups": [
             {
               "title": "Blockout Banner",
               "items": [
@@ -926,7 +965,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Backlit Banner - 15oz. (Ultraflex Vulite Pro)",
+            "alt": "Backlit Banner - 15oz. (Ultraflex Vulite Pro)",
+            "src": "/images/fly-037.jpg"
+          },
+          "groups": [
             {
               "title": "Backlit Banner",
               "items": [
@@ -940,7 +991,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Duratex Polystyrene Film - 15 mil",
+            "alt": "Duratex Polystyrene Film - 15 mil",
+            "src": "/images/fly-058.jpg"
+          },
+          "groups": [
             {
               "title": "Propylene & Styrene",
               "items": [
@@ -981,7 +1045,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Street Pole Banner",
+            "alt": "Street Pole Banner",
+            "src": "/images/fly-047.jpg"
+          },
+          "groups": [
             {
               "title": "Street Banners",
               "items": [
@@ -1032,8 +1108,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "Changeable Window Clear Film (3M™ IJ61)",
+            "alt": "Changeable Window Clear Film (3M™ IJ61)",
+            "src": "/images/fly-008.jpg"
+          },
           "groups": [
             {
               "title": "Windows",
@@ -1048,7 +1129,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "High Tack Graphic Film (3M IJ39)",
+            "alt": "High Tack Graphic Film (3M IJ39)",
+            "src": "/images/fly-011.jpg"
+          },
+          "groups": [
             {
               "title": "Walls Graphics",
               "items": [
@@ -1071,7 +1165,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Floor Graphics Vinyl Combo - Indoors (3M IJ40C)",
+            "alt": "Floor Graphics Vinyl Combo - Indoors (3M IJ40C)",
+            "src": "/images/fly-012.png"
+          },
+          "groups": [
             {
               "title": "Floors & Sidewalk",
               "items": [
@@ -1085,7 +1191,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "3M™ Controltac™ Print Film 40C",
+            "alt": "3M™ Controltac™ Print Film 40C",
+            "src": "/images/fly-014.jpg"
+          },
+          "groups": [
             {
               "title": "Vehicle Graphics",
               "items": [
@@ -1154,8 +1273,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "3M™ Controltac™ Print Film 40C",
+            "alt": "3M™ Controltac™ Print Film 40C",
+            "src": "/images/fly-014.jpg"
+          },
           "groups": [
             {
               "title": "Adhesive Vinyls",
@@ -1270,7 +1394,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Adhesive Textile",
+            "alt": "Adhesive Textile",
+            "src": "/images/fly-025.jpg"
+          },
+          "groups": [
             {
               "title": "Adhesive Textiles",
               "items": [
@@ -1284,7 +1421,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Wall Paper - Water Activated (Hewlett Packard)",
+            "alt": "Wall Paper - Water Activated (Hewlett Packard)",
+            "src": "/images/fly-027.jpg"
+          },
+          "groups": [
             {
               "title": "Adhesive Poster Paper",
               "items": [
@@ -1307,7 +1456,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Cut Vinyl - Intermediate Grey Backed",
+            "alt": "Cut Vinyl - Intermediate Grey Backed",
+            "src": "/images/fly-032.jpg"
+          },
+          "groups": [
             {
               "title": "Cut Vinyl",
               "note": "Ask us for the full range in this line.",
@@ -1375,7 +1537,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Photo Paper - 10 mil Glossy - (Kodak)",
+            "alt": "Photo Paper - 10 mil Glossy - (Kodak)",
+            "src": "/images/fly-128.jpg"
+          },
+          "groups": [
             {
               "title": "Poster Paper",
               "note": "Ask us for the full range in this line.",
@@ -1426,7 +1601,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Duratex Polystyrene Film - 15 mil",
+            "alt": "Duratex Polystyrene Film - 15 mil",
+            "src": "/images/fly-058.jpg"
+          },
+          "groups": [
             {
               "title": "Propylene & Styrene",
               "items": [
@@ -1467,7 +1654,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Static Cling Clear - Clear Window Cling",
+            "alt": "Static Cling Clear - Clear Window Cling",
+            "src": "/images/fly-135.jpg"
+          },
+          "groups": [
             {
               "title": "Static Cling (Window Cling)",
               "items": [
@@ -1499,7 +1699,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Adhesive Textile",
+            "alt": "Adhesive Textile",
+            "src": "/images/fly-025.jpg"
+          },
+          "groups": [
             {
               "title": "Wall Cover",
               "items": [
@@ -1531,7 +1743,15 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "itemLinks": true,
+          "tone": "tint",
+          "groups": [
             {
               "title": "Heat Transfer Graphics",
               "note": "Ask us for the full range in this line.",
@@ -1545,7 +1765,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Vinyl Mount - 1.5mm E-Flute Carton",
+            "alt": "Vinyl Mount - 1.5mm E-Flute Carton",
+            "src": "/images/fly-075.jpg"
+          },
+          "groups": [
             {
               "title": "Packaging Mock-Up",
               "items": [
@@ -1596,8 +1828,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "Canvas Rolled (Frederix Semi-Gloss Canvas)",
+            "alt": "Canvas Rolled (Frederix Semi-Gloss Canvas)",
+            "src": "/images/fly-224.jpg"
+          },
           "groups": [
             {
               "title": "Canvas - Rolled",
@@ -1612,7 +1849,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Stretched Canvas",
+            "alt": "Stretched Canvas",
+            "src": "/images/fly-074.jpg"
+          },
+          "groups": [
             {
               "title": "Canvas - Stretched",
               "items": [
@@ -1626,7 +1876,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Adhesive Textile",
+            "alt": "Adhesive Textile",
+            "src": "/images/fly-025.jpg"
+          },
+          "groups": [
             {
               "title": "Textiles - Printed",
               "items": [
@@ -1740,8 +2002,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "Acrylic Prints - 18\" x 24\"",
+            "alt": "Acrylic Prints - 18\" x 24\"",
+            "src": "/images/fly-048.jpg"
+          },
           "groups": [
             {
               "title": "Acrylic",
@@ -1765,7 +2032,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "White Alumboard (1/8\" Dibond)",
+            "alt": "White Alumboard (1/8\" Dibond)",
+            "src": "/images/fly-061.jpg"
+          },
+          "groups": [
             {
               "title": "Aluminum",
               "items": [
@@ -1833,7 +2113,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "18x24 Quicksign A Frame with Graphic",
+            "alt": "18x24 Quicksign A Frame with Graphic",
+            "src": "/images/fly-069.jpg"
+          },
+          "groups": [
             {
               "title": "Coroplast",
               "items": [
@@ -1856,7 +2148,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "PVC (Palight Brand)",
+            "alt": "PVC (Palight Brand)",
+            "src": "/images/fly-081.jpg"
+          },
+          "groups": [
             {
               "title": "Foam, PVC & Others",
               "items": [
@@ -1915,7 +2220,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Magnetic Receptive",
+            "alt": "Magnetic Receptive",
+            "src": "/images/fly-070.jpg"
+          },
+          "groups": [
             {
               "title": "Magnetics",
               "items": [
@@ -1965,7 +2282,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Duratex Polystyrene Film - 15 mil",
+            "alt": "Duratex Polystyrene Film - 15 mil",
+            "src": "/images/fly-058.jpg"
+          },
+          "groups": [
             {
               "title": "Propylene & Styrene",
               "items": [
@@ -2006,7 +2336,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Arrow Shaker - 4mm Coroplast 20x60",
+            "alt": "Arrow Shaker - 4mm Coroplast 20x60",
+            "src": "/images/fly-050.jpg"
+          },
+          "groups": [
             {
               "title": "Giant Checks & Shakers",
               "items": [
@@ -2065,7 +2407,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Stretched Canvas",
+            "alt": "Stretched Canvas",
+            "src": "/images/fly-074.jpg"
+          },
+          "groups": [
             {
               "title": "Mounted Products",
               "items": [
@@ -2143,8 +2498,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "Economy Retractable 33 (33.5\" x 80\")",
+            "alt": "Economy Retractable 33 (33.5\" x 80\")",
+            "src": "/images/fly-191.jpg"
+          },
           "groups": [
             {
               "title": "Retractables - Standard",
@@ -2204,7 +2564,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Desktop Retractable with Graphics",
+            "alt": "Desktop Retractable with Graphics",
+            "src": "/images/fly-187.jpg"
+          },
+          "groups": [
             {
               "title": "Retractables - Deluxe",
               "note": "Ask us for the full range in this line.",
@@ -2264,7 +2637,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "18x24 Quicksign A Frame with Graphic",
+            "alt": "18x24 Quicksign A Frame with Graphic",
+            "src": "/images/fly-069.jpg"
+          },
+          "groups": [
             {
               "title": "A Frame Signs",
               "items": [
@@ -2305,7 +2690,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Outdoor X Stand with Double Side Graphics",
+            "alt": "Outdoor X Stand with Double Side Graphics",
+            "src": "/images/fly-213.png"
+          },
+          "groups": [
             {
               "title": "X Stands",
               "items": [
@@ -2355,7 +2753,14 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "itemLinks": true,
+          "groups": [
             {
               "title": "Banner Stands",
               "note": "Ask us for the full range in this line.",
@@ -2379,7 +2784,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Feather Angled Flag - Extra Large / Double Side",
+            "alt": "Feather Angled Flag - Extra Large / Double Side",
+            "src": "/images/fly-166.jpg"
+          },
+          "groups": [
             {
               "title": "Flags",
               "note": "Ask us for the full range in this line.",
@@ -2493,7 +2911,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Trapeze Bars - 18\" With Graphics",
+            "alt": "Trapeze Bars - 18\" With Graphics",
+            "src": "/images/fly-104.jpg"
+          },
+          "groups": [
             {
               "title": "Trapeze Bars",
               "items": [
@@ -2561,7 +2991,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Full Color Table Throw - 6 ft. / Four Sides",
+            "alt": "Full Color Table Throw - 6 ft. / Four Sides",
+            "src": "/images/fly-226.jpg"
+          },
+          "groups": [
             {
               "title": "Table Throws & Table Runners",
               "items": [
@@ -2674,7 +3117,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "10FT Curved Pop Up (Graphic Only)",
+            "alt": "10FT Curved Pop Up (Graphic Only)",
+            "src": "/images/fly-138.jpg"
+          },
+          "groups": [
             {
               "title": "Tradeshow Pop Up Displays",
               "items": [
@@ -2751,7 +3206,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "10x10 Custom UV Tent Canopy",
+            "alt": "10x10 Custom UV Tent Canopy",
+            "src": "/images/fly-147.jpg"
+          },
+          "groups": [
             {
               "title": "Canopy & Tents",
               "note": "Ask us for the full range in this line.",
@@ -2766,7 +3234,14 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "list",
+          "itemLinks": true,
+          "groups": [
             {
               "title": "Window Roller Shades",
               "note": "Ask us for the full range in this line.",
@@ -2780,7 +3255,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Custom Printed Back Pack - 15\" Small",
+            "alt": "Custom Printed Back Pack - 15\" Small",
+            "src": "/images/fly-157.jpg"
+          },
+          "groups": [
             {
               "title": "Custom Printed Luggage",
               "note": "Ask us for the full range in this line.",
@@ -2850,8 +3338,13 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
+          "variant": "photo",
           "itemLinks": true,
+          "photo": {
+            "subject": "4 pcs of Standoff",
+            "alt": "4 pcs of Standoff",
+            "src": "/images/fly-080.jpg"
+          },
           "groups": [
             {
               "title": "Accessories",
@@ -2912,7 +3405,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "18x24 Quicksign A Frame",
+            "alt": "18x24 Quicksign A Frame",
+            "src": "/images/fly-093.jpg"
+          },
+          "groups": [
             {
               "title": "A Frames",
               "note": "Ask us for the full range in this line.",
@@ -2927,7 +3433,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Trapeze Bars",
+            "alt": "Trapeze Bars",
+            "src": "/images/fly-104.jpg"
+          },
+          "groups": [
             {
               "title": "Bars & Frames",
               "note": "Ask us for the full range in this line.",
@@ -2960,7 +3478,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "18x24 Double Panel Iron A Frame (AF1824)",
+            "alt": "18x24 Double Panel Iron A Frame (AF1824)",
+            "src": "/images/fly-085.jpg"
+          },
+          "groups": [
             {
               "title": "Displays & Stands",
               "items": [
@@ -3055,7 +3586,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "Easel Back - 5\" Double Wing with Tape",
+            "alt": "Easel Back - 5\" Double Wing with Tape",
+            "src": "/images/fly-111.jpg"
+          },
+          "groups": [
             {
               "title": "Easels",
               "note": "Ask us for the full range in this line.",
@@ -3124,7 +3667,20 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "tone": "tint",
+          "photo": {
+            "subject": "Desktop Retractable 12\" x16\"",
+            "alt": "Desktop Retractable 12\" x16\"",
+            "src": "/images/fly-122.jpg"
+          },
+          "groups": [
             {
               "title": "Retractable Stands",
               "note": "Ask us for the full range in this line.",
@@ -3238,7 +3794,19 @@
                   }
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "variant": "photo",
+          "itemLinks": true,
+          "photo": {
+            "subject": "X Stand - Large (47x78.74)",
+            "alt": "X Stand - Large (47x78.74)",
+            "src": "/images/fly-127.jpg"
+          },
+          "groups": [
             {
               "title": "X Stands",
               "note": "Ask us for the full range in this line.",

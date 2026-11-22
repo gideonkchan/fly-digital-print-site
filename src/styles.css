@@ -351,7 +351,7 @@ a { color: inherit; }
   .hero-pair, .hero-edge, .story, .story-reverse, .cta-band, .visit, .contact, .faq-columns, .menu-photo, .products-wide .product, .hero-editorial-row { grid-template-columns: minmax(0, 1fr); }
   .story-reverse .story-photo, .products-wide .product:nth-child(even) .product-photo { order: 0; }
   .o-b { left: .75rem; }
-  .menu-photo .story-photo { position: static; }
+  .menu-photo .story-photo { position: relative; top: auto; }
   
   .gallery-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-card-panel { width: auto; margin: -3rem .75rem 0; }
