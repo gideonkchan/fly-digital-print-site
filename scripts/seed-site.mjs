@@ -142,7 +142,7 @@ const HOURS = ['Monday - Friday 8:30AM - 6:00PM (PST)', 'Closed for Lunch: 12:30
 const contactItems = [
   { icon: 'phone', title: 'Phone', text: '626.448.7000', cta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
   { icon: 'mail', title: 'Email', text: 'support@flydigitalprint.com' },
-  { icon: 'pin', title: 'Address', text: '11400 Ramona Blvd. El Monte, CA 91731' },
+  { icon: 'map', title: 'Address', text: '11400 Ramona Blvd. El Monte, CA 91731' },
   { icon: 'clock', title: 'Hours', text: HOURS.join(' · ') },
 ];
 
