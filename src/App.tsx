@@ -371,6 +371,21 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
   // A category page's quote link (flag print_category_pages, gap C3) names its product in `?product=`: chosen here only
   // when it is one of the select's own choices, read after hydration so the prerendered HTML matches.
   const productPick = useRef<HTMLSelectElement>(null);
+  // A quote's thank-you line replaces the whole form, so the page would land on the footer: it is scrolled into view
+  // below the sticky header (html's scroll-padding-top) and focused, so a reseller sees it and a screen reader reads it (L-177, #1852 item 2).
+  const sentLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const line = sentLine.current;
+    if (!(state === 'sent' && quote && line)) return;
+    line.scrollIntoView?.({ block: 'nearest' });
+    line.focus({ preventScroll: true });
+  }, [state]);
+  // After a file refusal the files leave the form, so "send without them" needs no reload (#1852 7083663159).
+  const artworkPick = useRef<HTMLInputElement>(null);
+  const refuseArtwork = (line: string) => {
+    if (artworkPick.current) artworkPick.current.value = '';
+    setError(labels.artworkCleared ? `${line} ${labels.artworkCleared}` : line);
+  };
   useEffect(() => {
     const select = productPick.current;
     if (!select) return;
@@ -479,8 +494,8 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       // An empty file input still posts one nameless, empty file: drop it, so a quote without artwork is a plain quote.
       const files = data.getAll('artwork').filter((f): f is File => typeof f !== 'string' && f.size > 0);
       data.delete('artwork');
-      if (files.length > ARTWORK_MAX_FILES) return setError(labels.artworkTooMany ?? labels.formFailed ?? '');
-      if (files.some((f) => f.size > ARTWORK_MAX_BYTES)) return setError(labels.artworkTooLarge ?? labels.formFailed ?? '');
+      if (files.length > ARTWORK_MAX_FILES) return refuseArtwork(labels.artworkTooMany ?? labels.formFailed ?? '');
+      if (files.some((f) => f.size > ARTWORK_MAX_BYTES)) return refuseArtwork(labels.artworkTooLarge ?? labels.formFailed ?? '');
       for (const f of files) data.append('artwork', f, f.name);
     }
     setError('');
@@ -535,7 +550,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
         return setState('sent');
       }
       const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
-      if (quote && code?.startsWith('artwork')) setError(labels[code] ?? labels.artworkNotAllowed ?? labels.formFailed ?? '');
+      if (quote && code?.startsWith('artwork')) refuseArtwork(labels[code] ?? labels.artworkFailed ?? labels.formFailed ?? '');
       else setError(code === 'rateLimited' ? labels.formRateLimited ?? '' : code === 'invalidEmail' ? labels.formInvalid ?? '' : code === 'invalidContact' ? labels.formContactRequired ?? 'Please leave a phone number or an email address.' : code === 'captchaFailed' ? labels.formCaptcha ?? '' : code === 'invalidBooking' ? labels.bookingInvalid ?? '' : code === 'invalidRsvp' ? labels.rsvpInvalid ?? '' : code === 'invalidQuote' ? labels.quoteInvalid ?? labels.formInvalid ?? '' : code === 'invalidSample' ? labels.sampleInvalid ?? labels.formInvalid ?? '' : code === 'collectionFull' ? labels.rsvpClosed ?? labels.formFailed ?? '' : (quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
     } catch {
       setError((quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
@@ -554,7 +569,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
         <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
       </div>
     );
-  if (state === 'sent') return <p role="status" className="notice">{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : labels.formSent}</p>;
+  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : labels.formSent}</p>;
   if (state === 'demo') return <p role="status" className="notice">{labels.formMock}</p>;
   return (
     <form key={formKey} onSubmit={submit} noValidate className="form">
@@ -638,7 +653,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       )}
       {quote?.artwork && (
         <>
-          <label>{labels.artworkLabel ?? 'Artwork files (optional)'}<input name="artwork" type="file" multiple accept={ARTWORK_ACCEPT} /></label>
+          <label>{labels.artworkLabel ?? 'Artwork files (optional)'}<input ref={artworkPick} name="artwork" type="file" multiple accept={ARTWORK_ACCEPT} /></label>
           <p className="small form-note">{labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
         </>
       )}
