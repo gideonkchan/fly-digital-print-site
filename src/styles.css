@@ -455,3 +455,28 @@ a { color: inherit; }
   .products-compact { grid-template-columns: minmax(0, 1fr); }
   .products-compact .text-link { font-size: 1rem; }
 }
+/*
+ * Print shop site only (#1852, Design Critic 1 7075770222 "bold": a colour drawn from his work). He prints CMYK only
+ * (his words, Home's Colour highlight), so the press's four inks are his signature: a thin C-M-Y-K bar on top of the
+ * sticky header and footer, and the chunky offset shadows of the category cards and hero tiles take cyan, magenta,
+ * yellow and key in turn. Decoration only: no text, no picture and no content change.
+ */
+.site { --ink-c: #00A0DF; --ink-m: #E6007E; --ink-y: #FFD500; --ink-k: #1E1B4B; }
+.site .nav, .site .footer { border-top: 0; background-image: linear-gradient(90deg, var(--ink-c) 0 25%, var(--ink-m) 25% 50%, var(--ink-y) 50% 75%, var(--ink-k) 75%); background-size: 100% 5px; background-repeat: no-repeat; }
+.site .nav { background-color: var(--bg); }
+/* Footer bar sits 6 px below the footer's top edge, so a cream strip keeps the K quarter apart from a navy band above
+ * it (Design Critic 1 7076370491, Site Quality 7076560456). The header is solid so headings don't ghost under it. */
+.site .footer { background-position: 0 6px; }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+1) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+1) { box-shadow: 7px 7px 0 var(--ink-c); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+2) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+2) { box-shadow: 7px 7px 0 var(--ink-m); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n+3) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n) { box-shadow: 7px 7px 0 var(--ink-y); }
+[data-direction='bold-playful'] .products-compact > :nth-child(4n) .product-photo { box-shadow: 7px 7px 0 var(--ink-k); }
+/*
+ * Print shop site only (#1852, Design Critic 1 7077004320, Site Quality 7077185134 nit 1): on Get a quote the Product
+ * dropdown gets the same bordered box as every other field (the template styles inputs and textareas, not selects), with
+ * a drawn chevron in the text colour, and "The job" group label takes the other labels' weight. The same fix is proposed
+ * for the template on midas #3564.
+ */
+.form select { width: 100%; min-height: 44px; font: inherit; font-weight: 400; color: var(--text); background-color: var(--bg); border: 1.5px solid var(--line); border-radius: min(var(--radius), 12px); padding: .625rem 2.5rem .625rem .875rem; appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 1.25rem) 50%, calc(100% - .875rem) 50%; background-size: .375rem .375rem; background-repeat: no-repeat; transition: border-color .2s, box-shadow .2s; }
+.form select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent); }
+.form fieldset > legend { font-weight: 600; font-size: .9375rem; margin-bottom: .35rem; }
