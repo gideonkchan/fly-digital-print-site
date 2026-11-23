@@ -87,7 +87,7 @@
     {
       "path": "",
       "title": "Home",
-      "description": "Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.",
+      "description": "Trade-only wholesale large format printing for resellers: banners, 3M products, adhesives, rigids, textiles, displays and hardware. El Monte, CA.",
       "sections": [
         {
           "kind": "hero",
@@ -277,7 +277,7 @@
     {
       "path": "products",
       "title": "Products",
-      "description": "Every product Fly Digital Print prints, by category. Ask for a quote; trade only.",
+      "description": "Fly Digital Print's products for resellers, by category: banners, 3M products, adhesives, paper, textiles, rigids, displays and hardware. Trade only.",
       "sections": [
         {
           "kind": "intro",
@@ -871,7 +871,7 @@
       "path": "banners",
       "role": "detail",
       "title": "Banners",
-      "description": "Banners from Fly Digital Print, El Monte: Banners (Vinyl), Mesh Banner, Supersmooth Banner, Blockout Banner, Backlit Banner, Propylene & Styrene, Street Banners. Trade only; ask for a quote.",
+      "description": "Banners: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -1174,7 +1174,7 @@
       "path": "3m-products",
       "role": "detail",
       "title": "3M Products",
-      "description": "3M Products from Fly Digital Print, El Monte: Windows, Walls Graphics, Floors & Sidewalk, Vehicle Graphics. Trade only; ask for a quote.",
+      "description": "3M Products: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -1339,7 +1339,7 @@
       "path": "adhesives",
       "role": "detail",
       "title": "Adhesives",
-      "description": "Adhesives from Fly Digital Print, El Monte: Adhesive Vinyls, Adhesive Textiles, Adhesive Poster Paper, Cut Vinyl. Trade only; ask for a quote.",
+      "description": "Adhesives: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -1587,7 +1587,7 @@
       "path": "paper-and-other",
       "role": "detail",
       "title": "Paper & Other",
-      "description": "Paper & Other from Fly Digital Print, El Monte: Backlit Film, Poster Paper, Propylene & Styrene, Static Cling (Window Cling), Wall Cover, Heat Transfer Graphics, Packaging Mock-Up. Trade only; ask for a quote.",
+      "description": "Paper & Other: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -1894,7 +1894,7 @@
       "path": "textiles",
       "role": "detail",
       "title": "Textiles",
-      "description": "Textiles from Fly Digital Print, El Monte: Canvas - Rolled, Canvas - Stretched, Textiles - Printed. Trade only; ask for a quote.",
+      "description": "Textiles: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -2068,7 +2068,7 @@
       "path": "rigids",
       "role": "detail",
       "title": "Rigids",
-      "description": "Rigids from Fly Digital Print, El Monte: Acrylic, Aluminum, Coroplast, Foam, PVC & Others, Magnetics, Propylene & Styrene, Giant Checks & Shakers, Mounted Products. Trade only; ask for a quote.",
+      "description": "Rigids: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -2559,7 +2559,7 @@
       "path": "displays-and-prints",
       "role": "detail",
       "title": "Displays+Prints",
-      "description": "Displays+Prints from Fly Digital Print, El Monte: Retractables - Standard, Retractables - Deluxe, A Frame Signs, X Stands, Banner Stands, Flags, Trapeze Bars, Table Throws & Table Runners, Tradeshow Pop Up Displays, Canopy & Tents, Window Roller Shades, Custom Printed Luggage. Trade only; ask for a quote.",
+      "description": "Displays+Prints: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",
@@ -3394,7 +3394,7 @@
       "path": "hardware-only",
       "role": "detail",
       "title": "Hardware Only",
-      "description": "Hardware Only from Fly Digital Print, El Monte: Accessories, A Frames, Bars & Frames, Displays & Stands, Easels, Retractable Stands, X Stands. Trade only; ask for a quote.",
+      "description": "Display hardware only, for resellers from Fly Digital Print in El Monte, CA: stands, frames, easels and accessories. Trade only, no retail customers.",
       "sections": [
         {
           "kind": "intro",

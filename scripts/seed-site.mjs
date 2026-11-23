@@ -129,7 +129,7 @@ const homeHero = () => HERO.every(heroPhoto)
 
 const categoryPage = ([cat, subs]) => {
   const [path, line, slugs] = CAT_PAGE[cat];
-  return { path, role: 'detail', title: cat, description: `${cat} from Fly Digital Print, El Monte: ${subs.join(', ')}. Trade only; ask for a quote.`, sections: [
+  return { path, role: 'detail', title: cat, description: cat === 'Hardware Only' ? `Display hardware only, for resellers from Fly Digital Print in El Monte, CA: stands, frames, easels and accessories. Trade only, no retail customers.` : `${cat}: wholesale large format printing for resellers from Fly Digital Print in El Monte, CA. Trade only, no retail customers.`, sections: [
     { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: cat, body: line ?? `${subs.join(', ')}.`, cta: quote, secondaryCta: { label: 'All products', page: '/products' } },
     ...lines(subs, slugs),
   ] };
@@ -201,7 +201,7 @@ const site = {
     sampleNotes: 'Which products or materials, and how many of each', sampleInvalid: 'Please give the street and the city, and check the zip and phone.',
   },
   pages: [
-    { path: '/', title: 'Home', description: 'Fly Digital Print, El Monte: wholesale large format printing and displays for resellers and sign shops. Trade only.', sections: [
+    { path: '/', title: 'Home', description: 'Trade-only wholesale large format printing for resellers: banners, 3M products, adhesives, rigids, textiles, displays and hardware. El Monte, CA.', sections: [
       { ...homeHero(), eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
         { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time.' },
@@ -211,7 +211,7 @@ const site = {
       catGrid('What we print', 'products'),
       { kind: 'closing', tone: 'bold', heading: 'Send us the job', body: 'Custom estimates are ready within 24 hours and do not include shipping. Attach your print-ready files to the request.', cta: quote, secondaryCta: { label: 'Call 626.448.7000', page: '/', href: 'tel:+16264487000' } },
     ] },
-    { path: '/products', title: 'Products', description: 'Every product Fly Digital Print prints, by category. Ask for a quote; trade only.', sections: [
+    { path: '/products', title: 'Products', description: "Fly Digital Print's products for resellers, by category: banners, 3M products, adhesives, paper, textiles, rigids, displays and hardware. Trade only.", sections: [
       { kind: 'intro', tone: 'tint', eyebrow: TRADE, heading: 'Products', body: 'Eight categories, in the order of our menu. Pricing is for trade customers: ask for a quote on any item.', cta: quote },
       catGrid('Categories'),
       { kind: 'menu', variant: 'list', itemLinks: true, heading: 'Every line, by category', groups: CATS.map(([cat, subs]) => ({ title: cat, items: subs.map((s) => ({ title: s, cta: ask(s) })) })) },
