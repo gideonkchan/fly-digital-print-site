@@ -78,3 +78,24 @@ test('draftInput and compareDraft: exact match passes, a one-cent drift fails', 
     assert.deepEqual(compareDraft(fake(0.01), rule), ['row 1 differs']);
   } finally { console.log = log; }
 });
+
+test('company-tax: inputs carry sample data only and the exempt flag per location', async () => {
+  const { SAMPLE, companyInput, locationInput, draftForLocation } = await import('./company-tax.mjs');
+  const c = companyInput();
+  assert.match(c.companyContact.email, /@example\.com$/);
+  assert.equal(c.companyLocation.taxSettings.taxExempt, true);
+  assert.equal(locationInput(SAMPLE.locations[1]).taxSettings.taxExempt, false);
+  const d = draftForLocation({ companyId: 'c', locationId: 'l', contactId: 'k' });
+  assert.deepEqual(d.purchasingEntity.purchasingCompany, { companyId: 'c', companyLocationId: 'l', companyContactId: 'k' });
+  assert.equal(d.lineItems[0].taxable, true);
+});
+
+test('company-tax: judgeTax passes, fails and flags not-proven', async () => {
+  const { judgeTax } = await import('./company-tax.mjs');
+  const ok = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 0 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 950 }]);
+  assert.deepEqual([ok.failures, ok.notProven], [[], false]);
+  const bad = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 950 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 950 }]);
+  assert.equal(bad.failures.length, 1);
+  const off = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 0 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 0 }]);
+  assert.deepEqual([off.failures, off.notProven], [[], true]);
+});

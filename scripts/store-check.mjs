@@ -6,6 +6,7 @@
 // credentials, or any customer data. Test store only: it refuses any other store.
 
 import { areaPrice, loadRule, money, rowLabel } from './area-price.mjs';
+import { SAMPLE, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
 const ALLOWED_STORES = ['midas-print-test'];
@@ -74,6 +75,22 @@ const DRAFT_CREATE = `mutation($input: DraftOrderInput!) {
   }
 }`;
 const DRAFT_DELETE = `mutation($input: DraftOrderDeleteInput!) { draftOrderDelete(input: $input) { deletedId userErrors { field message } } }`;
+
+const COMPANY_CREATE = `mutation($input: CompanyCreateInput!) {
+  companyCreate(input: $input) {
+    company { id contacts(first: 1) { nodes { id customer { id } } } contactRoles(first: 5) { nodes { id name } } locations(first: 5) { nodes { id name taxSettings { taxExempt } } } }
+    userErrors { field message }
+  }
+}`;
+const LOCATION_CREATE = `mutation($companyId: ID!, $input: CompanyLocationInput!) {
+  companyLocationCreate(companyId: $companyId, input: $input) { companyLocation { id name taxSettings { taxExempt } } userErrors { field message } }
+}`;
+const ASSIGN_ROLE = `mutation($contactId: ID!, $roleId: ID!, $locationId: ID!) {
+  companyContactAssignRole(companyContactId: $contactId, companyContactRoleId: $roleId, companyLocationId: $locationId) { userErrors { field message } }
+}`;
+const DRAFT_TAX = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { id totalTaxSet { shopMoney { amount } } } userErrors { field message } } }`;
+const COMPANY_DELETE = `mutation($id: ID!) { companyDelete(id: $id) { deletedCompanyId userErrors { field message } } }`;
+const CUSTOMER_DELETE = `mutation($input: CustomerDeleteInput!) { customerDelete(input: $input) { deletedCustomerId userErrors { field message } } }`;
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
@@ -165,6 +182,57 @@ const CHECKS = {
     }
     if (failures.length) fail(`area-draft: ${failures.join('; ')}`);
     console.log('PASS: area-draft (SAMPLE rule; unconfirmed against his prices)');
+  },
+
+  // Checks (iii) admin side + (iv) draft path: a sample reseller company with two California
+  // locations, one tax-exempt; one draft order per location with the same taxable line; the
+  // exempt one must carry 0 tax and the other California tax. Deletes everything it made.
+  // The storefront half of (iii) (prices hidden, account request, approval) is a manual run.
+  async 'company-tax'({ store, token }) {
+    const q = (query, variables) => admin({ store, token, query, variables });
+    const errs = (e) => e.map((x) => `${x.field ? `${[].concat(x.field).join('.')}: ` : ''}${x.message}`).join('; ');
+    const made = await q(COMPANY_CREATE, { input: companyInput() });
+    if (made.companyCreate.userErrors.length) fail(`companyCreate: ${errs(made.companyCreate.userErrors)}`);
+    const company = made.companyCreate.company;
+    console.log(`(iii) company created: yes (${company.locations.nodes.length} location, ${company.contacts.nodes.length} contact)`);
+    const contact = company.contacts.nodes[0];
+    let failures = [];
+    let notProven = false;
+    try {
+      const second = SAMPLE.locations[1];
+      const loc = await q(LOCATION_CREATE, { companyId: company.id, input: locationInput(second) });
+      if (loc.companyLocationCreate.userErrors.length) throw new Error(`companyLocationCreate: ${errs(loc.companyLocationCreate.userErrors)}`);
+      const locations = [company.locations.nodes[0], loc.companyLocationCreate.companyLocation];
+      const role = company.contactRoles.nodes[0];
+      const results = [];
+      for (const [i, l] of locations.entries()) {
+        if (role) {
+          const a = await q(ASSIGN_ROLE, { contactId: contact.id, roleId: role.id, locationId: l.id });
+          const e = a.companyContactAssignRole.userErrors;
+          if (e.length) console.log(`role on ${l.name}: ${errs(e)}`);
+        }
+        const d = await q(DRAFT_TAX, { input: draftForLocation({ companyId: company.id, locationId: l.id, contactId: contact.id }) });
+        if (d.draftOrderCreate.userErrors.length) throw new Error(`draftOrderCreate (${l.name}): ${errs(d.draftOrderCreate.userErrors)}`);
+        const draft = d.draftOrderCreate.draftOrder;
+        results.push({ name: l.name, exempt: SAMPLE.locations[i].exempt, taxExemptRead: Boolean(l.taxSettings?.taxExempt), taxCents: Math.round(Number(draft.totalTaxSet.shopMoney.amount) * 100) });
+        const del = await q(DRAFT_DELETE, { input: { id: draft.id } });
+        if (del.draftOrderDelete.userErrors.length) console.log(`Draft not deleted: ${errs(del.draftOrderDelete.userErrors)}`);
+      }
+      const j = judgeTax(results);
+      j.lines.forEach((l) => console.log(l));
+      failures = j.failures;
+      notProven = j.notProven;
+    } finally {
+      const cd = await q(COMPANY_DELETE, { id: company.id });
+      console.log(cd.companyDelete.userErrors.length ? `Company not deleted: ${errs(cd.companyDelete.userErrors)}` : 'Sample company deleted.');
+      if (contact?.customer?.id) {
+        const cu = await q(CUSTOMER_DELETE, { input: { id: contact.customer.id } });
+        console.log(cu.customerDelete.userErrors.length ? `Sample customer not deleted: ${errs(cu.customerDelete.userErrors)}` : 'Sample customer deleted.');
+      }
+    }
+    if (failures.length) fail(`company-tax: ${failures.join('; ')}`);
+    if (notProven) fail('company-tax: the taxed location also shows 0 tax, so California collection is off on the store; (iv) not proven (store setting, manual step)');
+    console.log('PASS: company-tax (draft path; checkout and invoice paths are the manual run)');
   },
 };
 

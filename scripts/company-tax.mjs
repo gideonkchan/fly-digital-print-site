@@ -1,0 +1,73 @@
+// Checks (iii) admin side and (iv) for the print shop's store tests (midas #1852, T801 = C).
+// Sample data only: one made-up reseller company ("Lab check sample reseller") with a
+// made-up contact on example.com and two California locations, one tax-exempt. Nothing
+// here is a real customer, and everything it creates is deleted at the end.
+
+export const SAMPLE = {
+  company: 'Lab check sample reseller',
+  contact: { firstName: 'Sample', lastName: 'Reseller', email: 'lab-check-sample-reseller@example.com' },
+  // A made-up street on a real Los Angeles ZIP, so California tax applies if it is switched on.
+  address: { address1: '1 Sample Street', city: 'Los Angeles', zoneCode: 'CA', zip: '90012', countryCode: 'US' },
+  locations: [
+    { name: 'Sample CA location, tax-exempt', exempt: true },
+    { name: 'Sample CA location, taxed', exempt: false },
+  ],
+  line: { title: 'Lab check sample line (SAMPLE price)', amount: '100.00', quantity: 1 },
+};
+
+export function companyInput(sample = SAMPLE) {
+  const first = sample.locations[0];
+  return {
+    company: { name: sample.company, note: 'Lab dev-store check (iii)/(iv). Sample data. Deleted after the check.' },
+    companyContact: { ...sample.contact },
+    companyLocation: {
+      name: first.name,
+      shippingAddress: { ...sample.address },
+      billingSameAsShipping: true,
+      taxSettings: { taxExempt: first.exempt },
+    },
+  };
+}
+
+export function locationInput(loc, sample = SAMPLE) {
+  return {
+    name: loc.name,
+    shippingAddress: { ...sample.address },
+    billingSameAsShipping: true,
+    taxSettings: { taxExempt: loc.exempt },
+  };
+}
+
+export function draftForLocation({ companyId, locationId, contactId }, sample = SAMPLE) {
+  return {
+    note: 'Lab dev-store check (iv). SAMPLE price. Deleted after the check.',
+    tags: ['lab-check', 'company-tax'],
+    purchasingEntity: { purchasingCompany: { companyId, companyLocationId: locationId, companyContactId: contactId } },
+    shippingAddress: { ...sample.address },
+    lineItems: [
+      {
+        title: sample.line.title,
+        quantity: sample.line.quantity,
+        originalUnitPriceWithCurrency: { amount: sample.line.amount, currencyCode: 'USD' },
+        taxable: true,
+        requiresShipping: true,
+      },
+    ],
+  };
+}
+
+// results: [{ name, exempt, taxExemptRead, taxCents }]. Pass needs: the flag read back as
+// set, the exempt location at 0 tax, and the taxed one above 0. A taxed location at 0 means
+// California collection is off on the store, which is "not proven", not a pass.
+export function judgeTax(results) {
+  const lines = [];
+  const failures = [];
+  let notProven = false;
+  for (const r of results) {
+    lines.push(`${r.name}: exempt flag set ${r.exempt ? 'yes' : 'no'}, read back ${r.taxExemptRead ? 'yes' : 'no'}, draft tax ${(r.taxCents / 100).toFixed(2)} USD`);
+    if (r.taxExemptRead !== r.exempt) failures.push(`${r.name}: exempt flag not kept`);
+    if (r.exempt && r.taxCents !== 0) failures.push(`${r.name}: exempt location was charged tax`);
+    if (!r.exempt && r.taxCents === 0) notProven = true;
+  }
+  return { lines, failures, notProven };
+}
