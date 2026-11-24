@@ -362,7 +362,8 @@ CHECKS['app-price'] = async ({ store, token }) => {
         restore.push(() => q(PRODUCT_STATUS, { product: { id: p.id, status: p.status } }));
       }
       if (!p.published) {
-        await q(PUBLISH('publishablePublish'), { id: p.id, pub: online.id });
+        const pr = await q(PUBLISH('publishablePublish'), { id: p.id, pub: online.id });
+        if (pr.publishablePublish.userErrors.length) throw new Error(`publishablePublish "${p.title}": ${pr.publishablePublish.userErrors.map((e) => e.message).join('; ')}`);
         restore.push(() => q(PUBLISH('publishableUnpublish'), { id: p.id, pub: online.id }));
       }
     }
