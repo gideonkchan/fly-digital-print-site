@@ -7,6 +7,7 @@
 
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
+import { judgeQuote, quoteInput, SAMPLE_DISCOUNT_PCT } from './quote-flow.mjs';
 import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -105,6 +106,17 @@ const ASSIGN_ROLE = `mutation($contactId: ID!, $roleId: ID!, $locationId: ID!) {
 const DRAFT_TAX = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { id totalTaxSet { shopMoney { amount } } } userErrors { field message } } }`;
 const COMPANY_DELETE = `mutation($id: ID!) { companyDelete(id: $id) { deletedCompanyId userErrors { field message } } }`;
 const CUSTOMER_DELETE = `mutation($input: CustomerDeleteInput!) { customerDelete(input: $input) { deletedCustomerId userErrors { field message } } }`;
+
+const MONEY = (f) => `${f} { shopMoney { amount } }`;
+const QUOTE_TOTALS = `${MONEY('totalPriceSet')} ${MONEY('subtotalPriceSet')} ${MONEY('totalTaxSet')} ${MONEY('totalShippingPriceSet')}`;
+const QUOTE_CREATE = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { id status invoiceUrl ${QUOTE_TOTALS} metafield(namespace: "custom", key: "valid_until") { value } } userErrors { field message } } }`;
+const QUOTE_CALC = `mutation($input: DraftOrderInput!) { draftOrderCalculate(input: $input) { calculatedDraftOrder { ${QUOTE_TOTALS} } userErrors { field message } } }`;
+const readTotals = (d) => ({
+  total: d.totalPriceSet.shopMoney.amount,
+  subtotal: d.subtotalPriceSet.shopMoney.amount,
+  tax: d.totalTaxSet.shopMoney.amount,
+  shipping: d.totalShippingPriceSet.shopMoney.amount,
+});
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
@@ -282,6 +294,34 @@ const CHECKS = {
     }
     if (result.failures.length) fail(`reorder-dup: ${result.failures.join('; ')}`);
     console.log('PASS: reorder-dup (staff duplicate keeps the artwork property; other rows are recorded)');
+  },
+
+  // Check q1, admin side: his quote screen example (car-wrap film 150 x 44 in, lamination +
+  // contour cut, qty 1, US$642.00, tax 0) rebuilt as a draft order with free shipping and a
+  // 30-day valid-until; must total his figure to the cent and carry an invoice link (not sent).
+  // The discount % is exercised with draftOrderCalculate (saves nothing). Deletes the draft.
+  async 'quote-flow'({ store, token }) {
+    const q = (query, variables) => admin({ store, token, query, variables });
+    const errs = (e) => e.map((x) => x.message).join('; ');
+    const failures = [];
+    const c = await q(QUOTE_CREATE, { input: quoteInput() });
+    if (c.draftOrderCreate.userErrors.length) fail(`draftOrderCreate: ${errs(c.draftOrderCreate.userErrors)}`);
+    const draft = c.draftOrderCreate.draftOrder;
+    try {
+      const a = judgeQuote({ ...readTotals(draft), invoiceUrl: draft.invoiceUrl, status: draft.status, validUntil: draft.metafield?.value });
+      a.lines.forEach((l) => console.log(l));
+      failures.push(...a.failures);
+      const k = await q(QUOTE_CALC, { input: quoteInput({ discountPct: SAMPLE_DISCOUNT_PCT }) });
+      if (k.draftOrderCalculate.userErrors.length) throw new Error(`draftOrderCalculate: ${errs(k.draftOrderCalculate.userErrors)}`);
+      const b = judgeQuote(readTotals(k.draftOrderCalculate.calculatedDraftOrder), { discountPct: SAMPLE_DISCOUNT_PCT, saved: false });
+      b.lines.forEach((l) => console.log(l));
+      failures.push(...b.failures);
+    } finally {
+      const del = await q(DRAFT_DELETE, { input: { id: draft.id } });
+      console.log(del.draftOrderDelete.userErrors.length ? `Draft not deleted: ${errs(del.draftOrderDelete.userErrors)}` : 'Draft deleted.');
+    }
+    if (failures.length) fail(`quote-flow: ${failures.join('; ')}`);
+    console.log('PASS: quote-flow (draft = his US$642.00 to the cent; sending the invoice and paying at its checkout are the manual run)');
   },
 };
 

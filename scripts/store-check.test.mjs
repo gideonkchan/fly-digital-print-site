@@ -147,3 +147,23 @@ test('company-tax: cleanup still deletes the sample customer when the company de
   const errs = await cleanupSample({ deleteCompany: async () => ['in use'], deleteCustomer: null, log: () => {} });
   assert.deepEqual(errs, ['Sample company']);
 });
+
+test('quote-flow: his example as a draft input, judged to the cent, discount % half-up', async () => {
+  const { quoteInput, judgeQuote, expectedCents, validUntil } = await import('./quote-flow.mjs');
+  const input = quoteInput({ today: new Date('2026-11-24T10:00:00Z') });
+  assert.equal(input.taxExempt, true);
+  assert.equal(input.lineItems[0].originalUnitPriceWithCurrency.amount, '642.00');
+  assert.equal(input.shippingLine.priceWithCurrency.amount, '0.00');
+  assert.equal(input.metafields[0].value, '2026-12-24');
+  assert.equal(input.appliedDiscount, undefined);
+  assert.equal(quoteInput({ discountPct: 10 }).appliedDiscount.value, 10);
+  assert.equal(validUntil(new Date('2026-12-15T23:59:00Z')), '2027-01-14');
+  assert.equal(expectedCents(10), 57780);
+  assert.equal(expectedCents(7.5), 59385);
+  const ok = { total: '642.00', subtotal: '642.00', tax: '0.00', shipping: '0.00', invoiceUrl: 'https://x.test/i', status: 'OPEN', validUntil: '2026-12-24' };
+  assert.deepEqual(judgeQuote(ok).failures, []);
+  assert.deepEqual(judgeQuote({ ...ok, total: '642.01' }).failures, ['his example: total differs']);
+  assert.deepEqual(judgeQuote({ ...ok, invoiceUrl: null }).failures, ['no invoice link']);
+  assert.deepEqual(judgeQuote({ ...ok, tax: '53.30', total: '695.30' }).failures, ['his example: total differs', 'his example: tax differs']);
+  assert.deepEqual(judgeQuote({ total: '577.80', subtotal: '577.80', tax: '0.00', shipping: '0.00' }, { discountPct: 10, saved: false }).failures, []);
+});
