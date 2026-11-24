@@ -38,12 +38,17 @@ export function locationInput(loc, sample = SAMPLE) {
   };
 }
 
+export function mailingAddress({ zoneCode, ...rest }) {
+  return { ...rest, provinceCode: zoneCode };
+}
+
 export function draftForLocation({ companyId, locationId, contactId }, sample = SAMPLE) {
   return {
     note: 'Lab dev-store check (iv). SAMPLE price. Deleted after the check.',
     tags: ['lab-check', 'company-tax'],
     purchasingEntity: { purchasingCompany: { companyId, companyLocationId: locationId, companyContactId: contactId } },
-    shippingAddress: { ...sample.address },
+    // Draft orders take MailingAddressInput, which names the state provinceCode.
+    shippingAddress: mailingAddress(sample.address),
     lineItems: [
       {
         title: sample.line.title,

@@ -89,6 +89,8 @@ test('company-tax: inputs carry sample data only and the exempt flag per locatio
   const d = draftForLocation({ companyId: 'c', locationId: 'l', contactId: 'k' });
   assert.deepEqual(d.purchasingEntity.purchasingCompany, { companyId: 'c', companyLocationId: 'l', companyContactId: 'k' });
   assert.equal(d.lineItems[0].taxable, true);
+  assert.equal(d.shippingAddress.provinceCode, 'CA');
+  assert.equal('zoneCode' in d.shippingAddress, false);
 });
 
 test('company-tax: judgeTax passes, fails and flags not-proven', async () => {
