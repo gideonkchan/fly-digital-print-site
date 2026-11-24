@@ -130,3 +130,20 @@ test('reorder-dup: source draft is sample data and compare flags a lost artwork 
   assert.deepEqual(lost.failures, ['duplicate lost the artwork property']);
   assert.match(lost.lines[2], /order discount: source true, duplicate false/);
 });
+
+test('company-tax: cleanup still deletes the sample customer when the company delete throws', async () => {
+  const { cleanupSample } = await import('./company-tax.mjs');
+  const calls = [];
+  const lines = [];
+  const left = await cleanupSample({
+    deleteCompany: async () => { calls.push('company'); throw new Error('HTTP 500'); },
+    deleteCustomer: async () => { calls.push('customer'); return []; },
+    log: (l) => lines.push(l),
+  });
+  assert.deepEqual(calls, ['company', 'customer']);
+  assert.deepEqual(left, ['Sample company']);
+  assert.match(lines[0], /Sample company not deleted: HTTP 500/);
+  assert.equal(lines[1], 'Sample customer deleted.');
+  const errs = await cleanupSample({ deleteCompany: async () => ['in use'], deleteCustomer: null, log: () => {} });
+  assert.deepEqual(errs, ['Sample company']);
+});

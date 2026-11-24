@@ -7,7 +7,7 @@
 
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
-import { SAMPLE, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
+import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
 const ALLOWED_STORES = ['midas-print-test'];
@@ -243,12 +243,13 @@ const CHECKS = {
       failures = j.failures;
       notProven = j.notProven;
     } finally {
-      const cd = await q(COMPANY_DELETE, { id: company.id });
-      console.log(cd.companyDelete.userErrors.length ? `Company not deleted: ${errs(cd.companyDelete.userErrors)}` : 'Sample company deleted.');
-      if (contact?.customer?.id) {
-        const cu = await q(CUSTOMER_DELETE, { input: { id: contact.customer.id } });
-        console.log(cu.customerDelete.userErrors.length ? `Sample customer not deleted: ${errs(cu.customerDelete.userErrors)}` : 'Sample customer deleted.');
-      }
+      const msgs = (e) => e.map((x) => x.message);
+      await cleanupSample({
+        deleteCompany: async () => msgs((await q(COMPANY_DELETE, { id: company.id })).companyDelete.userErrors),
+        deleteCustomer: contact?.customer?.id
+          ? async () => msgs((await q(CUSTOMER_DELETE, { input: { id: contact.customer.id } })).customerDelete.userErrors)
+          : null,
+      });
     }
     if (failures.length) fail(`company-tax: ${failures.join('; ')}`);
     if (notProven) fail('company-tax: the taxed location also shows 0 tax, so California collection is off on the store; (iv) not proven (store setting, manual step)');

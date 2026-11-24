@@ -76,3 +76,24 @@ export function judgeTax(results) {
   }
   return { lines, failures, notProven };
 }
+
+// Cleanup that always tries every step (Site Review low on #24/#25): a throw or error on
+// the company delete must not skip the sample customer delete. Each step runs in its own
+// try; returns what was left behind so the run can say so.
+export async function cleanupSample({ deleteCompany, deleteCustomer, log = console.log }) {
+  const left = [];
+  const step = async (label, fn) => {
+    if (!fn) return;
+    try {
+      const errors = await fn();
+      if (errors && errors.length) { left.push(label); log(`${label} not deleted: ${errors.join('; ')}`); }
+      else log(`${label} deleted.`);
+    } catch (e) {
+      left.push(label);
+      log(`${label} not deleted: ${e && e.message ? e.message : String(e)}`);
+    }
+  };
+  await step('Sample company', deleteCompany);
+  await step('Sample customer', deleteCustomer);
+  return left;
+}
