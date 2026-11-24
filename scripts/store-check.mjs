@@ -85,6 +85,9 @@ const COMPANY_CREATE = `mutation($input: CompanyCreateInput!) {
 const LOCATION_CREATE = `mutation($companyId: ID!, $input: CompanyLocationInput!) {
   companyLocationCreate(companyId: $companyId, input: $input) { companyLocation { id name taxSettings { taxExempt } } userErrors { field message } }
 }`;
+const TAX_UPDATE = `mutation($id: ID!, $exempt: Boolean) {
+  companyLocationTaxSettingsUpdate(companyLocationId: $id, taxExempt: $exempt) { companyLocation { id taxSettings { taxExempt } } userErrors { field message } }
+}`;
 const ASSIGN_ROLE = `mutation($contactId: ID!, $roleId: ID!, $locationId: ID!) {
   companyContactAssignRole(companyContactId: $contactId, companyContactRoleId: $roleId, companyLocationId: $locationId) { userErrors { field message } }
 }`;
@@ -206,6 +209,9 @@ const CHECKS = {
       const role = company.contactRoles.nodes[0];
       const results = [];
       for (const [i, l] of locations.entries()) {
+        const t = await q(TAX_UPDATE, { id: l.id, exempt: SAMPLE.locations[i].exempt });
+        if (t.companyLocationTaxSettingsUpdate.userErrors.length) throw new Error(`companyLocationTaxSettingsUpdate (${l.name}): ${errs(t.companyLocationTaxSettingsUpdate.userErrors)}`);
+        l.taxSettings = t.companyLocationTaxSettingsUpdate.companyLocation.taxSettings;
         if (role) {
           const a = await q(ASSIGN_ROLE, { contactId: contact.id, roleId: role.id, locationId: l.id });
           const e = a.companyContactAssignRole.userErrors;

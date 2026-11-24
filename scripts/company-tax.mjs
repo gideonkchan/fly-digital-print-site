@@ -24,17 +24,17 @@ export function companyInput(sample = SAMPLE) {
       name: first.name,
       shippingAddress: { ...sample.address },
       billingSameAsShipping: true,
-      taxSettings: { taxExempt: first.exempt },
     },
   };
 }
 
+// The exempt flag is not part of CompanyLocationInput (API 2026-10); it is set afterwards
+// with companyLocationTaxSettingsUpdate.
 export function locationInput(loc, sample = SAMPLE) {
   return {
     name: loc.name,
     shippingAddress: { ...sample.address },
     billingSameAsShipping: true,
-    taxSettings: { taxExempt: loc.exempt },
   };
 }
 

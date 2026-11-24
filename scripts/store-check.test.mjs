@@ -83,8 +83,9 @@ test('company-tax: inputs carry sample data only and the exempt flag per locatio
   const { SAMPLE, companyInput, locationInput, draftForLocation } = await import('./company-tax.mjs');
   const c = companyInput();
   assert.match(c.companyContact.email, /@example\.com$/);
-  assert.equal(c.companyLocation.taxSettings.taxExempt, true);
-  assert.equal(locationInput(SAMPLE.locations[1]).taxSettings.taxExempt, false);
+  assert.equal(c.companyLocation.taxSettings, undefined);
+  assert.equal(SAMPLE.locations[0].exempt, true);
+  assert.equal(locationInput(SAMPLE.locations[1]).name, SAMPLE.locations[1].name);
   const d = draftForLocation({ companyId: 'c', locationId: 'l', contactId: 'k' });
   assert.deepEqual(d.purchasingEntity.purchasingCompany, { companyId: 'c', companyLocationId: 'l', companyContactId: 'k' });
   assert.equal(d.lineItems[0].taxable, true);
