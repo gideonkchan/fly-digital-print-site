@@ -1,0 +1,31 @@
+{
+  "status": "CLIENT ROWS: the print shop client's own 8 quoted prices (midas #1852, price list of 24 Nov, branch build/client-sites-fly-price-list). The rule is a fit to those rows (rate, minimum, rounding), not his confirmed formula; row 4 is pending the client. Never shown on the site.",
+  "currency": "USD",
+  "fit": "Actual size (no rounding of sides); unit = rate x billed sq ft / qty, rounded half up to the cent; line = unit x qty. Coroplast bills at least 6 sq ft per line (fits his 18x24 qty-1 prices; per piece would break his qty-25 row). Coroplast 4mm rate = his 48x96 sheet price / 32 sq ft; 6mm = 4mm + $2.00/sq ft.",
+  "products": {
+    "101-1001": {
+      "title": "Matte Banner - 13oz. Scrim",
+      "ratePerSqFtCents": 125,
+      "sizeRounding": "none",
+      "options": {}
+    },
+    "601-1022": {
+      "title": "Coroplast - Custom Size",
+      "ratePerSqFtCents": 394.96875,
+      "sizeRounding": "none",
+      "minLineSqFt": 6,
+      "options": { "4mm": 0, "6mm": 200 }
+    }
+  },
+  "breaks": [],
+  "rows": [
+    { "sku": "101-1001", "widthIn": 24, "heightIn": 36, "qty": 1, "quotedCents": 750 },
+    { "sku": "101-1001", "widthIn": 36, "heightIn": 72, "qty": 1, "quotedCents": 2250 },
+    { "sku": "101-1001", "widthIn": 47.5, "heightIn": 95.25, "qty": 1, "quotedCents": 3927 },
+    { "sku": "101-1001", "widthIn": 24, "heightIn": 36, "qty": 10, "quotedCents": 69400, "pending": "client: $694.00 for 10 does not fit $1.25/sq ft ($75.00); asked in the next client message" },
+    { "sku": "601-1022", "widthIn": 18, "heightIn": 24, "qty": 1, "option": "4mm", "quotedCents": 2370 },
+    { "sku": "601-1022", "widthIn": 18, "heightIn": 24, "qty": 1, "option": "6mm", "quotedCents": 3570 },
+    { "sku": "601-1022", "widthIn": 48, "heightIn": 96, "qty": 1, "option": "4mm", "quotedCents": 12639 },
+    { "sku": "601-1022", "widthIn": 17.5, "heightIn": 23.25, "qty": 25, "option": "4mm", "quotedCents": 27900, "pending": "client: thickness not specified on his list; 4mm assumed (6mm would be about $420)" }
+  ]
+}

@@ -44,9 +44,11 @@ test('refuses unknown checks, other stores and missing secrets before any reques
   assert.match(run(['connect'], { SHOPIFY_STORE: 'midas-print-test' }).err, /secrets are not set/);
 });
 
+const SAMPLE_RULE = new URL('./pricing-sample.json', import.meta.url);
+
 test('areaPrice: rounds sides up to the inch, applies the minimum, option and break', async () => {
   const { areaPrice, loadRule } = await import('./area-price.mjs');
-  const rule = loadRule();
+  const rule = loadRule(SAMPLE_RULE);
   const cents = rule.rows.map((r) => [areaPrice(r, rule).unitCents, areaPrice(r, rule).lineCents]);
   assert.deepEqual(cents, [
     [822, 822], [2466, 2466], [4384, 4384], [740, 7400],
@@ -57,10 +59,24 @@ test('areaPrice: rounds sides up to the inch, applies the minimum, option and br
   assert.throws(() => areaPrice({ sku: '101-1001', widthIn: 0, heightIn: 1, qty: 1 }, rule), /bad size/);
 });
 
+test('client rule: reproduces his 7 non-disputed quoted rows to the cent; row 4 pending', async () => {
+  const { areaPrice, loadRule } = await import('./area-price.mjs');
+  const rule = loadRule();
+  assert.equal(rule.rows.length, 8);
+  const differs = rule.rows.map((r, i) => [i + 1, areaPrice(r, rule).lineCents, r.quotedCents]).filter(([, got, want]) => got !== want);
+  assert.deepEqual(differs, [[4, 7500, 69400]]);
+  assert.ok(rule.rows[3].pending);
+  // Units the draft order carries (qty 25 row: 11.16 each)
+  assert.deepEqual(rule.rows.map((r) => areaPrice(r, rule).unitCents), [750, 2250, 3927, 750, 2370, 3570, 12639, 1116]);
+  // The minimum is per line, not per piece: one small 4mm piece bills 6 sq ft, 25 do not
+  assert.equal(areaPrice({ sku: '601-1022', widthIn: 12, heightIn: 12, qty: 1, option: '4mm' }, rule).lineCents, 2370);
+  assert.equal(areaPrice({ sku: '601-1022', widthIn: 12, heightIn: 12, qty: 25, option: '4mm' }, rule).lineCents, 9875);
+});
+
 test('draftInput and compareDraft: exact match passes, a one-cent drift fails', async () => {
   const { draftInput, compareDraft } = await import('./store-check.mjs');
   const { loadRule } = await import('./area-price.mjs');
-  const rule = loadRule();
+  const rule = loadRule(SAMPLE_RULE);
   const input = draftInput(rule);
   assert.equal(input.lineItems.length, 8);
   assert.equal(input.lineItems[3].originalUnitPriceWithCurrency.amount, '7.40');

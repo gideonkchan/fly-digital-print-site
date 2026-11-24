@@ -5,7 +5,7 @@
 // client credentials grant, masks it in the Actions log, and never prints it, the
 // credentials, or any customer data. Test store only: it refuses any other store.
 
-import { areaPrice, loadRule, money, rowLabel } from './area-price.mjs';
+import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { SAMPLE, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
@@ -112,7 +112,7 @@ const toCents = (amount) => Math.round(Number(amount) * 100);
 // option kept as line attributes (what his quote screen shows). No customer, no address.
 export function draftInput(rule) {
   return {
-    note: 'Lab dev-store check (i), area-draft. SAMPLE prices, unconfirmed against the client. Deleted after the check.',
+    note: 'Lab dev-store check (i), area-draft. Rule fitted to the client\'s 8 quoted rows (not his confirmed formula). Deleted after the check.',
     tags: ['lab-check', 'area-draft'],
     lineItems: rule.rows.map((row) => {
       const p = areaPrice(row, rule);
@@ -149,7 +149,7 @@ export function compareDraft(draft, rule) {
     const unit = toCents(line.originalUnitPriceSet.shopMoney.amount);
     const total = toCents(line.originalTotalSet.shopMoney.amount);
     const ok = line.sku === row.sku && line.quantity === row.qty && unit === p.unitCents && total === p.lineCents;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${rowLabel(row, rule)}: rule ${money(p.unitCents)} / ${money(p.lineCents)}, store ${money(unit)} / ${money(total)}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${rowLabel(row, rule)}: rule ${money(p.unitCents)} / ${money(p.lineCents)}, store ${money(unit)} / ${money(total)}${quoteNote(row, p)}`);
     if (!ok) failures.push(`row ${i + 1} differs`);
   });
   const subtotal = toCents(draft.subtotalPriceSet.shopMoney.amount);
@@ -177,8 +177,8 @@ const CHECKS = {
     console.log('PASS: connect');
   },
 
-  // Check (i), the part that works on Basic with no app: the 8 test rows priced by the
-  // SAMPLE rule as custom lines on one draft order (the start of his quote flow), read back
+  // Check (i), the part that works on Basic with no app: the client's 8 quoted rows priced by
+  // the fitted rule (pricing-client.json) as custom lines on one draft order (the start of his quote flow), read back
   // and compared to the cent, then the draft is deleted. Needs write_draft_orders only.
   async 'area-draft'({ store, token }) {
     const rule = loadRule();
@@ -195,7 +195,10 @@ const CHECKS = {
       console.log(errs.length ? `Draft not deleted: ${errs.map((e) => e.message).join('; ')}` : 'Draft deleted.');
     }
     if (failures.length) fail(`area-draft: ${failures.join('; ')}`);
-    console.log('PASS: area-draft (SAMPLE rule; unconfirmed against his prices)');
+    const quoted = rule.rows.filter((r) => r.quotedCents !== undefined);
+    const same = quoted.filter((r) => r.quotedCents === areaPrice(r, rule).lineCents).length;
+    console.log(`His quotes: ${same} of ${quoted.length} rows same to the cent; pending: ${rule.rows.filter((r) => r.pending).length}`);
+    console.log('PASS: area-draft (store = rule to the cent; rule fitted to his rows, not his confirmed formula)');
   },
 
   // Checks (iii) admin side + (iv) draft path: a sample reseller company with two California
