@@ -102,3 +102,15 @@ test('company-tax: judgeTax passes, fails and flags not-proven', async () => {
   const off = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 0 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 0 }]);
   assert.deepEqual([off.failures, off.notProven], [[], true]);
 });
+
+test('reorder-dup: source draft is sample data and compare flags a lost artwork property', async () => {
+  const { sourceDraft, compareDuplicate, ARTWORK } = await import('./reorder-dup.mjs');
+  const s = sourceDraft();
+  assert.equal(s.customerId, undefined);
+  assert.deepEqual(s.lineItems[0].customAttributes[0], ARTWORK);
+  const src = { attrs: [ARTWORK], discount: true, shipping: true, validUntil: '2026-12-31' };
+  assert.deepEqual(compareDuplicate(src, { ...src }).failures, []);
+  const lost = compareDuplicate(src, { attrs: [], discount: false, shipping: false, validUntil: null });
+  assert.deepEqual(lost.failures, ['duplicate lost the artwork property']);
+  assert.match(lost.lines[2], /order discount: source true, duplicate false/);
+});

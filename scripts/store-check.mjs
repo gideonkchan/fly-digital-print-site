@@ -6,6 +6,7 @@
 // credentials, or any customer data. Test store only: it refuses any other store.
 
 import { areaPrice, loadRule, money, rowLabel } from './area-price.mjs';
+import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { SAMPLE, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -75,6 +76,16 @@ const DRAFT_CREATE = `mutation($input: DraftOrderInput!) {
   }
 }`;
 const DRAFT_DELETE = `mutation($input: DraftOrderDeleteInput!) { draftOrderDelete(input: $input) { deletedId userErrors { field message } } }`;
+
+const DRAFT_FIELDS = `id lineItems(first: 5) { nodes { customAttributes { key value } } } appliedDiscount { title } shippingLine { title } metafield(namespace: "custom", key: "valid_until") { value }`;
+const DUP_CREATE = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { ${DRAFT_FIELDS} } userErrors { field message } } }`;
+const DUP = `mutation($id: ID!) { draftOrderDuplicate(id: $id) { draftOrder { ${DRAFT_FIELDS} } userErrors { field message } } }`;
+const readDraft = (d) => ({
+  attrs: d.lineItems.nodes[0]?.customAttributes ?? [],
+  discount: Boolean(d.appliedDiscount),
+  shipping: Boolean(d.shippingLine),
+  validUntil: d.metafield?.value ?? null,
+});
 
 const COMPANY_CREATE = `mutation($input: CompanyCreateInput!) {
   companyCreate(input: $input) {
@@ -239,6 +250,34 @@ const CHECKS = {
     if (failures.length) fail(`company-tax: ${failures.join('; ')}`);
     if (notProven) fail('company-tax: the taxed location also shows 0 tax, so California collection is off on the store; (iv) not proven (store setting, manual step)');
     console.log('PASS: company-tax (draft path; checkout and invoice paths are the manual run)');
+  },
+
+  // Checks r1 + q2, admin side: staff duplicate of a quote draft. Records what is kept
+  // (artwork property, discount, shipping, valid-until metafield); fails only if the
+  // artwork property is lost. Customer "Buy again" and the Flow reminder are manual runs.
+  async 'reorder-dup'({ store, token }) {
+    const q = (query, variables) => admin({ store, token, query, variables });
+    const errs = (e) => e.map((x) => x.message).join('; ');
+    const c = await q(DUP_CREATE, { input: sourceDraft() });
+    if (c.draftOrderCreate.userErrors.length) fail(`draftOrderCreate: ${errs(c.draftOrderCreate.userErrors)}`);
+    const src = c.draftOrderCreate.draftOrder;
+    let dup;
+    let result;
+    try {
+      const d = await q(DUP, { id: src.id });
+      if (d.draftOrderDuplicate.userErrors.length) throw new Error(`draftOrderDuplicate: ${errs(d.draftOrderDuplicate.userErrors)}`);
+      dup = d.draftOrderDuplicate.draftOrder;
+      result = compareDuplicate(readDraft(src), readDraft(dup));
+      result.lines.forEach((l) => console.log(l));
+      console.log(`valid-until set as ${VALID_UNTIL.namespace}.${VALID_UNTIL.key} (${VALID_UNTIL.type})`);
+    } finally {
+      for (const x of [src, dup].filter(Boolean)) {
+        const del = await q(DRAFT_DELETE, { input: { id: x.id } });
+        console.log(del.draftOrderDelete.userErrors.length ? `Draft not deleted: ${errs(del.draftOrderDelete.userErrors)}` : 'Draft deleted.');
+      }
+    }
+    if (result.failures.length) fail(`reorder-dup: ${result.failures.join('; ')}`);
+    console.log('PASS: reorder-dup (staff duplicate keeps the artwork property; other rows are recorded)');
   },
 };
 
