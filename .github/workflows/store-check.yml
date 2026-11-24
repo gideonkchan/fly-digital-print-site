@@ -1,0 +1,38 @@
+# Manual-only dev-store check for the print shop's store tests (midas #1852, T801 = C).
+# Runs one named check against the test store `midas-print-test` (test mode, sample data).
+# It never deploys, never runs on push/PR/schedule, and prints no secret or personal data.
+name: Store check (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: "Which check to run"
+        required: true
+        type: choice
+        options:
+          - connect
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run check
+        env:
+          SHOPIFY_DEV_CLIENT_ID: ${{ secrets.SHOPIFY_DEV_CLIENT_ID }}
+          SHOPIFY_DEV_CLIENT_SECRET: ${{ secrets.SHOPIFY_DEV_CLIENT_SECRET }}
+          SHOPIFY_STORE: midas-print-test
+          CHECK: ${{ inputs.check }}
+        run: node scripts/store-check.mjs "$CHECK"
