@@ -1,0 +1,32 @@
+{
+  "status": "SAMPLE: typed-in test rule, unconfirmed against the print shop client's prices (midas #1852, T807 item 8 still open). Never shown on the site.",
+  "currency": "USD",
+  "products": {
+    "101-1001": {
+      "title": "Matte Banner - 13oz. Scrim",
+      "ratePerSqFtCents": 137,
+      "minUnitCents": 500,
+      "options": {}
+    },
+    "601-1022": {
+      "title": "Coroplast - Custom Size",
+      "ratePerSqFtCents": 137,
+      "minUnitCents": 500,
+      "options": { "4mm": 0, "6mm": 50 }
+    }
+  },
+  "breaks": [
+    { "minQty": 10, "pctOff": 10 },
+    { "minQty": 25, "pctOff": 15 }
+  ],
+  "rows": [
+    { "sku": "101-1001", "widthIn": 24, "heightIn": 36, "qty": 1 },
+    { "sku": "101-1001", "widthIn": 36, "heightIn": 72, "qty": 1 },
+    { "sku": "101-1001", "widthIn": 47.5, "heightIn": 95.25, "qty": 1 },
+    { "sku": "101-1001", "widthIn": 24, "heightIn": 36, "qty": 10 },
+    { "sku": "601-1022", "widthIn": 18, "heightIn": 24, "qty": 1, "option": "4mm" },
+    { "sku": "601-1022", "widthIn": 18, "heightIn": 24, "qty": 1, "option": "6mm" },
+    { "sku": "601-1022", "widthIn": 48, "heightIn": 96, "qty": 1, "option": "4mm" },
+    { "sku": "601-1022", "widthIn": 17.5, "heightIn": 23.25, "qty": 25, "option": "4mm" }
+  ]
+}
