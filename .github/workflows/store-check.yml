@@ -12,6 +12,7 @@ on:
         type: choice
         options:
           - connect
+          - area-draft
 
 permissions:
   contents: read

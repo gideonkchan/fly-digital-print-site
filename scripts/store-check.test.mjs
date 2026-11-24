@@ -43,3 +43,38 @@ test('refuses unknown checks, other stores and missing secrets before any reques
   assert.match(run(['connect'], { SHOPIFY_STORE: 'a-real-store' }).err, /not the test store/);
   assert.match(run(['connect'], { SHOPIFY_STORE: 'midas-print-test' }).err, /secrets are not set/);
 });
+
+test('areaPrice: rounds sides up to the inch, applies the minimum, option and break', async () => {
+  const { areaPrice, loadRule } = await import('./area-price.mjs');
+  const rule = loadRule();
+  const cents = rule.rows.map((r) => [areaPrice(r, rule).unitCents, areaPrice(r, rule).lineCents]);
+  assert.deepEqual(cents, [
+    [822, 822], [2466, 2466], [4384, 4384], [740, 7400],
+    [500, 500], [561, 561], [4384, 4384], [425, 10625],
+  ]);
+  assert.throws(() => areaPrice({ sku: '601-1022', widthIn: 18, heightIn: 24, qty: 1 }, rule), /needs an option/);
+  assert.throws(() => areaPrice({ sku: '999', widthIn: 1, heightIn: 1, qty: 1 }, rule), /no rule/);
+  assert.throws(() => areaPrice({ sku: '101-1001', widthIn: 0, heightIn: 1, qty: 1 }, rule), /bad size/);
+});
+
+test('draftInput and compareDraft: exact match passes, a one-cent drift fails', async () => {
+  const { draftInput, compareDraft } = await import('./store-check.mjs');
+  const { loadRule } = await import('./area-price.mjs');
+  const rule = loadRule();
+  const input = draftInput(rule);
+  assert.equal(input.lineItems.length, 8);
+  assert.equal(input.lineItems[3].originalUnitPriceWithCurrency.amount, '7.40');
+  assert.ok(!('customer' in input) && !('email' in input));
+  const fake = (bump = 0) => ({
+    lineItems: { nodes: input.lineItems.map((l, i) => {
+      const unit = Number(l.originalUnitPriceWithCurrency.amount) + (i === 0 ? bump : 0);
+      return { sku: l.sku, quantity: l.quantity, originalUnitPriceSet: { shopMoney: { amount: unit.toFixed(2) } }, originalTotalSet: { shopMoney: { amount: (unit * l.quantity).toFixed(2) } } };
+    }) },
+    subtotalPriceSet: { shopMoney: { amount: '311.42', currencyCode: 'USD' } },
+  });
+  const log = console.log; console.log = () => {};
+  try {
+    assert.deepEqual(compareDraft(fake(), rule), []);
+    assert.deepEqual(compareDraft(fake(0.01), rule), ['row 1 differs']);
+  } finally { console.log = log; }
+});
