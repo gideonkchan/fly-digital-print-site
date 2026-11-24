@@ -167,3 +167,64 @@ test('quote-flow: his example as a draft input, judged to the cent, discount % h
   assert.deepEqual(judgeQuote({ ...ok, tax: '53.30', total: '695.30' }).failures, ['his example: total differs', 'his example: tax differs']);
   assert.deepEqual(judgeQuote({ total: '577.80', subtotal: '577.80', tax: '0.00', shipping: '0.00' }, { discountPct: 10, saved: false }).failures, []);
 });
+
+test('app-price: expected table is the rule to the cent, plus the half-cent SAMPLE row', async () => {
+  const { loadRule } = await import('./area-price.mjs');
+  const { rows, expected, expectedTable } = await import('./app-price.mjs');
+  const rule = loadRule();
+  const all = rows(rule);
+  assert.equal(all.length, 9);
+  const s = all.find((r) => r.id === 'S');
+  const e = expected(s, rule);
+  assert.equal(e.unrounded, 8.125);
+  assert.deepEqual(e.byRounding, { 'half up': 813, truncate: 812, 'half even': 812 });
+  assert.equal(e.unitCents, 813);
+  const r8 = expected(all[7], rule);
+  assert.equal(r8.lineCents, 27900);
+  assert.equal(r8.byRounding.truncate, 1115);
+  // Formula and rule agree on every row (the banner formula's 6 sq ft minimum never binds here).
+  for (const row of all) assert.equal(expected(row, rule).byRounding['half up'], expected(row, rule).unitCents, `row ${row.id}`);
+  assert.match(expectedTable(rule), /\| S \| Lab check banner 13oz \| 24 x 39 \| 1 \| - \| 8\.125000 \| 8\.13 \| 8\.13 \| SAMPLE/);
+});
+
+test('app-price: judgeRow and judgeAll give PASS, FAIL and NOT PROVEN', async () => {
+  const { loadRule } = await import('./area-price.mjs');
+  const { rows, expected, judgeRow, judgeAll, parsePrice } = await import('./app-price.mjs');
+  const rule = loadRule();
+  const all = rows(rule);
+  const good = (row) => {
+    const e = expected(row, rule);
+    return { pageCents: e.unitCents, cartUnitCents: e.unitCents, cartLineCents: e.lineCents, cartQty: row.qty };
+  };
+  const pass = all.map((row) => judgeRow(row, rule, good(row)));
+  assert.ok(pass.every((r) => r.verdict === 'PASS'));
+  assert.equal(judgeAll(pass).overall, 'PASS');
+
+  // Truncating app: row S shows 8.12, so rounding fails (and so does the cart line).
+  const trunc = all.map((row) => {
+    const e = expected(row, rule);
+    const u = e.byRounding.truncate;
+    return judgeRow(row, rule, { pageCents: u, cartUnitCents: u, cartLineCents: u * row.qty, cartQty: row.qty });
+  });
+  const t = judgeAll(trunc);
+  assert.equal(t.needs['rounding half up (rows 5, 6, 8 and sample S)'], 'FAIL');
+  assert.equal(t.overall, 'FAIL');
+
+  // Quantity not read: 25 pieces each pay the 6 sq ft minimum.
+  const r8 = all[7];
+  const noQty = judgeRow(r8, rule, { pageCents: 2370, cartUnitCents: 2370, cartLineCents: 59250, cartQty: 25 });
+  assert.equal(noQty.verdict, 'FAIL');
+
+  // Nothing read (store not reachable): NOT PROVEN, which still blocks a pass.
+  const none = all.map((row) => judgeRow(row, rule, { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null }));
+  assert.ok(none.every((r) => r.verdict === 'NOT PROVEN'));
+  assert.equal(judgeAll(none).overall, 'NOT PROVEN');
+
+  // Cart differs from the page by a cent.
+  const e1 = expected(all[2], rule);
+  assert.equal(judgeRow(all[2], rule, { pageCents: e1.unitCents, cartUnitCents: e1.unitCents + 1, cartLineCents: e1.lineCents + 1, cartQty: 1 }).verdict, 'FAIL');
+
+  assert.equal(parsePrice('$1,234.56 USD'), 123456);
+  assert.equal(parsePrice('Price: 8.13'), 813);
+  assert.equal(parsePrice('no price'), null);
+});

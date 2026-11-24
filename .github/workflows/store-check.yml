@@ -16,6 +16,7 @@ on:
           - company-tax
           - reorder-dup
           - quote-flow
+          - app-price
 
 permissions:
   contents: read
@@ -33,10 +34,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Browser for app-price
+        if: inputs.check == 'app-price'
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.49.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/app-shots"
       - name: Run check
         env:
           SHOPIFY_DEV_CLIENT_ID: ${{ secrets.SHOPIFY_DEV_CLIENT_ID }}
           SHOPIFY_DEV_CLIENT_SECRET: ${{ secrets.SHOPIFY_DEV_CLIENT_SECRET }}
           SHOPIFY_STORE: midas-print-test
+          SHOPIFY_DEV_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_DEV_STOREFRONT_PASSWORD }}
+          PLAYWRIGHT_MODULE: ${{ inputs.check == 'app-price' && format('{0}/pw/node_modules/playwright/index.mjs', runner.temp) || '' }}
+          APP_SHOTS_DIR: ${{ inputs.check == 'app-price' && format('{0}/app-shots', runner.temp) || '' }}
           CHECK: ${{ inputs.check }}
         run: node scripts/store-check.mjs "$CHECK"
+      - name: Product-page shots (app-price)
+        if: always() && inputs.check == 'app-price'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-price-shots
+          path: ${{ runner.temp }}/app-shots
+          if-no-files-found: ignore
+          retention-days: 14
