@@ -6,6 +6,8 @@
 // credentials, or any customer data. Test store only: it refuses any other store.
 
 import { areaPrice, loadRule, money, rowLabel } from './area-price.mjs';
+import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
+import { SAMPLE, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
 const ALLOWED_STORES = ['midas-print-test'];
@@ -74,6 +76,35 @@ const DRAFT_CREATE = `mutation($input: DraftOrderInput!) {
   }
 }`;
 const DRAFT_DELETE = `mutation($input: DraftOrderDeleteInput!) { draftOrderDelete(input: $input) { deletedId userErrors { field message } } }`;
+
+const DRAFT_FIELDS = `id lineItems(first: 5) { nodes { customAttributes { key value } } } appliedDiscount { title } shippingLine { title } metafield(namespace: "custom", key: "valid_until") { value }`;
+const DUP_CREATE = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { ${DRAFT_FIELDS} } userErrors { field message } } }`;
+const DUP = `mutation($id: ID!) { draftOrderDuplicate(id: $id) { draftOrder { ${DRAFT_FIELDS} } userErrors { field message } } }`;
+const readDraft = (d) => ({
+  attrs: d.lineItems.nodes[0]?.customAttributes ?? [],
+  discount: Boolean(d.appliedDiscount),
+  shipping: Boolean(d.shippingLine),
+  validUntil: d.metafield?.value ?? null,
+});
+
+const COMPANY_CREATE = `mutation($input: CompanyCreateInput!) {
+  companyCreate(input: $input) {
+    company { id contacts(first: 1) { nodes { id customer { id } } } contactRoles(first: 5) { nodes { id name } } locations(first: 5) { nodes { id name taxSettings { taxExempt } } } }
+    userErrors { field message }
+  }
+}`;
+const LOCATION_CREATE = `mutation($companyId: ID!, $input: CompanyLocationInput!) {
+  companyLocationCreate(companyId: $companyId, input: $input) { companyLocation { id name taxSettings { taxExempt } } userErrors { field message } }
+}`;
+const TAX_UPDATE = `mutation($id: ID!, $exempt: Boolean) {
+  companyLocationTaxSettingsUpdate(companyLocationId: $id, taxExempt: $exempt) { companyLocation { id taxSettings { taxExempt } } userErrors { field message } }
+}`;
+const ASSIGN_ROLE = `mutation($contactId: ID!, $roleId: ID!, $locationId: ID!) {
+  companyContactAssignRole(companyContactId: $contactId, companyContactRoleId: $roleId, companyLocationId: $locationId) { userErrors { field message } }
+}`;
+const DRAFT_TAX = `mutation($input: DraftOrderInput!) { draftOrderCreate(input: $input) { draftOrder { id totalTaxSet { shopMoney { amount } } } userErrors { field message } } }`;
+const COMPANY_DELETE = `mutation($id: ID!) { companyDelete(id: $id) { deletedCompanyId userErrors { field message } } }`;
+const CUSTOMER_DELETE = `mutation($input: CustomerDeleteInput!) { customerDelete(input: $input) { deletedCustomerId userErrors { field message } } }`;
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
@@ -165,6 +196,88 @@ const CHECKS = {
     }
     if (failures.length) fail(`area-draft: ${failures.join('; ')}`);
     console.log('PASS: area-draft (SAMPLE rule; unconfirmed against his prices)');
+  },
+
+  // Checks (iii) admin side + (iv) draft path: a sample reseller company with two California
+  // locations, one tax-exempt; one draft order per location with the same taxable line; the
+  // exempt one must carry 0 tax and the other California tax. Deletes everything it made.
+  // The storefront half of (iii) (prices hidden, account request, approval) is a manual run.
+  async 'company-tax'({ store, token }) {
+    const q = (query, variables) => admin({ store, token, query, variables });
+    const errs = (e) => e.map((x) => `${x.field ? `${[].concat(x.field).join('.')}: ` : ''}${x.message}`).join('; ');
+    const made = await q(COMPANY_CREATE, { input: companyInput() });
+    if (made.companyCreate.userErrors.length) fail(`companyCreate: ${errs(made.companyCreate.userErrors)}`);
+    const company = made.companyCreate.company;
+    console.log(`(iii) company created: yes (${company.locations.nodes.length} location, ${company.contacts.nodes.length} contact)`);
+    const contact = company.contacts.nodes[0];
+    let failures = [];
+    let notProven = false;
+    try {
+      const second = SAMPLE.locations[1];
+      const loc = await q(LOCATION_CREATE, { companyId: company.id, input: locationInput(second) });
+      if (loc.companyLocationCreate.userErrors.length) throw new Error(`companyLocationCreate: ${errs(loc.companyLocationCreate.userErrors)}`);
+      const locations = [company.locations.nodes[0], loc.companyLocationCreate.companyLocation];
+      const role = company.contactRoles.nodes[0];
+      const results = [];
+      for (const [i, l] of locations.entries()) {
+        const t = await q(TAX_UPDATE, { id: l.id, exempt: SAMPLE.locations[i].exempt });
+        if (t.companyLocationTaxSettingsUpdate.userErrors.length) throw new Error(`companyLocationTaxSettingsUpdate (${l.name}): ${errs(t.companyLocationTaxSettingsUpdate.userErrors)}`);
+        l.taxSettings = t.companyLocationTaxSettingsUpdate.companyLocation.taxSettings;
+        if (role) {
+          const a = await q(ASSIGN_ROLE, { contactId: contact.id, roleId: role.id, locationId: l.id });
+          const e = a.companyContactAssignRole.userErrors;
+          if (e.length) console.log(`role on ${l.name}: ${errs(e)}`);
+        }
+        const d = await q(DRAFT_TAX, { input: draftForLocation({ companyId: company.id, locationId: l.id, contactId: contact.id }) });
+        if (d.draftOrderCreate.userErrors.length) throw new Error(`draftOrderCreate (${l.name}): ${errs(d.draftOrderCreate.userErrors)}`);
+        const draft = d.draftOrderCreate.draftOrder;
+        results.push({ name: l.name, exempt: SAMPLE.locations[i].exempt, taxExemptRead: Boolean(l.taxSettings?.taxExempt), taxCents: Math.round(Number(draft.totalTaxSet.shopMoney.amount) * 100) });
+        const del = await q(DRAFT_DELETE, { input: { id: draft.id } });
+        if (del.draftOrderDelete.userErrors.length) console.log(`Draft not deleted: ${errs(del.draftOrderDelete.userErrors)}`);
+      }
+      const j = judgeTax(results);
+      j.lines.forEach((l) => console.log(l));
+      failures = j.failures;
+      notProven = j.notProven;
+    } finally {
+      const cd = await q(COMPANY_DELETE, { id: company.id });
+      console.log(cd.companyDelete.userErrors.length ? `Company not deleted: ${errs(cd.companyDelete.userErrors)}` : 'Sample company deleted.');
+      if (contact?.customer?.id) {
+        const cu = await q(CUSTOMER_DELETE, { input: { id: contact.customer.id } });
+        console.log(cu.customerDelete.userErrors.length ? `Sample customer not deleted: ${errs(cu.customerDelete.userErrors)}` : 'Sample customer deleted.');
+      }
+    }
+    if (failures.length) fail(`company-tax: ${failures.join('; ')}`);
+    if (notProven) fail('company-tax: the taxed location also shows 0 tax, so California collection is off on the store; (iv) not proven (store setting, manual step)');
+    console.log('PASS: company-tax (draft path; checkout and invoice paths are the manual run)');
+  },
+
+  // Checks r1 + q2, admin side: staff duplicate of a quote draft. Records what is kept
+  // (artwork property, discount, shipping, valid-until metafield); fails only if the
+  // artwork property is lost. Customer "Buy again" and the Flow reminder are manual runs.
+  async 'reorder-dup'({ store, token }) {
+    const q = (query, variables) => admin({ store, token, query, variables });
+    const errs = (e) => e.map((x) => x.message).join('; ');
+    const c = await q(DUP_CREATE, { input: sourceDraft() });
+    if (c.draftOrderCreate.userErrors.length) fail(`draftOrderCreate: ${errs(c.draftOrderCreate.userErrors)}`);
+    const src = c.draftOrderCreate.draftOrder;
+    let dup;
+    let result;
+    try {
+      const d = await q(DUP, { id: src.id });
+      if (d.draftOrderDuplicate.userErrors.length) throw new Error(`draftOrderDuplicate: ${errs(d.draftOrderDuplicate.userErrors)}`);
+      dup = d.draftOrderDuplicate.draftOrder;
+      result = compareDuplicate(readDraft(src), readDraft(dup));
+      result.lines.forEach((l) => console.log(l));
+      console.log(`valid-until set as ${VALID_UNTIL.namespace}.${VALID_UNTIL.key} (${VALID_UNTIL.type})`);
+    } finally {
+      for (const x of [src, dup].filter(Boolean)) {
+        const del = await q(DRAFT_DELETE, { input: { id: x.id } });
+        console.log(del.draftOrderDelete.userErrors.length ? `Draft not deleted: ${errs(del.draftOrderDelete.userErrors)}` : 'Draft deleted.');
+      }
+    }
+    if (result.failures.length) fail(`reorder-dup: ${result.failures.join('; ')}`);
+    console.log('PASS: reorder-dup (staff duplicate keeps the artwork property; other rows are recorded)');
   },
 };
 

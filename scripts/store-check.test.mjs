@@ -78,3 +78,39 @@ test('draftInput and compareDraft: exact match passes, a one-cent drift fails', 
     assert.deepEqual(compareDraft(fake(0.01), rule), ['row 1 differs']);
   } finally { console.log = log; }
 });
+
+test('company-tax: inputs carry sample data only and the exempt flag per location', async () => {
+  const { SAMPLE, companyInput, locationInput, draftForLocation } = await import('./company-tax.mjs');
+  const c = companyInput();
+  assert.match(c.companyContact.email, /@example\.com$/);
+  assert.equal(c.companyLocation.taxSettings, undefined);
+  assert.equal(SAMPLE.locations[0].exempt, true);
+  assert.equal(locationInput(SAMPLE.locations[1]).name, SAMPLE.locations[1].name);
+  const d = draftForLocation({ companyId: 'c', locationId: 'l', contactId: 'k' });
+  assert.deepEqual(d.purchasingEntity.purchasingCompany, { companyId: 'c', companyLocationId: 'l', companyContactId: 'k' });
+  assert.equal(d.lineItems[0].taxable, true);
+  assert.equal(d.shippingAddress.provinceCode, 'CA');
+  assert.equal('zoneCode' in d.shippingAddress, false);
+});
+
+test('company-tax: judgeTax passes, fails and flags not-proven', async () => {
+  const { judgeTax } = await import('./company-tax.mjs');
+  const ok = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 0 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 950 }]);
+  assert.deepEqual([ok.failures, ok.notProven], [[], false]);
+  const bad = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 950 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 950 }]);
+  assert.equal(bad.failures.length, 1);
+  const off = judgeTax([{ name: 'a', exempt: true, taxExemptRead: true, taxCents: 0 }, { name: 'b', exempt: false, taxExemptRead: false, taxCents: 0 }]);
+  assert.deepEqual([off.failures, off.notProven], [[], true]);
+});
+
+test('reorder-dup: source draft is sample data and compare flags a lost artwork property', async () => {
+  const { sourceDraft, compareDuplicate, ARTWORK } = await import('./reorder-dup.mjs');
+  const s = sourceDraft();
+  assert.equal(s.customerId, undefined);
+  assert.deepEqual(s.lineItems[0].customAttributes[0], ARTWORK);
+  const src = { attrs: [ARTWORK], discount: true, shipping: true, validUntil: '2026-12-31' };
+  assert.deepEqual(compareDuplicate(src, { ...src }).failures, []);
+  const lost = compareDuplicate(src, { attrs: [], discount: false, shipping: false, validUntil: null });
+  assert.deepEqual(lost.failures, ['duplicate lost the artwork property']);
+  assert.match(lost.lines[2], /order discount: source true, duplicate false/);
+});

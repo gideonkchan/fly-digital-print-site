@@ -13,6 +13,8 @@ on:
         options:
           - connect
           - area-draft
+          - company-tax
+          - reorder-dup
 
 permissions:
   contents: read
