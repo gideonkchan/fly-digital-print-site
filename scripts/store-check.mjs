@@ -8,6 +8,7 @@
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { judgeQuote, quoteInput, SAMPLE_DISCOUNT_PCT } from './quote-flow.mjs';
+import { PRODUCTS, expectedTable, judgeAll, storefrontRun } from './app-price.mjs';
 import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -117,6 +118,11 @@ const readTotals = (d) => ({
   tax: d.totalTaxSet.shopMoney.amount,
   shipping: d.totalShippingPriceSet.shopMoney.amount,
 });
+
+const APP_PRODUCTS = `query($q: String!, $pub: ID!) { products(first: 5, query: $q) { nodes { id title handle status onlineStore: publishedOnPublication(publicationId: $pub) } } }`;
+const PUBLICATIONS = `{ publications(first: 20) { nodes { id name } } }`;
+const PRODUCT_STATUS = `mutation($product: ProductUpdateInput!) { productUpdate(product: $product) { product { id status } userErrors { message } } }`;
+const PUBLISH = (verb) => `mutation($id: ID!, $pub: ID!) { ${verb}(id: $id, input: [{ publicationId: $pub }]) { userErrors { message } } }`;
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
@@ -323,6 +329,55 @@ const CHECKS = {
     if (failures.length) fail(`quote-flow: ${failures.join('; ')}`);
     console.log('PASS: quote-flow (draft = his US$642.00 to the cent; sending the invoice and paying at its checkout are the manual run)');
   },
+};
+
+// Check (i) through the app (T823): the two test products are made active and put on the Online
+// Store channel for the run (the dev store is password-protected, so nobody outside sees them),
+// the storefront run reads the product page and the cart for each row, then both go back to how
+// they were. Needs SHOPIFY_DEV_STOREFRONT_PASSWORD; without it, prints the manual checklist.
+CHECKS['app-price'] = async ({ store, token }) => {
+  const q = (query, variables) => admin({ store, token, query, variables });
+  const rule = loadRule();
+  console.log(rule.status);
+  console.log(expectedTable(rule));
+  const password = process.env.SHOPIFY_DEV_STOREFRONT_PASSWORD;
+  if (!password) fail('app-price: no storefront password secret, so the browser run cannot open the store; use the table above as the manual checklist (NOT PROVEN until run)');
+  const pubs = (await q(PUBLICATIONS)).publications.nodes;
+  const online = pubs.find((p) => p.name === 'Online Store');
+  if (!online) fail('app-price: no Online Store publication');
+  const found = {};
+  for (const [sku, p] of Object.entries(PRODUCTS)) {
+    const r = await q(APP_PRODUCTS, { q: `title:'${p.title}'`, pub: online.id });
+    const hit = r.products.nodes.find((n) => n.title === p.title);
+    if (!hit) fail(`app-price: test product "${p.title}" not found (T823 step 3/4 not done?)`);
+    found[sku] = { ...hit, published: hit.onlineStore };
+  }
+  const restore = [];
+  let results;
+  try {
+    for (const p of Object.values(found)) {
+      if (p.status !== 'ACTIVE') {
+        const u = await q(PRODUCT_STATUS, { product: { id: p.id, status: 'ACTIVE' } });
+        if (u.productUpdate.userErrors.length) throw new Error(`productUpdate: ${u.productUpdate.userErrors.map((e) => e.message).join('; ')}`);
+        restore.push(() => q(PRODUCT_STATUS, { product: { id: p.id, status: p.status } }));
+      }
+      if (!p.published) {
+        await q(PUBLISH('publishablePublish'), { id: p.id, pub: online.id });
+        restore.push(() => q(PUBLISH('publishableUnpublish'), { id: p.id, pub: online.id }));
+      }
+    }
+    const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+    const chromium = pw.chromium ?? pw.default.chromium;
+    results = await storefrontRun({ store, password, rule, chromium, handles: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.handle])), shotsDir: process.env.APP_SHOTS_DIR });
+  } finally {
+    for (const undo of restore.reverse()) await undo().catch((e) => console.log(`restore: ${e.message}`));
+    console.log(restore.length ? 'Test products put back as they were.' : 'Test products unchanged.');
+  }
+  for (const r of results) console.log(`${r.verdict.padEnd(10)} row ${r.id}: expected ${r.expectedUnit} each / ${r.expectedLine}; rounding seen: ${r.rounding ?? '-'}${r.notes.length ? `; ${r.notes.join('; ')}` : ''}`);
+  const { needs, overall } = judgeAll(results);
+  for (const [k, v] of Object.entries(needs)) console.log(`${v}: ${k}`);
+  if (overall !== 'PASS') fail(`app-price: ${overall} (a NOT PROVEN counts as a fail)`);
+  console.log('PASS: app-price (product page and cart = rule to the cent, Quantity read, half up)');
 };
 
 async function main() {
