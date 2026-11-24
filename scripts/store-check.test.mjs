@@ -220,6 +220,10 @@ test('app-price: judgeRow and judgeAll give PASS, FAIL and NOT PROVEN', async ()
   assert.ok(none.every((r) => r.verdict === 'NOT PROVEN'));
   assert.equal(judgeAll(none).overall, 'NOT PROVEN');
 
+  // Empty cart after "Add to cart" (0 items, line 0): NOT PROVEN, not a price FAIL.
+  const e2 = expected(all[0], rule);
+  assert.equal(judgeRow(all[0], rule, { pageCents: e2.unitCents, cartUnitCents: null, cartLineCents: 0, cartQty: 0 }).verdict, 'NOT PROVEN');
+
   // Cart differs from the page by a cent.
   const e1 = expected(all[2], rule);
   assert.equal(judgeRow(all[2], rule, { pageCents: e1.unitCents, cartUnitCents: e1.unitCents + 1, cartLineCents: e1.lineCents + 1, cartQty: 1 }).verdict, 'FAIL');

@@ -80,7 +80,7 @@ export function judgeRow(row, rule, seen) {
   };
   if (seen.pageCents == null) bad('NOT PROVEN', 'product page: no price read');
   else if (seen.pageCents !== e.unitCents && seen.pageCents !== e.lineCents) bad('FAIL', `product page ${money(seen.pageCents)} (expected ${money(e.unitCents)} each or ${money(e.lineCents)})`);
-  if (seen.cartLineCents == null) bad('NOT PROVEN', 'cart: no line read');
+  if (seen.cartLineCents == null || seen.cartQty === 0) bad('NOT PROVEN', 'cart: no line read');
   else {
     if (seen.cartQty !== row.qty) bad('FAIL', `cart quantity ${seen.cartQty} (expected ${row.qty}): the Quantity field is not the cart quantity`);
     if (seen.cartLineCents !== e.lineCents) bad('FAIL', `cart line ${money(seen.cartLineCents)} (expected ${money(e.lineCents)})`);
@@ -161,6 +161,9 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         await page.waitForTimeout(2000);
         const cart = await (await page.request.get(`${base}/cart.js`)).json();
         const items = cart.items ?? [];
+        // An empty cart means "Add to cart" didn't add (button or app blocked it): no line was
+        // read, so NOT PROVEN, not a FAIL of the price (Site Review low 2 on #29).
+        if (!items.length) throw new Error('cart empty after "Add to cart"');
         seen.cartQty = items.reduce((n, it) => n + it.quantity, 0);
         seen.cartLineCents = items.reduce((n, it) => n + it.final_line_price, 0);
         seen.cartUnitCents = items.length === 1 ? items[0].final_price : null;
