@@ -295,3 +295,15 @@ test('app-price: app profiles (T866) and the variant-price check', async () => {
   const ok = judgeRow(row, rule, { pageCents: e.unitCents, cartUnitCents: e.unitCents, cartLineCents: e.lineCents, cartQty: row.qty, cartVariantLineCents: 100 * row.qty });
   assert.equal(ok.verdict, 'PASS');
 });
+
+test('variant price comes from the Admin API, not the cart (Site Review low on #32)', async () => {
+  const { adminVariantCents, variantLineCents } = await import('./app-price.mjs');
+  const cents = adminVariantCents([{ variants: { nodes: [{ legacyResourceId: '111', price: '1.25' }, { legacyResourceId: '222', price: '3.95' }] } }, { title: 'no variants' }]);
+  assert.deepEqual(cents, { 111: 125, 222: 395 });
+  // A cart transform may set original_price to the app's price; it is ignored.
+  assert.equal(variantLineCents([{ variant_id: 111, quantity: 3, original_price: 803 }], cents), 375);
+  assert.equal(variantLineCents([{ variant_id: 111, quantity: 1 }, { variant_id: 222, quantity: 2 }], cents), 125 + 790);
+  // Unknown variant or no Admin prices: null, so no "variant price" note is built.
+  assert.equal(variantLineCents([{ variant_id: 999, quantity: 1 }], cents), null);
+  assert.equal(variantLineCents([{ variant_id: 111, quantity: 1 }], null), null);
+});
