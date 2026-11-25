@@ -296,10 +296,26 @@ test('app-price: app profiles (T866) and the variant-price check', async () => {
   assert.equal(ok.verdict, 'PASS');
 });
 
+test('app-price: SizeCalc profile (T866 fallback, PM 7177643848)', async () => {
+  const { appFor, priceSelector, skusFor } = await import('./app-price.mjs');
+  const sc = appFor('SizeCalc');
+  assert.equal(sc.key, 'sizecalc');
+  assert.match(priceSelector(sc), /\[class\*="sizecalc" i\]/);
+  // Free plan = 1 product: banner only even when the workflow input says both.
+  assert.deepEqual(skusFor('both', sc), ['101-1001']);
+  assert.equal(skusFor('both', appFor('formulaprice')), null);
+  assert.deepEqual(skusFor('banner', appFor('formulaprice')), ['101-1001']);
+  // The admin reads the run must report: Basic plan line, and the minimum charge per line or piece.
+  assert.ok(sc.adminReads.some((r) => /Basic/.test(r)));
+  assert.ok(sc.adminReads.some((r) => /minimum-charge/.test(r)));
+});
+
 test('variant price comes from the Admin API, not the cart (Site Review low on #32)', async () => {
   const { adminVariantCents, variantLineCents } = await import('./app-price.mjs');
   const cents = adminVariantCents([{ variants: { nodes: [{ legacyResourceId: '111', price: '1.25' }, { legacyResourceId: '222', price: '3.95' }] } }, { title: 'no variants' }]);
   assert.deepEqual(cents, { 111: 125, 222: 395 });
+  // A null or empty Admin price stays unknown, never $0.00 (Site Review nit on #33).
+  assert.deepEqual(adminVariantCents([{ variants: { nodes: [{ legacyResourceId: '333', price: null }, { legacyResourceId: '444', price: '' }] } }]), {});
   // A cart transform may set original_price to the app's price; it is ignored.
   assert.equal(variantLineCents([{ variant_id: 111, quantity: 3, original_price: 803 }], cents), 375);
   assert.equal(variantLineCents([{ variant_id: 111, quantity: 1 }, { variant_id: 222, quantity: 2 }], cents), 125 + 790);

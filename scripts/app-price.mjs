@@ -1,5 +1,5 @@
-// Check (i) through the area-pricing app (FormulaPrice or Measura, owner task T866; was Apippa, T823) for the print shop's store
-// tests (midas #1852). Runs in the run that "FormulaPrice installed" or "Measura installed" appears (CHECK app-price, input app).
+// Check (i) through the area-pricing app (FormulaPrice, else SizeCalc; owner task T866; was Apippa, T823) for the print shop's store
+// tests (midas #1852). Runs in the run that "FormulaPrice installed" or "SizeCalc installed" appears (CHECK app-price, input app).
 // For each row it reads two prices on the dev store's own storefront (password-protected, never
 // public) and compares them to the cent with the fitted rule (pricing-client.json):
 //   1. the product page: the price the app shows after Width, Height, Quantity (and Thickness)
@@ -31,10 +31,17 @@ export const FIELDS = { width: 'Width (in)', height: 'Height (in)', qty: 'Quanti
 //   Measura (eDevRun): "pricing runs on the storefront from product metafield configuration",
 //   sizes saved as line item properties (its FAQ); its listed access has no cart transform, so
 //   the cart may charge the variant price: the run checks for exactly that.
+//   SizeCalc: Price by Size (apps.shopify.com/measure-price; T866 fallback per PM 7177643848):
+//   cart transform plus cart and checkout validation, a minimum-charge setting; free plan covers
+//   1 product, so it always runs banner only. Its widget markup is not public either.
+// onlyBanner: the free plan covers one product, so the run is banner only whatever the input says.
+// adminReads: what to read in the app's admin in the same run (PM 7175167264, 7177643848).
+const PLAN_READ = 'plan page / help: "Basic: supported / not supported / not stated"';
 export const APPS = {
-  formulaprice: { name: 'FormulaPrice', price: ['formula', 'pbf', 'price-by-formula', 'add-ons'] },
-  measura: { name: 'Measura', price: ['measura', 'edevrun'] },
-  apippa: { name: 'Apippa', price: ['apippa', 'cpc'] },
+  formulaprice: { name: 'FormulaPrice', price: ['formula', 'pbf', 'price-by-formula', 'add-ons'], adminReads: [PLAN_READ] },
+  sizecalc: { name: 'SizeCalc', price: ['sizecalc', 'size-calc', 'measure-price', 'price-by-size'], onlyBanner: true, adminReads: [PLAN_READ, 'minimum-charge setting: per cart line or per piece'] },
+  measura: { name: 'Measura', price: ['measura', 'edevrun'], adminReads: [PLAN_READ] },
+  apippa: { name: 'Apippa', price: ['apippa', 'cpc'], adminReads: [PLAN_READ] },
 };
 const FALLBACK = { width: /width/i, height: /height|length/i, qty: /quantity|qty/i, thickness: /thickness/i };
 
@@ -77,8 +84,9 @@ export function rows(rule, skus = null) {
 }
 
 // APP_PRICE_PRODUCTS: 'banner' runs 101-1001 only; anything else (or unset) runs both.
-export function skusFor(scope) {
-  return scope === 'banner' ? ['101-1001'] : null;
+// An app whose free plan covers 1 product (SizeCalc) forces 'banner'.
+export function skusFor(scope, app = null) {
+  return scope === 'banner' || app?.onlyBanner ? ['101-1001'] : null;
 }
 
 // The app's formula, unrounded, as pasted in T823 (per unit, since Quantity is "Use as Quantity").
@@ -204,6 +212,9 @@ export function expectedTable(rule, skus = null) {
 export function adminVariantCents(products) {
   const out = {};
   for (const p of products) for (const v of p.variants?.nodes ?? []) {
+    // Number(null) and Number('') are 0: an unknown price must stay unknown, not read as $0.00
+    // (Site Review nit on #33).
+    if (v.price == null || String(v.price).trim() === '') continue;
     const cents = Math.round(Number(v.price) * 100);
     if (Number.isFinite(cents)) out[String(v.legacyResourceId)] = cents;
   }
