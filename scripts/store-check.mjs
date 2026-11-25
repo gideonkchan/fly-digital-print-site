@@ -8,7 +8,7 @@
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { judgeQuote, quoteInput, SAMPLE_DISCOUNT_PCT } from './quote-flow.mjs';
-import { NOT_IN_RUN, PRODUCTS, expectedTable, judgeAll, skusFor, storefrontRun } from './app-price.mjs';
+import { BASIC_CAVEAT, NOT_IN_RUN, PRODUCTS, appFor, expectedTable, judgeAll, skusFor, storefrontRun } from './app-price.mjs';
 import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -340,8 +340,9 @@ CHECKS['app-price'] = async ({ store, token }) => {
   const rule = loadRule();
   const scope = process.env.APP_PRICE_PRODUCTS || 'both';
   const skus = skusFor(scope);
+  const app = appFor(process.env.APP_PRICE_APP);
   console.log(rule.status);
-  console.log(`Products in this run: ${scope === 'banner' ? 'banner only (Inchworth free plan: 1 product)' : 'banner and coroplast'}`);
+  console.log(`App: ${app.name}. Products in this run: ${scope === 'banner' ? 'banner only (free plan: 1 product or 1 calculator)' : 'banner and coroplast'}`);
   console.log(expectedTable(rule, skus));
   const password = process.env.SHOPIFY_DEV_STOREFRONT_PASSWORD;
   if (!password) fail('app-price: no storefront password secret, so the browser run cannot open the store; use the table above as the manual checklist (NOT PROVEN until run)');
@@ -352,7 +353,7 @@ CHECKS['app-price'] = async ({ store, token }) => {
   for (const [sku, p] of Object.entries(PRODUCTS).filter(([k]) => !skus || skus.includes(k))) {
     const r = await q(APP_PRODUCTS, { q: `title:'${p.title}'`, pub: online.id });
     const hit = r.products.nodes.find((n) => n.title === p.title);
-    if (!hit) fail(`app-price: test product "${p.title}" not found (T823 step 3/4 not done?)`);
+    if (!hit) fail(`app-price: test product "${p.title}" not found (T866 product step not done?)`);
     found[sku] = { ...hit, published: hit.onlineStore };
   }
   const restore = [];
@@ -372,13 +373,14 @@ CHECKS['app-price'] = async ({ store, token }) => {
     }
     const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const chromium = pw.chromium ?? pw.default.chromium;
-    results = await storefrontRun({ store, password, rule, chromium, handles: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.handle])), shotsDir: process.env.APP_SHOTS_DIR, skus });
+    results = await storefrontRun({ store, password, rule, chromium, handles: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.handle])), shotsDir: process.env.APP_SHOTS_DIR, skus, app });
   } finally {
     for (const undo of restore.reverse()) await undo().catch((e) => console.log(`restore: ${e.message}`));
     console.log(restore.length ? 'Test products put back as they were.' : 'Test products unchanged.');
   }
   for (const r of results) console.log(`${r.verdict.padEnd(10)} row ${r.id}: expected ${r.expectedUnit} each / ${r.expectedLine}; rounding seen: ${r.rounding ?? '-'}${r.notes.length ? `; ${r.notes.join('; ')}` : ''}`);
   const { needs, overall, products, partial } = judgeAll(results);
+  console.log(BASIC_CAVEAT);
   for (const [k, v] of Object.entries(needs)) console.log(`${v}: ${k}`);
   if (overall !== 'PASS') fail(`app-price: ${overall} (a NOT PROVEN counts as a fail)`);
   if (partial) console.log(`PASS for ${products.join(', ')} only: the needs marked ${NOT_IN_RUN} are not proven and need the other product.`);
