@@ -8,7 +8,7 @@
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { judgeQuote, quoteInput, SAMPLE_DISCOUNT_PCT } from './quote-flow.mjs';
-import { BASIC_CAVEAT, NOT_IN_RUN, PRODUCTS, appFor, expectedTable, judgeAll, skusFor, storefrontRun } from './app-price.mjs';
+import { BASIC_CAVEAT, NOT_IN_RUN, PRODUCTS, adminVariantCents, appFor, expectedTable, judgeAll, skusFor, storefrontRun } from './app-price.mjs';
 import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -119,7 +119,7 @@ const readTotals = (d) => ({
   shipping: d.totalShippingPriceSet.shopMoney.amount,
 });
 
-const APP_PRODUCTS = `query($q: String!, $pub: ID!) { products(first: 5, query: $q) { nodes { id title handle status onlineStore: publishedOnPublication(publicationId: $pub) } } }`;
+const APP_PRODUCTS = `query($q: String!, $pub: ID!) { products(first: 5, query: $q) { nodes { id title handle status onlineStore: publishedOnPublication(publicationId: $pub) variants(first: 20) { nodes { legacyResourceId price } } } } }`;
 const PUBLICATIONS = `{ publications(first: 20) { nodes { id name } } }`;
 const PRODUCT_STATUS = `mutation($product: ProductUpdateInput!) { productUpdate(product: $product) { product { id status } userErrors { message } } }`;
 const PUBLISH = (verb) => `mutation($id: ID!, $pub: ID!) { ${verb}(id: $id, input: [{ publicationId: $pub }]) { userErrors { message } } }`;
@@ -373,7 +373,10 @@ CHECKS['app-price'] = async ({ store, token }) => {
     }
     const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const chromium = pw.chromium ?? pw.default.chromium;
-    results = await storefrontRun({ store, password, rule, chromium, handles: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.handle])), shotsDir: process.env.APP_SHOTS_DIR, skus, app });
+    // Each variant's own price from the Admin API (not the cart's original_price, which a cart
+    // transform may already have changed; Site Review low on #32).
+    const variantCents = adminVariantCents(Object.values(found));
+    results = await storefrontRun({ store, password, rule, chromium, handles: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.handle])), shotsDir: process.env.APP_SHOTS_DIR, skus, app, variantCents });
   } finally {
     for (const undo of restore.reverse()) await undo().catch((e) => console.log(`restore: ${e.message}`));
     console.log(restore.length ? 'Test products put back as they were.' : 'Test products unchanged.');

@@ -199,9 +199,33 @@ export function expectedTable(rule, skus = null) {
   return lines.join('\n');
 }
 
+// Variant id (as the cart's variant_id, a number) -> its Admin price in cents, from products
+// whose variants carry { legacyResourceId, price } (price is a decimal string, e.g. "1.25").
+export function adminVariantCents(products) {
+  const out = {};
+  for (const p of products) for (const v of p.variants?.nodes ?? []) {
+    const cents = Math.round(Number(v.price) * 100);
+    if (Number.isFinite(cents)) out[String(v.legacyResourceId)] = cents;
+  }
+  return out;
+}
+
+// The variant price x qty for the cart lines, from the Admin prices when every line's variant is
+// known; else null, so the "charges the variant price" note is never built on a transformed price.
+export function variantLineCents(items, variantCents) {
+  if (!variantCents) return null;
+  let n = 0;
+  for (const it of items) {
+    const c = variantCents[String(it.variant_id)];
+    if (c == null) return null;
+    n += c * it.quantity;
+  }
+  return n;
+}
+
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
-export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), base = `https://${store}.myshopify.com` }) {
+export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), variantCents = null, base = `https://${store}.myshopify.com` }) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const results = [];
@@ -252,8 +276,9 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         seen.cartQty = items.reduce((n, it) => n + it.quantity, 0);
         seen.cartLineCents = items.reduce((n, it) => n + it.final_line_price, 0);
         seen.cartUnitCents = items.length === 1 ? items[0].final_price : null;
-        // The variant's own price x qty: if the cart line equals it, the app didn't price the line.
-        seen.cartVariantLineCents = items.reduce((n, it) => n + it.original_price * it.quantity, 0);
+        // The variant's own Admin price x qty: if the cart line equals it, the app didn't price the
+        // line. Not the cart's original_price: with a cart transform it may be the app's price.
+        seen.cartVariantLineCents = variantLineCents(items, variantCents);
         const props = Object.keys(items[0].properties ?? {}).filter((k) => !k.startsWith('_'));
         console.log(`row ${row.id}: cart line properties: ${props.length ? props.join(', ') : 'none'}`);
       } catch (err) {
