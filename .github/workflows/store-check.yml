@@ -17,6 +17,14 @@ on:
           - reorder-dup
           - quote-flow
           - app-price
+      products:
+        description: "app-price only: which test products (banner = Inchworth free plan, 1 product)"
+        required: false
+        default: both
+        type: choice
+        options:
+          - both
+          - banner
 
 permissions:
   contents: read
@@ -49,6 +57,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ inputs.check == 'app-price' && format('{0}/pw/node_modules/playwright/index.mjs', runner.temp) || '' }}
           APP_SHOTS_DIR: ${{ inputs.check == 'app-price' && format('{0}/app-shots', runner.temp) || '' }}
           CHECK: ${{ inputs.check }}
+          APP_PRICE_PRODUCTS: ${{ inputs.products }}
         run: node scripts/store-check.mjs "$CHECK"
       - name: Product-page shots (app-price)
         if: always() && inputs.check == 'app-price'
