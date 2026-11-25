@@ -275,3 +275,23 @@ test('app-price: banner-only run (Inchworth free plan) judges what the banner ca
   const none = judgeAll(banner.map((row) => judgeRow(row, rule, { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null })));
   assert.equal(none.overall, 'NOT PROVEN');
 });
+
+test('app-price: app profiles (T866) and the variant-price check', async () => {
+  const { loadRule } = await import('./area-price.mjs');
+  const { rows, expected, judgeRow, appFor, priceSelector, BASIC_CAVEAT } = await import('./app-price.mjs');
+  assert.equal(appFor(undefined).name, 'FormulaPrice');
+  assert.equal(appFor('Measura').key, 'measura');
+  assert.throws(() => appFor('inchworth'), /unknown app/);
+  assert.match(priceSelector(appFor('measura')), /\[class\*="measura" i\]/);
+  assert.match(BASIC_CAVEAT, /development or Plus/);
+  // An app that only shows a price: the cart charges the variant price (row 1, $1.00 variant).
+  const rule = loadRule();
+  const row = rows(rule)[0];
+  const e = expected(row, rule);
+  const shown = judgeRow(row, rule, { pageCents: e.unitCents, cartUnitCents: 100, cartLineCents: 100 * row.qty, cartQty: row.qty, cartVariantLineCents: 100 * row.qty });
+  assert.equal(shown.verdict, 'FAIL');
+  assert.match(shown.notes.join(' '), /variant price/);
+  // A priced line that happens to be a different number from the variant: no variant note.
+  const ok = judgeRow(row, rule, { pageCents: e.unitCents, cartUnitCents: e.unitCents, cartLineCents: e.lineCents, cartQty: row.qty, cartVariantLineCents: 100 * row.qty });
+  assert.equal(ok.verdict, 'PASS');
+});

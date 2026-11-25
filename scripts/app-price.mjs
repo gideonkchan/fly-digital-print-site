@@ -1,5 +1,5 @@
-// Check (i) through the area-pricing app (Apippa, owner task T823) for the print shop's store
-// tests (midas #1852). Ready to run the run "Apippa installed" appears on #3647.
+// Check (i) through the area-pricing app (FormulaPrice or Measura, owner task T866; was Apippa, T823) for the print shop's store
+// tests (midas #1852). Runs in the run that "FormulaPrice installed" or "Measura installed" appears (CHECK app-price, input app).
 // For each row it reads two prices on the dev store's own storefront (password-protected, never
 // public) and compares them to the cent with the fitted rule (pricing-client.json):
 //   1. the product page: the price the app shows after Width, Height, Quantity (and Thickness)
@@ -19,6 +19,40 @@ export const PRODUCTS = {
   '601-1022': { title: 'Lab check coroplast', formula: 'max(Width (in) * Height (in) / 144 * Quantity, 6) * (126.39 / 32 + if(Thickness == 6, 2, 0)) / Quantity' },
 };
 export const FIELDS = { width: 'Width (in)', height: 'Height (in)', qty: 'Quantity', thickness: 'Thickness' };
+
+// Which price app is on the dev store (T866: FormulaPrice free, else Measura free; Apippa was
+// T823). Both new apps were read from their public pages only (25 Nov): neither publishes its
+// widget's markup (FormulaPrice's demo store is password-protected), so each profile names the
+// app's own class/id words first and falls back to the field's label, then its name,
+// placeholder or aria-label. Fields: the owner labels them as FIELDS in the click list; Measura's
+// fixed width/height fields are found by the /width|height/ fallback.
+//   FormulaPrice (add-ons.org): rules stored as product metafields, a Cart Transform Function
+//   prices the line at checkout from line item properties (its privacy page, 18 Nov).
+//   Measura (eDevRun): "pricing runs on the storefront from product metafield configuration",
+//   sizes saved as line item properties (its FAQ); its listed access has no cart transform, so
+//   the cart may charge the variant price: the run checks for exactly that.
+export const APPS = {
+  formulaprice: { name: 'FormulaPrice', price: ['formula', 'pbf', 'price-by-formula', 'add-ons'] },
+  measura: { name: 'Measura', price: ['measura', 'edevrun'] },
+  apippa: { name: 'Apippa', price: ['apippa', 'cpc'] },
+};
+const FALLBACK = { width: /width/i, height: /height|length/i, qty: /quantity|qty/i, thickness: /thickness/i };
+
+export function appFor(name) {
+  const key = String(name || 'formulaprice').toLowerCase().replace(/[^a-z]/g, '');
+  if (!APPS[key]) throw new Error(`app-price: unknown app "${name}" (one of ${Object.keys(APPS).join(', ')})`);
+  return { key, ...APPS[key] };
+}
+
+// CSS for the app's price block: any element whose class or id holds one of the app's words.
+export function priceSelector(app) {
+  return app.price.flatMap((w) => [`[class*="${w}" i]`, `[id*="${w}" i]`]).join(', ');
+}
+
+// Shopify's Cart Transform docs (read 25 Nov): "Only development stores or stores on a Shopify
+// Plus plan can use apps with lineUpdate operations." The test store is a development store, so a
+// PASS here does not by itself prove the client's Basic store. Every report carries this line.
+export const BASIC_CAVEAT = 'Dev store only: Shopify lets apps with cart-transform update operations run only on development or Plus stores, so this PASS does not prove the Basic plan; ask the app in writing which operation it uses.';
 
 // Row S is a SAMPLE (not one of his quotes): 24 x 39 in = 6.5 sq ft x $1.25 = $8.125 exactly,
 // the only way to tell half up (8.13) from truncation or half-even (8.12). None of his 8 rows
@@ -99,6 +133,9 @@ export function judgeRow(row, rule, seen) {
   if (seen.pageCents == null) bad('NOT PROVEN', 'product page: no price read');
   else if (seen.pageCents !== e.unitCents && seen.pageCents !== e.lineCents) bad('FAIL', `product page ${money(seen.pageCents)} (expected ${money(e.unitCents)} each or ${money(e.lineCents)})`);
   if (seen.cartLineCents == null || seen.cartQty === 0) bad('NOT PROVEN', 'cart: no line read');
+  else if (seen.cartVariantLineCents != null && seen.cartLineCents === seen.cartVariantLineCents && seen.cartLineCents !== e.lineCents) {
+    bad('FAIL', `cart charges the variant price ${money(seen.cartLineCents)}: the app shows a price but the cart doesn't use it`);
+  }
   else {
     if (seen.cartQty !== row.qty) bad('FAIL', `cart quantity ${seen.cartQty} (expected ${row.qty}): the Quantity field is not the cart quantity`);
     if (seen.cartLineCents !== e.lineCents) bad('FAIL', `cart line ${money(seen.cartLineCents)} (expected ${money(e.lineCents)})`);
@@ -164,7 +201,7 @@ export function expectedTable(rule, skus = null) {
 
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
-export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, base = `https://${store}.myshopify.com` }) {
+export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), base = `https://${store}.myshopify.com` }) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const results = [];
@@ -176,19 +213,33 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
       await Promise.all([page.waitForLoadState('load'), pw.first().press('Enter')]);
     }
     for (const row of rows(rule, skus)) {
-      const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null };
+      const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null, cartVariantLineCents: null };
       try {
         await page.request.post(`${base}/cart/clear.js`);
         await page.goto(`${base}/products/${handles[row.sku]}`);
-        const field = (name) => page.getByLabel(name, { exact: false }).first();
-        await field(FIELDS.width).fill(String(row.widthIn));
-        await field(FIELDS.height).fill(String(row.heightIn));
-        await field(FIELDS.qty).fill(String(row.qty));
-        if (row.option) await field(FIELDS.thickness).selectOption({ label: row.option });
+        // The labelled field if there is one, else the first input/select whose name,
+        // placeholder or aria-label fits (Measura's own width/height fields).
+        const field = async (key) => {
+          const byLabel = page.getByLabel(FIELDS[key], { exact: false });
+          if (await byLabel.count()) return byLabel.first();
+          const re = FALLBACK[key];
+          const loose = page.locator('input, select');
+          const n = await loose.count();
+          for (let i = 0; i < n; i++) {
+            const el = loose.nth(i);
+            const words = [await el.getAttribute('name'), await el.getAttribute('placeholder'), await el.getAttribute('aria-label'), await el.getAttribute('id')].join(' ');
+            if (re.test(words) && (await el.isVisible())) return el;
+          }
+          throw new Error(`no ${key} field on the product page`);
+        };
+        await (await field('width')).fill(String(row.widthIn));
+        await (await field('height')).fill(String(row.heightIn));
+        await (await field('qty')).fill(String(row.qty));
+        if (row.option) await (await field('thickness')).selectOption({ label: row.option });
         await page.keyboard.press('Tab');
         await page.waitForTimeout(1500);
         // The app's price block: the first element whose class or id names the app and holds a price.
-        const appPrice = page.locator('[class*="apippa" i], [id*="apippa" i], [class*="cpc" i], [id*="cpc" i]').filter({ hasText: /\d+\.\d{2}/ });
+        const appPrice = page.locator(priceSelector(app)).filter({ hasText: /\d+\.\d{2}/ });
         if (await appPrice.count()) seen.pageCents = parsePrice(await appPrice.last().innerText());
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}.png`, fullPage: false });
         await page.locator('form[action*="/cart/add"] [type="submit"]').first().click();
@@ -201,6 +252,10 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         seen.cartQty = items.reduce((n, it) => n + it.quantity, 0);
         seen.cartLineCents = items.reduce((n, it) => n + it.final_line_price, 0);
         seen.cartUnitCents = items.length === 1 ? items[0].final_price : null;
+        // The variant's own price x qty: if the cart line equals it, the app didn't price the line.
+        seen.cartVariantLineCents = items.reduce((n, it) => n + it.original_price * it.quantity, 0);
+        const props = Object.keys(items[0].properties ?? {}).filter((k) => !k.startsWith('_'));
+        console.log(`row ${row.id}: cart line properties: ${props.length ? props.join(', ') : 'none'}`);
       } catch (err) {
         console.log(`row ${row.id}: ${String(err.message).split('\n')[0]}`);
       }

@@ -18,13 +18,22 @@ on:
           - quote-flow
           - app-price
       products:
-        description: "app-price only: which test products (banner = Inchworth free plan, 1 product)"
+        description: "app-price only: which test products (banner = a free plan with 1 rule or calculator)"
         required: false
         default: both
         type: choice
         options:
           - both
           - banner
+      app:
+        description: "app-price only: which price app is installed (T866)"
+        required: false
+        default: formulaprice
+        type: choice
+        options:
+          - formulaprice
+          - measura
+          - apippa
 
 permissions:
   contents: read
@@ -58,6 +67,7 @@ jobs:
           APP_SHOTS_DIR: ${{ inputs.check == 'app-price' && format('{0}/app-shots', runner.temp) || '' }}
           CHECK: ${{ inputs.check }}
           APP_PRICE_PRODUCTS: ${{ inputs.products }}
+          APP_PRICE_APP: ${{ inputs.app }}
         run: node scripts/store-check.mjs "$CHECK"
       - name: Product-page shots (app-price)
         if: always() && inputs.check == 'app-price'
