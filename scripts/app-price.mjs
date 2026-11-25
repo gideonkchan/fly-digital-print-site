@@ -24,9 +24,27 @@ export const FIELDS = { width: 'Width (in)', height: 'Height (in)', qty: 'Quanti
 // the only way to tell half up (8.13) from truncation or half-even (8.12). None of his 8 rows
 // lands on an exact half cent; rows 5, 6 and 8 tell nearest from truncation (23.698, 11.1599).
 export const SAMPLE_ROW = { id: 'S', sku: '101-1001', widthIn: 24, heightIn: 39, qty: 1, sample: true };
+// Two more banner SAMPLES, so a banner-only run (Inchworth's free plan: 1 product, T854) can
+// still judge rounding and quantity; his banner rows 1-3 all land on whole or truncation-safe
+// cents. Both are 6 sq ft or more, so a 6 sq ft minimum (if the app has one) never binds.
+//   S2: 25 x 37 in = 6.423611 sq ft x $1.25 = 8.029514: nearest 8.03, truncation 8.02.
+//   S3: row S x 3: unit 8.13 (half up), line = unit x qty = 24.39; rounding the line instead
+//       gives 24.38, and ignoring the Quantity field gives 8.13.
+export const SAMPLE_ROWS = [
+  SAMPLE_ROW,
+  { id: 'S2', sku: '101-1001', widthIn: 25, heightIn: 37, qty: 1, sample: true },
+  { id: 'S3', sku: '101-1001', widthIn: 24, heightIn: 39, qty: 3, sample: true },
+];
 
-export function rows(rule) {
-  return [...rule.rows.map((r, i) => ({ id: String(i + 1), ...r })), SAMPLE_ROW];
+// skus: run only these products' rows (null = all). Inchworth's free plan covers the banner only.
+export function rows(rule, skus = null) {
+  const all = [...rule.rows.map((r, i) => ({ id: String(i + 1), ...r })), ...SAMPLE_ROWS];
+  return skus ? all.filter((r) => skus.includes(r.sku)) : all;
+}
+
+// APP_PRICE_PRODUCTS: 'banner' runs 101-1001 only; anything else (or unset) runs both.
+export function skusFor(scope) {
+  return scope === 'banner' ? ['101-1001'] : null;
 }
 
 // The app's formula, unrounded, as pasted in T823 (per unit, since Quantity is "Use as Quantity").
@@ -73,7 +91,7 @@ export function parsePrice(text) {
 // cartLineCents, cartQty } with null for anything that couldn't be read.
 export function judgeRow(row, rule, seen) {
   const e = expected(row, rule);
-  const out = { id: row.id, verdict: 'PASS', notes: [] };
+  const out = { id: row.id, sku: row.sku, verdict: 'PASS', notes: [] };
   const bad = (v, note) => {
     if (out.verdict === 'PASS' || v === 'FAIL') out.verdict = v;
     out.notes.push(note);
@@ -97,30 +115,46 @@ export function judgeRow(row, rule, seen) {
 }
 
 // Half up passes only if every rounding row fits it and row S (the exact half cent) fits only it.
-export function roundingNeed([r5, r6, r8, rS]) {
-  const all = [r5, r6, r8, rS];
-  if (all.some((r) => r && !r.includes('half up'))) return 'FAIL';
-  if (all.some((r) => !r) || rS !== 'half up') return 'NOT PROVEN';
+// The list is [rounding of rows..., rounding of S]; S last.
+export function roundingNeed(list) {
+  const rS = list[list.length - 1];
+  if (list.some((r) => r && !r.includes('half up'))) return 'FAIL';
+  if (list.some((r) => !r) || rS !== 'half up') return 'NOT PROVEN';
   return 'PASS';
 }
 
-// The three needs and the overall result, from the row verdicts.
+export const NOT_IN_RUN = 'NOT IN THIS RUN';
+
+// The needs and the overall result, from the row verdicts. A need whose rows were all left out
+// of the run (banner-only) reads NOT IN THIS RUN: it is reported, never counted as proven, and
+// the overall says which product it covers.
 export function judgeAll(results) {
   const by = Object.fromEntries(results.map((r) => [r.id, r]));
-  const need = (ids) => (ids.every((i) => by[i]?.verdict === 'PASS') ? 'PASS' : ids.some((i) => by[i]?.verdict === 'FAIL') ? 'FAIL' : 'NOT PROVEN');
-  const needs = {
-    'formula reads Quantity (row 8; row 4 can\'t tell, 6 sq ft each)': need(['8']),
-    'cart = product page, to the cent (all rows)': need(results.map((r) => r.id)),
-    'rounding half up (rows 5, 6, 8 and sample S)': roundingNeed(['5', '6', '8', 'S'].map((i) => by[i]?.rounding)),
+  const present = (ids) => ids.filter((i) => by[i]);
+  const need = (ids) => {
+    const p = present(ids);
+    if (!p.length) return NOT_IN_RUN;
+    if (p.length < ids.length) return 'NOT PROVEN';
+    return p.every((i) => by[i].verdict === 'PASS') ? 'PASS' : p.some((i) => by[i].verdict === 'FAIL') ? 'FAIL' : 'NOT PROVEN';
   };
-  const overall = Object.values(needs).every((v) => v === 'PASS') ? 'PASS' : Object.values(needs).includes('FAIL') ? 'FAIL' : 'NOT PROVEN';
-  return { needs, overall };
+  const coroplast = present(['5', '6', '8']);
+  const roundIds = [...coroplast, 'S2', 'S3', 'S'];
+  const needs = {
+    'per-line minimum reads Quantity (row 8, coroplast; row 4 can\'t tell)': need(['8']),
+    'cart quantity = Quantity field, line = unit x qty (row 4, sample S3)': need(['4', 'S3']),
+    'cart = product page, to the cent (all rows run)': need(results.map((r) => r.id)),
+    [`rounding half up (rows ${[...coroplast, 'S2', 'S3'].join(', ')} and sample S)`]: present(['S']).length ? roundingNeed(roundIds.map((i) => by[i]?.rounding)) : NOT_IN_RUN,
+  };
+  const judged = Object.values(needs).filter((v) => v !== NOT_IN_RUN);
+  const overall = judged.length && judged.every((v) => v === 'PASS') ? 'PASS' : judged.includes('FAIL') ? 'FAIL' : 'NOT PROVEN';
+  const products = [...new Set(results.map((r) => PRODUCTS[r.sku]?.title).filter(Boolean))];
+  return { needs, overall, products, partial: Object.values(needs).includes(NOT_IN_RUN) };
 }
 
 // The table to post before the run (and the manual checklist if the browser run can't log in).
-export function expectedTable(rule) {
+export function expectedTable(rule, skus = null) {
   const lines = ['| Row | Product | Size (in) | Qty | Option | Formula (unrounded, each) | Expected each | Expected line | His quote |', '|---|---|---|---|---|---|---|---|---|'];
-  for (const row of rows(rule)) {
+  for (const row of rows(rule, skus)) {
     const e = expected(row, rule);
     const his = row.sample ? 'SAMPLE (not his)' : `${money(row.quotedCents)}${row.pending ? ' (pending)' : ''}`;
     lines.push(`| ${row.id} | ${PRODUCTS[row.sku].title} | ${row.widthIn} x ${row.heightIn} | ${row.qty} | ${row.option ?? '-'} | ${e.unrounded.toFixed(6)} | ${money(e.unitCents)} | ${money(e.lineCents)} | ${his} |`);
@@ -130,7 +164,7 @@ export function expectedTable(rule) {
 
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
-export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, base = `https://${store}.myshopify.com` }) {
+export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, base = `https://${store}.myshopify.com` }) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const results = [];
@@ -141,7 +175,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
       await pw.first().fill(password);
       await Promise.all([page.waitForLoadState('load'), pw.first().press('Enter')]);
     }
-    for (const row of rows(rule)) {
+    for (const row of rows(rule, skus)) {
       const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null };
       try {
         await page.request.post(`${base}/cart/clear.js`);

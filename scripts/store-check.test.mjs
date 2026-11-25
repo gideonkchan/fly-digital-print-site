@@ -173,7 +173,7 @@ test('app-price: expected table is the rule to the cent, plus the half-cent SAMP
   const { rows, expected, expectedTable } = await import('./app-price.mjs');
   const rule = loadRule();
   const all = rows(rule);
-  assert.equal(all.length, 9);
+  assert.equal(all.length, 11);
   const s = all.find((r) => r.id === 'S');
   const e = expected(s, rule);
   assert.equal(e.unrounded, 8.125);
@@ -207,7 +207,7 @@ test('app-price: judgeRow and judgeAll give PASS, FAIL and NOT PROVEN', async ()
     return judgeRow(row, rule, { pageCents: u, cartUnitCents: u, cartLineCents: u * row.qty, cartQty: row.qty });
   });
   const t = judgeAll(trunc);
-  assert.equal(t.needs['rounding half up (rows 5, 6, 8 and sample S)'], 'FAIL');
+  assert.equal(t.needs['rounding half up (rows 5, 6, 8, S2, S3 and sample S)'], 'FAIL');
   assert.equal(t.overall, 'FAIL');
 
   // Quantity not read: 25 pieces each pay the 6 sq ft minimum.
@@ -231,4 +231,47 @@ test('app-price: judgeRow and judgeAll give PASS, FAIL and NOT PROVEN', async ()
   assert.equal(parsePrice('$1,234.56 USD'), 123456);
   assert.equal(parsePrice('Price: 8.13'), 813);
   assert.equal(parsePrice('no price'), null);
+});
+
+test('app-price: banner-only run (Inchworth free plan) judges what the banner can prove', async () => {
+  const { loadRule } = await import('./area-price.mjs');
+  const { rows, expected, judgeRow, judgeAll, skusFor, expectedTable, NOT_IN_RUN } = await import('./app-price.mjs');
+  const rule = loadRule();
+  const banner = rows(rule, skusFor('banner'));
+  assert.deepEqual(banner.map((r) => r.id), ['1', '2', '3', '4', 'S', 'S2', 'S3']);
+  assert.equal(rows(rule, skusFor('both')).length, 11);
+  assert.doesNotMatch(expectedTable(rule, skusFor('banner')), /coroplast/);
+
+  // The banner SAMPLES: S2 tells nearest from truncation, S3 tells unit x qty from a rounded line.
+  const s2 = expected(banner.find((r) => r.id === 'S2'), rule);
+  assert.deepEqual([s2.byRounding['half up'], s2.byRounding.truncate], [803, 802]);
+  const s3 = expected(banner.find((r) => r.id === 'S3'), rule);
+  assert.deepEqual([s3.unitCents, s3.lineCents], [813, 2439]);
+  // None of the banner rows is under 6 sq ft, so a 6 sq ft minimum in the app never binds.
+  for (const r of banner) assert.ok((r.widthIn * r.heightIn) / 144 >= 6, `row ${r.id}`);
+
+  const good = (row) => {
+    const e = expected(row, rule);
+    return judgeRow(row, rule, { pageCents: e.unitCents, cartUnitCents: e.unitCents, cartLineCents: e.lineCents, cartQty: row.qty });
+  };
+  const pass = judgeAll(banner.map(good));
+  assert.equal(pass.overall, 'PASS');
+  assert.equal(pass.partial, true);
+  assert.deepEqual(pass.products, ['Lab check banner 13oz']);
+  assert.equal(pass.needs["per-line minimum reads Quantity (row 8, coroplast; row 4 can't tell)"], NOT_IN_RUN);
+  assert.equal(pass.needs['rounding half up (rows S2, S3 and sample S)'], 'PASS');
+
+  // Line rounded as a whole (24.38) instead of unit x qty (24.39): the quantity need fails.
+  const s3row = banner.find((r) => r.id === 'S3');
+  const wrongLine = banner.map((row) => (row === s3row ? judgeRow(row, rule, { pageCents: 813, cartUnitCents: 813, cartLineCents: 2438, cartQty: 3 }) : good(row)));
+  assert.equal(judgeAll(wrongLine).needs['cart quantity = Quantity field, line = unit x qty (row 4, sample S3)'], 'FAIL');
+
+  // A truncating app fails on S2 (8.02) even without the coroplast rows.
+  const s2row = banner.find((r) => r.id === 'S2');
+  const trunc = banner.map((row) => (row === s2row ? judgeRow(row, rule, { pageCents: 802, cartUnitCents: 802, cartLineCents: 802, cartQty: 1 }) : good(row)));
+  assert.equal(judgeAll(trunc).overall, 'FAIL');
+
+  // Nothing read: NOT PROVEN, never a pass by omission.
+  const none = judgeAll(banner.map((row) => judgeRow(row, rule, { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null })));
+  assert.equal(none.overall, 'NOT PROVEN');
 });
