@@ -344,6 +344,8 @@ CHECKS['app-price'] = async ({ store, token }) => {
   console.log(rule.status);
   console.log(`App: ${app.name}. Products in this run: ${skus ? 'banner only (free plan: 1 product or 1 calculator)' : 'banner and coroplast'}`);
   console.log(expectedTable(rule, skus));
+  // Printed before the browser run so a run that stops early still lists them (Site Review nit on #34).
+  for (const r of app.adminReads ?? []) console.log(`Read in ${app.name}'s admin this run: ${r}`);
   const password = process.env.SHOPIFY_DEV_STOREFRONT_PASSWORD;
   if (!password) fail('app-price: no storefront password secret, so the browser run cannot open the store; use the table above as the manual checklist (NOT PROVEN until run)');
   const pubs = (await q(PUBLICATIONS)).publications.nodes;
@@ -384,7 +386,6 @@ CHECKS['app-price'] = async ({ store, token }) => {
   for (const r of results) console.log(`${r.verdict.padEnd(10)} row ${r.id}: expected ${r.expectedUnit} each / ${r.expectedLine}; rounding seen: ${r.rounding ?? '-'}${r.notes.length ? `; ${r.notes.join('; ')}` : ''}`);
   const { needs, overall, products, partial } = judgeAll(results);
   console.log(BASIC_CAVEAT);
-  for (const r of app.adminReads ?? []) console.log(`Read in ${app.name}'s admin this run: ${r}`);
   for (const [k, v] of Object.entries(needs)) console.log(`${v}: ${k}`);
   if (overall !== 'PASS') fail(`app-price: ${overall} (a NOT PROVEN counts as a fail)`);
   if (partial) console.log(`PASS for ${products.join(', ')} only: the needs marked ${NOT_IN_RUN} are not proven and need the other product.`);
