@@ -437,8 +437,14 @@ test('app-price: the log names where a page went, and a cart read that is not JS
   assert.equal(pathOf(`${base}/password`, base), '/password');
   assert.equal(pathOf('https://checkout.example.com/c/abc?key=k', base), 'another site (checkout.example.com)');
   assert.equal(pathOf('not a url', base), 'unknown');
-  const fake = (type, url, body) => ({ get: async () => ({ headers: () => (type ? { 'content-type': type } : {}), status: () => 200, url: () => url, json: async () => body }) });
+  const fake = (type, url, body, status = 200) => ({ get: async () => ({ headers: () => (type ? { 'content-type': type } : {}), status: () => status, ok: () => status >= 200 && status < 300, url: () => url, json: async () => body }) });
   assert.deepEqual(await readCart(fake('application/json; charset=utf-8', `${base}/cart.js`, { items: [] }), base), { items: [] });
   await assert.rejects(readCart(fake('text/html; charset=utf-8', `${base}/password`, null), base), /cart\.js answered 200 text\/html; charset=utf-8 at \/password, not the cart/);
   await assert.rejects(readCart(fake('', `${base}/cart.js`, null), base), /no type/);
+  await assert.rejects(readCart(fake('application/json', `${base}/cart.js`, { status: 'bad' }, 422), base), /cart\.js answered 422 application\/json/);
+  const { onPassword } = await import('./app-price.mjs');
+  assert.equal(onPassword(`${base}/password`), true);
+  assert.equal(onPassword(`${base}/products/x?return_to=/password`), false);
+  assert.equal(onPassword(`${base}/products/password-banner`), false);
+  assert.equal(onPassword('nope'), false);
 });

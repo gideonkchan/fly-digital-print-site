@@ -283,11 +283,20 @@ export function pathOf(url, base) {
   }
 }
 
+// Whether a URL is the store's password page (its path exactly, not a query or a handle).
+export function onPassword(url) {
+  try {
+    return new URL(url).pathname === '/password';
+  } catch {
+    return false;
+  }
+}
+
 // /cart.js as JSON, or an error that says what came back instead (status, final path, content type).
 export async function readCart(request, base) {
   const res = await request.get(`${base}/cart.js`);
   const type = res.headers()['content-type'] ?? '';
-  if (!type.includes('json')) throw new Error(`cart.js answered ${res.status()} ${type || 'no type'} at ${pathOf(res.url(), base)}, not the cart`);
+  if (!res.ok() || !type.includes('json')) throw new Error(`cart.js answered ${res.status()} ${type || 'no type'} at ${pathOf(res.url(), base)}, not the cart`);
   return res.json();
 }
 
@@ -301,7 +310,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
     // The dev store's password page; signed in again whenever a page lands back on it, so one
     // row that loses the storefront session can't spoil the rows after it.
     const signIn = async () => {
-      if (!/\/password/.test(page.url())) await page.goto(`${base}/password`);
+      if (!onPassword(page.url())) await page.goto(`${base}/password`);
       const pw = page.locator('input[type="password"]');
       if (await pw.count()) {
         await pw.first().fill(password);
@@ -314,10 +323,12 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
       try {
         await page.request.post(`${base}/cart/clear.js`);
         await page.goto(`${base}/products/${handles[row.sku]}`);
-        if (/\/password/.test(page.url())) {
+        if (onPassword(page.url())) {
           console.log(`row ${row.id}: storefront asked for the password again; signing in`);
           await signIn();
           await page.goto(`${base}/products/${handles[row.sku]}`);
+          // 2: a rejected password says so, instead of showing up later as "no width field".
+          if (onPassword(page.url())) throw new Error('storefront password not accepted');
         }
         // The labelled field if there is one, else the first input/select whose name,
         // placeholder or aria-label fits (Measura's own width/height fields).
@@ -354,10 +365,10 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         if (await appPrice.count()) seen.pageCents = parsePrice(await appPrice.last().innerText());
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}.png`, fullPage: false });
         await page.locator('form[action*="/cart/add"] [type="submit"]').first().click();
+        await page.waitForTimeout(2000);
         await page.waitForLoadState('load').catch(() => {});
         console.log(`row ${row.id}: after "Add to cart" the page is ${pathOf(page.url(), base)}`);
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}-after.png`, fullPage: false });
-        await page.waitForTimeout(2000);
         if (seen.qtyVia === 'cart' && row.qty !== 1) {
           const ch = await page.request.post(`${base}/cart/change.js`, { data: cartQtyChange(row.qty) });
           if (!ch.ok()) throw new Error(`cart quantity change refused (${ch.status()})`);
