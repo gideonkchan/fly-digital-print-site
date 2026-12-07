@@ -8,7 +8,7 @@
 import { areaPrice, loadRule, money, quoteNote, rowLabel } from './area-price.mjs';
 import { compareDuplicate, sourceDraft, VALID_UNTIL } from './reorder-dup.mjs';
 import { judgeQuote, quoteInput, SAMPLE_DISCOUNT_PCT } from './quote-flow.mjs';
-import { BASIC_CAVEAT, NOT_IN_RUN, PRODUCTS, adminVariantCents, appFor, expectedTable, judgeAll, skusFor, storefrontRun } from './app-price.mjs';
+import { BASIC_CAVEAT, NOT_IN_RUN, PRODUCTS, adminVariantCents, appFor, expectedTable, judgeAll, skusFor, storefrontRun, testProductInput } from './app-price.mjs';
 import { SAMPLE, cleanupSample, companyInput, draftForLocation, judgeTax, locationInput } from './company-tax.mjs';
 
 const API_VERSION = '2026-10';
@@ -119,7 +119,11 @@ const readTotals = (d) => ({
   shipping: d.totalShippingPriceSet.shopMoney.amount,
 });
 
-const APP_PRODUCTS = `query($q: String!, $pub: ID!) { products(first: 5, query: $q) { nodes { id title handle status onlineStore: publishedOnPublication(publicationId: $pub) variants(first: 20) { nodes { legacyResourceId price } } } } }`;
+const APP_PRODUCT_FIELDS = 'id title handle status onlineStore: publishedOnPublication(publicationId: $pub) variants(first: 20) { nodes { legacyResourceId price } }';
+const APP_PRODUCTS = `query($q: String!, $pub: ID!) { products(first: 5, query: $q) { nodes { ${APP_PRODUCT_FIELDS} } } }`;
+const APP_PRODUCT = `query($id: ID!, $pub: ID!) { product(id: $id) { ${APP_PRODUCT_FIELDS} } }`;
+const PRODUCT_CREATE = `mutation($product: ProductCreateInput!) { productCreate(product: $product) { product { id variants(first: 1) { nodes { id } } } userErrors { field message } } }`;
+const VARIANTS_UPDATE = `mutation($productId: ID!, $variants: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } } }`;
 const PUBLICATIONS = `{ publications(first: 20) { nodes { id name } } }`;
 const PRODUCT_STATUS = `mutation($product: ProductUpdateInput!) { productUpdate(product: $product) { product { id status } userErrors { message } } }`;
 const PUBLISH = (verb) => `mutation($id: ID!, $pub: ID!) { ${verb}(id: $id, input: [{ publicationId: $pub }]) { userErrors { message } } }`;
@@ -331,6 +335,24 @@ const CHECKS = {
   },
 };
 
+// A test product the store lacks (the click list's product step was never done) is made here,
+// as a hidden draft at its rate per square foot (testProductInput), and read back by id because
+// the product search can lag behind a new product. It stays as a draft after the run, like the
+// click list's products; the price app's rule on it is still set by hand in the app's admin.
+const userErrors = (r) => (r.userErrors ?? []).map((e) => e.message).join('; ');
+export async function findOrMakeTestProduct(q, sku, pub, log = console.log) {
+  const { product, variant } = testProductInput(sku);
+  const r = await q(APP_PRODUCTS, { q: `title:'${product.title}'`, pub });
+  const hit = r.products.nodes.find((n) => n.title === product.title);
+  if (hit) return hit;
+  const c = (await q(PRODUCT_CREATE, { product })).productCreate;
+  if (userErrors(c) || !c.product) throw new Error(`app-price: productCreate: ${userErrors(c) || 'no product returned'}`);
+  const u = (await q(VARIANTS_UPDATE, { productId: c.product.id, variants: [{ id: c.product.variants.nodes[0].id, ...variant }] })).productVariantsBulkUpdate;
+  if (userErrors(u)) throw new Error(`app-price: "${product.title}" (${c.product.id}) was made but its price was not set, so fix or remove it by hand before the next run: ${userErrors(u)}`);
+  log(`Made the test product "${product.title}" as a hidden draft at US$${variant.price} (it was missing). Its price rule in the app is still set by hand.`);
+  return (await q(APP_PRODUCT, { id: c.product.id, pub })).product;
+}
+
 // Check (i) through the app (T823): the two test products are made active and put on the Online
 // Store channel for the run (the dev store is password-protected, so nobody outside sees them),
 // the storefront run reads the product page and the cart for each row, then both go back to how
@@ -352,10 +374,8 @@ CHECKS['app-price'] = async ({ store, token }) => {
   const online = pubs.find((p) => p.name === 'Online Store');
   if (!online) fail('app-price: no Online Store publication');
   const found = {};
-  for (const [sku, p] of Object.entries(PRODUCTS).filter(([k]) => !skus || skus.includes(k))) {
-    const r = await q(APP_PRODUCTS, { q: `title:'${p.title}'`, pub: online.id });
-    const hit = r.products.nodes.find((n) => n.title === p.title);
-    if (!hit) fail(`app-price: test product "${p.title}" not found (T866 product step not done?)`);
+  for (const sku of Object.keys(PRODUCTS).filter((k) => !skus || skus.includes(k))) {
+    const hit = await findOrMakeTestProduct(q, sku, online.id);
     found[sku] = { ...hit, published: hit.onlineStore };
   }
   const restore = [];
