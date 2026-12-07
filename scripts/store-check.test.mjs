@@ -398,3 +398,34 @@ test('app-price: findOrMakeTestProduct reads first, makes only when missing, and
     productVariantsBulkUpdate: () => ({ productVariantsBulkUpdate: { userErrors: [{ message: 'Price is invalid' }] } }),
   }), '101-1001', 'pub', () => {}), /Lab check banner 13oz.*made but its price was not set.*Price is invalid/);
 });
+
+test('app-price: with no quantity box, the cart line quantity is set through the cart', async () => {
+  const { cartQtyChange } = await import('./app-price.mjs');
+  assert.deepEqual(cartQtyChange(10), { line: 1, quantity: 10 });
+  assert.deepEqual(cartQtyChange(3), { line: 1, quantity: 3 });
+  for (const bad of [0, -1, 2.5, '3', null]) assert.throws(() => cartQtyChange(bad), /bad quantity/);
+});
+
+test('app-price: quantity set through the cart is never a PASS for quantity, nor a FAIL from the page at 1', async () => {
+  const { judgeRow } = await import('./app-price.mjs');
+  const { loadRule } = await import('./area-price.mjs');
+  const rule = loadRule();
+  // S3: 24 x 39 in, qty 3, banner: 8.13 each, 24.39 line. Correct cart, quantity set by the check.
+  const s3 = { id: 'S3', sku: '101-1001', widthIn: 24, heightIn: 39, qty: 3, sample: true };
+  const good = { pageCents: 813, cartUnitCents: 813, cartLineCents: 2439, cartQty: 3, cartVariantLineCents: 375 };
+  assert.equal(judgeRow(s3, rule, { ...good, qtyVia: 'page' }).verdict, 'PASS');
+  const viaCart = judgeRow(s3, rule, { ...good, qtyVia: 'cart' });
+  assert.equal(viaCart.verdict, 'NOT PROVEN');
+  assert.match(viaCart.notes.join(' '), /quantity set in the cart by the check/);
+  // A wrong cart line is still a FAIL on the cart path.
+  assert.equal(judgeRow(s3, rule, { ...good, cartLineCents: 2438, qtyVia: 'cart' }).verdict, 'FAIL');
+  // Quantity 1 on the cart path is judged as usual.
+  const s1 = { id: 'S', sku: '101-1001', widthIn: 24, heightIn: 39, qty: 1, sample: true };
+  assert.equal(judgeRow(s1, rule, { pageCents: 813, cartUnitCents: 813, cartLineCents: 813, cartQty: 1, cartVariantLineCents: 125, qtyVia: 'cart' }).verdict, 'PASS');
+  // A row whose minimum depends on its quantity: 12 x 12 in, qty 10 (1 sq ft each, 10 sq ft line).
+  // At quantity 1 the page shows the 6 sq ft minimum (7.50), not 1.25 each: NOT PROVEN, never FAIL.
+  const small = { id: 'X', sku: '101-1001', widthIn: 12, heightIn: 12, qty: 10, sample: true };
+  const r = judgeRow(small, rule, { pageCents: 750, cartUnitCents: 125, cartLineCents: 1250, cartQty: 10, cartVariantLineCents: 1250, qtyVia: 'cart' });
+  assert.equal(r.verdict, 'NOT PROVEN');
+  assert.match(r.notes.join(' '), /minimum depends on its quantity/);
+});
