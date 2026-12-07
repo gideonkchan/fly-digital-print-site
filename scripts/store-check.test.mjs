@@ -448,3 +448,31 @@ test('app-price: the log names where a page went, and a cart read that is not JS
   assert.equal(onPassword(`${base}/products/password-banner`), false);
   assert.equal(onPassword('nope'), false);
 });
+
+test('app-price: cart calls from inside the page, and a 429 waits as the store asks', async () => {
+  const { responseFrom, inPageRequest, retryAfterMs, readCart } = await import('./app-price.mjs');
+  const base = 'https://midas-print-test.myshopify.com';
+  const r = responseFrom({ status: 200, url: `${base}/cart.js`, type: 'application/json', text: '{"items":[]}' });
+  assert.equal(r.ok(), true);
+  assert.deepEqual(await r.json(), { items: [] });
+  assert.equal(responseFrom({ status: 429, url: `${base}/cart.js`, type: 'text/html', text: '<!DOCTYPE html>' }).ok(), false);
+  // inPageRequest hands the URL, method and body to the page and reads its answer back.
+  const seen = [];
+  const page = { evaluate: async (fn, args) => { seen.push(args); return { status: 200, url: args[0], type: 'application/json', text: '{"items":[{"quantity":3}]}' }; } };
+  const shop = inPageRequest(page);
+  assert.deepEqual(await readCart(shop, base), { items: [{ quantity: 3 }] });
+  await shop.post(`${base}/cart/change.js`, { data: { line: 1, quantity: 3 } });
+  assert.deepEqual(seen, [[`${base}/cart.js`, 'GET', null], [`${base}/cart/change.js`, 'POST', { line: 1, quantity: 3 }]]);
+  // Retry-After: seconds, capped at 60; missing or bad means 10.
+  assert.equal(retryAfterMs('5'), 5000);
+  assert.equal(retryAfterMs('600'), 60000);
+  assert.equal(retryAfterMs(undefined), 10000);
+  assert.equal(retryAfterMs('soon'), 10000);
+  assert.equal(retryAfterMs('-1'), 10000);
+  // The whole run's 429 waiting fits the job: 3 minutes at most.
+  const { THROTTLE_BUDGET_MS } = await import('./app-price.mjs');
+  assert.equal(THROTTLE_BUDGET_MS, 180000);
+  // A failed in-page call says where the page was.
+  const broken = inPageRequest({ url: () => 'https://checkout.example.com/x', evaluate: async () => { throw new Error('Execution context was destroyed'); } });
+  await assert.rejects(broken.get(`${base}/cart.js`), /cart call GET \/cart\.js failed from the page at another site \(checkout\.example\.com\): Execution context was destroyed/);
+});
