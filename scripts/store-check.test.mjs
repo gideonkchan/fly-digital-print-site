@@ -398,3 +398,10 @@ test('app-price: findOrMakeTestProduct reads first, makes only when missing, and
     productVariantsBulkUpdate: () => ({ productVariantsBulkUpdate: { userErrors: [{ message: 'Price is invalid' }] } }),
   }), '101-1001', 'pub', () => {}), /Lab check banner 13oz.*made but its price was not set.*Price is invalid/);
 });
+
+test('app-price: with no quantity box, the cart line quantity is set through the cart', async () => {
+  const { cartQtyChange } = await import('./app-price.mjs');
+  assert.deepEqual(cartQtyChange(10), { line: 1, quantity: 10 });
+  assert.deepEqual(cartQtyChange(3), { line: 1, quantity: 3 });
+  for (const bad of [0, -1, 2.5, '3', null]) assert.throws(() => cartQtyChange(bad), /bad quantity/);
+});

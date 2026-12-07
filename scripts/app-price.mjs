@@ -258,6 +258,13 @@ export function variantLineCents(items, variantCents) {
   return n;
 }
 
+// The /cart/change.js body that sets the cart's only line to qty (Shopify's AJAX cart API; line
+// is 1-based).
+export function cartQtyChange(qty) {
+  if (!Number.isInteger(qty) || qty < 1) throw new Error(`app-price: bad quantity ${qty}`);
+  return { line: 1, quantity: qty };
+}
+
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
 export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), variantCents = null, base = `https://${store}.myshopify.com` }) {
@@ -272,7 +279,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
       await Promise.all([page.waitForLoadState('load'), pw.first().press('Enter')]);
     }
     for (const row of rows(rule, skus)) {
-      const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null, cartVariantLineCents: null };
+      const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null, cartVariantLineCents: null, qtyVia: 'page' };
       try {
         await page.request.post(`${base}/cart/clear.js`);
         await page.goto(`${base}/products/${handles[row.sku]}`);
@@ -293,7 +300,13 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         };
         await (await field('width')).fill(String(row.widthIn));
         await (await field('height')).fill(String(row.heightIn));
-        await (await field('qty')).fill(String(row.qty));
+        // Some themes have no quantity box on the product page (the test store's theme has none):
+        // then the line is added as 1 and its cart quantity set after, as a customer would in the
+        // cart. The page price is then read at quantity 1, which equals the per-unit price when
+        // the row's 6 sq ft minimum doesn't depend on the quantity (every banner row).
+        const qtyBox = await field('qty').catch(() => null);
+        if (qtyBox) await qtyBox.fill(String(row.qty));
+        else seen.qtyVia = 'cart';
         if (row.option) await (await field('thickness')).selectOption({ label: row.option });
         await page.keyboard.press('Tab');
         await page.waitForTimeout(1500);
@@ -303,6 +316,11 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}.png`, fullPage: false });
         await page.locator('form[action*="/cart/add"] [type="submit"]').first().click();
         await page.waitForTimeout(2000);
+        if (seen.qtyVia === 'cart' && row.qty !== 1) {
+          const ch = await page.request.post(`${base}/cart/change.js`, { data: cartQtyChange(row.qty) });
+          if (!ch.ok()) throw new Error(`cart quantity change refused (${ch.status()})`);
+          await page.waitForTimeout(2000);
+        }
         const cart = await (await page.request.get(`${base}/cart.js`)).json();
         const items = cart.items ?? [];
         // An empty cart means "Add to cart" didn't add (button or app blocked it): no line was
@@ -315,7 +333,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         // line. Not the cart's original_price: with a cart transform it may be the app's price.
         seen.cartVariantLineCents = variantLineCents(items, variantCents);
         const props = Object.keys(items[0].properties ?? {}).filter((k) => !k.startsWith('_'));
-        console.log(`row ${row.id}: cart line properties: ${props.length ? props.join(', ') : 'none'}`);
+        console.log(`row ${row.id}: quantity set on the ${seen.qtyVia === 'cart' ? 'cart (no quantity box on the page)' : 'product page'}; cart line properties: ${props.length ? props.join(', ') : 'none'}`);
       } catch (err) {
         console.log(`row ${row.id}: ${String(err.message).split('\n')[0]}`);
       }
