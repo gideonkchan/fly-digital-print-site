@@ -20,6 +20,30 @@ export const PRODUCTS = {
 };
 export const FIELDS = { width: 'Width (in)', height: 'Height (in)', qty: 'Quantity', thickness: 'Thickness' };
 
+// Each test product's own (variant) price: its rate per square foot. Every cart line pays for at
+// least 6 sq ft, so no row's unit price or line total is that low (the cheapest unit is a 6 sq ft
+// banner at 7.50; row 8's pieces are 2.83 sq ft each but share one line's minimum). A cart that
+// charges the variant price, meaning the app changed nothing, never matches a row by chance.
+const VARIANT_PRICE = { '101-1001': '1.25', '601-1022': '3.95' };
+
+// What the check makes when the test store lacks a test product: a hidden draft (never on the
+// Online Store outside a run), one variant with the product's SKU, untracked stock so the cart
+// accepts it, at its rate per square foot. The price app's rule is still set by hand in its admin.
+export function testProductInput(sku) {
+  const p = PRODUCTS[sku];
+  if (!p) throw new Error(`app-price: unknown test product "${sku}"`);
+  return {
+    product: {
+      title: p.title,
+      status: 'DRAFT',
+      vendor: 'Lab check',
+      tags: ['lab-check', 'app-price'],
+      descriptionHtml: '<p>Test product for the store price check. Not for sale.</p>',
+    },
+    variant: { price: VARIANT_PRICE[sku], inventoryPolicy: 'CONTINUE', inventoryItem: { sku, tracked: false } },
+  };
+}
+
 // Which price app is on the dev store (T866: FormulaPrice free, else Measura free; Apippa was
 // T823). Both new apps were read from their public pages only (25 Nov): neither publishes its
 // widget's markup (FormulaPrice's demo store is password-protected), so each profile names the

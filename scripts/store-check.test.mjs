@@ -323,3 +323,78 @@ test('variant price comes from the Admin API, not the cart (Site Review low on #
   assert.equal(variantLineCents([{ variant_id: 999, quantity: 1 }], cents), null);
   assert.equal(variantLineCents([{ variant_id: 111, quantity: 1 }], null), null);
 });
+
+test('app-price: a missing test product is made as a hidden draft at a price no row can equal', async () => {
+  const { testProductInput, PRODUCTS, rows } = await import('./app-price.mjs');
+  const { loadRule } = await import('./area-price.mjs');
+  const rule = loadRule();
+  for (const sku of Object.keys(PRODUCTS)) {
+    const input = testProductInput(sku);
+    assert.equal(input.product.title, PRODUCTS[sku].title);
+    assert.equal(input.product.status, 'DRAFT');
+    assert.equal(input.variant.inventoryItem.sku, sku);
+    assert.equal(input.variant.inventoryItem.tracked, false);
+    assert.equal(input.variant.inventoryPolicy, 'CONTINUE');
+    // A cart that charges the variant price (the app did nothing) must never match a row.
+    const { formulaUnit } = await import('./app-price.mjs');
+    for (const r of rows(rule, [sku])) {
+      const variantCents = Math.round(Number(input.variant.price) * 100);
+      const unitCents = Math.round(formulaUnit(r) * 100);
+      assert.ok(variantCents < unitCents, `row ${r.id}: unit`);
+      assert.notEqual(variantCents * r.qty, unitCents * r.qty, `row ${r.id}: line`);
+    }
+  }
+  assert.throws(() => testProductInput('999'), /unknown test product/);
+});
+
+test('app-price: findOrMakeTestProduct reads first, makes only when missing, and stops on errors', async () => {
+  const { findOrMakeTestProduct } = await import('./store-check.mjs');
+  const fakeAdmin = (store, script) => async (query, variables) => {
+    const name = /^\s*(mutation|query)?[^{]*\{\s*(\w+)/.exec(query)[2];
+    store.calls.push({ name, variables });
+    return script[name](variables);
+  };
+  const node = { id: 'gid://shopify/Product/1', title: 'Lab check banner 13oz', handle: 'lab-check-banner-13oz', status: 'DRAFT', onlineStore: false, variants: { nodes: [{ legacyResourceId: '11', price: '1.25' }] } };
+  // Found: no write.
+  const s1 = { calls: [] };
+  const hit = await findOrMakeTestProduct(fakeAdmin(s1, { products: () => ({ products: { nodes: [node] } }) }), '101-1001', 'pub', () => {});
+  assert.equal(hit.id, node.id);
+  assert.deepEqual(s1.calls.map((c) => c.name), ['products']);
+  // Missing: create, set the variant, read back by id.
+  const s2 = { calls: [] };
+  const logs = [];
+  const made = await findOrMakeTestProduct(fakeAdmin(s2, {
+    products: () => ({ products: { nodes: [{ ...node, title: 'Lab check banner 13oz copy' }] } }),
+    productCreate: () => ({ productCreate: { product: { id: node.id, variants: { nodes: [{ id: 'gid://shopify/ProductVariant/11' }] } }, userErrors: [] } }),
+    productVariantsBulkUpdate: () => ({ productVariantsBulkUpdate: { userErrors: [] } }),
+    product: () => ({ product: node }),
+  }), '101-1001', 'pub', (l) => logs.push(l));
+  assert.equal(made.id, node.id);
+  assert.equal(made.made, true);
+  assert.equal(hit.made, undefined);
+  assert.deepEqual(s2.calls.map((c) => c.name), ['products', 'productCreate', 'productVariantsBulkUpdate', 'product']);
+  assert.equal(s2.calls[1].variables.product.status, 'DRAFT');
+  assert.equal(s2.calls[2].variables.variants[0].id, 'gid://shopify/ProductVariant/11');
+  assert.equal(s2.calls[2].variables.variants[0].price, '1.25');
+  assert.match(logs.join('\n'), /hidden draft/);
+  // A refused create stops the run with Shopify's message.
+  const s3 = { calls: [] };
+  await assert.rejects(findOrMakeTestProduct(fakeAdmin(s3, {
+    products: () => ({ products: { nodes: [] } }),
+    productCreate: () => ({ productCreate: { product: null, userErrors: [{ message: 'Title has already been taken' }] } }),
+  }), '101-1001', 'pub', () => {}), /productCreate: Title has already been taken/);
+  // A price update that throws (an Admin API error, not a userError) also names the product.
+  const s5 = { calls: [] };
+  await assert.rejects(findOrMakeTestProduct(fakeAdmin(s5, {
+    products: () => ({ products: { nodes: [] } }),
+    productCreate: () => ({ productCreate: { product: { id: node.id, variants: { nodes: [{ id: 'v' }] } }, userErrors: [] } }),
+    productVariantsBulkUpdate: () => { throw new Error('Admin API: Access denied'); },
+  }), '101-1001', 'pub', () => {}), /Lab check banner 13oz.*made but its price was not set.*Access denied/);
+  // A refused price update names the product left behind, so nobody trusts its price.
+  const s4 = { calls: [] };
+  await assert.rejects(findOrMakeTestProduct(fakeAdmin(s4, {
+    products: () => ({ products: { nodes: [] } }),
+    productCreate: () => ({ productCreate: { product: { id: node.id, variants: { nodes: [{ id: 'v' }] } }, userErrors: [] } }),
+    productVariantsBulkUpdate: () => ({ productVariantsBulkUpdate: { userErrors: [{ message: 'Price is invalid' }] } }),
+  }), '101-1001', 'pub', () => {}), /Lab check banner 13oz.*made but its price was not set.*Price is invalid/);
+});
