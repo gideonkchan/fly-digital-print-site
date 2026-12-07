@@ -300,6 +300,35 @@ export async function readCart(request, base) {
   return res.json();
 }
 
+// The cart calls go through fetch inside the loaded page, as the theme's own cart drawer does,
+// not through Playwright's separate request client: the storefront answered those with 429 (Too
+// Many Requests) on 7 Dec. responseFrom gives the in-page answer the shape readCart reads.
+export function responseFrom({ status, url, type, text }) {
+  return {
+    status: () => status,
+    ok: () => status >= 200 && status < 300,
+    url: () => url,
+    headers: () => (type ? { 'content-type': type } : {}),
+    json: async () => JSON.parse(text),
+  };
+}
+
+export function inPageRequest(page) {
+  const call = (method) => async (url, opts = {}) => responseFrom(await page.evaluate(async ([u, m, data]) => {
+    const r = await fetch(u, { method: m, headers: data ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' }, body: data ? JSON.stringify(data) : undefined, credentials: 'same-origin' });
+    return { status: r.status, url: r.url, type: r.headers.get('content-type') || '', text: await r.text() };
+  }, [url, method, opts.data ?? null]));
+  return { get: call('GET'), post: call('POST') };
+}
+
+// How long to wait after a 429, from its Retry-After header (seconds): at most 60 s, 10 s when
+// the header is missing or not a number.
+export function retryAfterMs(value) {
+  const n = Number(value);
+  if (value == null || value === '' || !Number.isFinite(n) || n < 0) return 10000;
+  return Math.min(n, 60) * 1000;
+}
+
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
 export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), variantCents = null, base = `https://${store}.myshopify.com` }) {
@@ -321,12 +350,25 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
     for (const row of rows(rule, skus)) {
       const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null, cartVariantLineCents: null, qtyVia: 'page' };
       try {
-        await page.request.post(`${base}/cart/clear.js`);
-        await page.goto(`${base}/products/${handles[row.sku]}`);
+        const shop = inPageRequest(page);
+        // A product page load that the store throttles (429) waits as the store asks, once.
+        const openProduct = async () => {
+          const url = `${base}/products/${handles[row.sku]}`;
+          let res = await page.goto(url);
+          if (res?.status() === 429) {
+            const wait = retryAfterMs(res.headers()['retry-after']);
+            console.log(`row ${row.id}: product page answered 429; waiting ${wait / 1000} s as the store asks`);
+            await page.waitForTimeout(wait);
+            res = await page.goto(url);
+          }
+          if (res && !res.ok()) console.log(`row ${row.id}: product page answered ${res.status()}`);
+        };
+        await openProduct();
+        await shop.post(`${base}/cart/clear.js`);
         if (onPassword(page.url())) {
           console.log(`row ${row.id}: storefront asked for the password again; signing in`);
           await signIn();
-          await page.goto(`${base}/products/${handles[row.sku]}`);
+          await openProduct();
           // 2: a rejected password says so, instead of showing up later as "no width field".
           if (onPassword(page.url())) throw new Error('storefront password not accepted');
         }
@@ -370,11 +412,11 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         console.log(`row ${row.id}: after "Add to cart" the page is ${pathOf(page.url(), base)}`);
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}-after.png`, fullPage: false });
         if (seen.qtyVia === 'cart' && row.qty !== 1) {
-          const ch = await page.request.post(`${base}/cart/change.js`, { data: cartQtyChange(row.qty) });
+          const ch = await shop.post(`${base}/cart/change.js`, { data: cartQtyChange(row.qty) });
           if (!ch.ok()) throw new Error(`cart quantity change refused (${ch.status()})`);
           await page.waitForTimeout(2000);
         }
-        const cart = await readCart(page.request, base);
+        const cart = await readCart(shop, base);
         const items = cart.items ?? [];
         // An empty cart means "Add to cart" didn't add (button or app blocked it): no line was
         // read, so NOT PROVEN, not a FAIL of the price (Site Review low 2 on #29).
@@ -393,7 +435,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
       results.push(judgeRow(row, rule, seen));
     }
   } finally {
-    await page.request.post(`${base}/cart/clear.js`).catch(() => {});
+    if (page.url().startsWith(base)) await inPageRequest(page).post(`${base}/cart/clear.js`).catch(() => {});
     await browser.close();
   }
   return results;
