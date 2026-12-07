@@ -127,7 +127,7 @@
             {
               "icon": "clock",
               "title": "Turnaround",
-              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time is based off of when artworks are received, not by order date/time."
+              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time begins once the final proof is approved (or waived), not at the time of order."
             },
             {
               "icon": "spark",
@@ -4153,7 +4153,7 @@
           "tone": "tint",
           "eyebrow": "Trade Only - No Retail Customers Please",
           "heading": "FAQs in Printing",
-          "body": "Artwork must be in CMYK color mode to get accurate printing. Turnaround time is based off of when artworks are received, not by order date/time.",
+          "body": "Artwork must be in CMYK color mode to get accurate printing. Turnaround time begins once the final proof is approved (or waived), not at the time of order.",
           "cta": {
             "label": "Request a quote",
             "page": "get-a-quote"
