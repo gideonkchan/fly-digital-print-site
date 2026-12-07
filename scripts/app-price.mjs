@@ -273,6 +273,33 @@ export function cartQtyChange(qty) {
   return { line: 1, quantity: qty };
 }
 
+// Where a page is, for the log: the path on the store, or "another site (<host>)". Never the query.
+export function pathOf(url, base) {
+  try {
+    const u = new URL(url);
+    return u.origin === new URL(base).origin ? u.pathname : `another site (${u.host})`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+// Whether a URL is the store's password page (its path exactly, not a query or a handle).
+export function onPassword(url) {
+  try {
+    return new URL(url).pathname === '/password';
+  } catch {
+    return false;
+  }
+}
+
+// /cart.js as JSON, or an error that says what came back instead (status, final path, content type).
+export async function readCart(request, base) {
+  const res = await request.get(`${base}/cart.js`);
+  const type = res.headers()['content-type'] ?? '';
+  if (!res.ok() || !type.includes('json')) throw new Error(`cart.js answered ${res.status()} ${type || 'no type'} at ${pathOf(res.url(), base)}, not the cart`);
+  return res.json();
+}
+
 // ---- Storefront run (Playwright). Needs SHOPIFY_DEV_STOREFRONT_PASSWORD (the dev store's
 // password page) and the product handles, which the Admin step finds by title.
 export async function storefrontRun({ store, password, handles, rule, chromium, shotsDir, skus = null, app = appFor('formulaprice'), variantCents = null, base = `https://${store}.myshopify.com` }) {
@@ -280,17 +307,29 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const results = [];
   try {
-    await page.goto(`${base}/password`);
-    const pw = page.locator('input[type="password"]');
-    if (await pw.count()) {
-      await pw.first().fill(password);
-      await Promise.all([page.waitForLoadState('load'), pw.first().press('Enter')]);
-    }
+    // The dev store's password page; signed in again whenever a page lands back on it, so one
+    // row that loses the storefront session can't spoil the rows after it.
+    const signIn = async () => {
+      if (!onPassword(page.url())) await page.goto(`${base}/password`);
+      const pw = page.locator('input[type="password"]');
+      if (await pw.count()) {
+        await pw.first().fill(password);
+        await Promise.all([page.waitForLoadState('load'), pw.first().press('Enter')]);
+      }
+    };
+    await signIn();
     for (const row of rows(rule, skus)) {
       const seen = { pageCents: null, cartUnitCents: null, cartLineCents: null, cartQty: null, cartVariantLineCents: null, qtyVia: 'page' };
       try {
         await page.request.post(`${base}/cart/clear.js`);
         await page.goto(`${base}/products/${handles[row.sku]}`);
+        if (onPassword(page.url())) {
+          console.log(`row ${row.id}: storefront asked for the password again; signing in`);
+          await signIn();
+          await page.goto(`${base}/products/${handles[row.sku]}`);
+          // 2: a rejected password says so, instead of showing up later as "no width field".
+          if (onPassword(page.url())) throw new Error('storefront password not accepted');
+        }
         // The labelled field if there is one, else the first input/select whose name,
         // placeholder or aria-label fits (Measura's own width/height fields).
         const field = async (key) => {
@@ -327,12 +366,15 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
         if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}.png`, fullPage: false });
         await page.locator('form[action*="/cart/add"] [type="submit"]').first().click();
         await page.waitForTimeout(2000);
+        await page.waitForLoadState('load').catch(() => {});
+        console.log(`row ${row.id}: after "Add to cart" the page is ${pathOf(page.url(), base)}`);
+        if (shotsDir) await page.screenshot({ path: `${shotsDir}/app-row-${row.id}-after.png`, fullPage: false });
         if (seen.qtyVia === 'cart' && row.qty !== 1) {
           const ch = await page.request.post(`${base}/cart/change.js`, { data: cartQtyChange(row.qty) });
           if (!ch.ok()) throw new Error(`cart quantity change refused (${ch.status()})`);
           await page.waitForTimeout(2000);
         }
-        const cart = await (await page.request.get(`${base}/cart.js`)).json();
+        const cart = await readCart(page.request, base);
         const items = cart.items ?? [];
         // An empty cart means "Add to cart" didn't add (button or app blocked it): no line was
         // read, so NOT PROVEN, not a FAIL of the price (Site Review low 2 on #29).
