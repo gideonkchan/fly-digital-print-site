@@ -317,12 +317,18 @@ export function inPageRequest(page) {
   const call = (method) => async (url, opts = {}) => responseFrom(await page.evaluate(async ([u, m, data]) => {
     const r = await fetch(u, { method: m, headers: data ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' }, body: data ? JSON.stringify(data) : undefined, credentials: 'same-origin' });
     return { status: r.status, url: r.url, type: r.headers.get('content-type') || '', text: await r.text() };
-  }, [url, method, opts.data ?? null]));
+  }, [url, method, opts.data ?? null]).catch((err) => {
+    throw new Error(`cart call ${method} ${pathOf(url, url)} failed from the page at ${pathOf(page.url(), url)}: ${String(err.message).split('\n')[0]}`);
+  }));
   return { get: call('GET'), post: call('POST') };
 }
 
 // How long to wait after a 429, from its Retry-After header (seconds): at most 60 s, 10 s when
 // the header is missing or not a number.
+// The most the whole run waits on 429s, so the job (10 minutes, Playwright install included)
+// always ends with a verdict per row; past it, a throttled row is NOT PROVEN.
+export const THROTTLE_BUDGET_MS = 180000;
+
 export function retryAfterMs(value) {
   const n = Number(value);
   if (value == null || value === '' || !Number.isFinite(n) || n < 0) return 10000;
@@ -335,6 +341,7 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const results = [];
+  let throttleLeft = THROTTLE_BUDGET_MS;
   try {
     // The dev store's password page; signed in again whenever a page lands back on it, so one
     // row that loses the storefront session can't spoil the rows after it.
@@ -357,6 +364,8 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
           let res = await page.goto(url);
           if (res?.status() === 429) {
             const wait = retryAfterMs(res.headers()['retry-after']);
+            if (wait > throttleLeft) throw new Error(`product page answered 429 and the run's ${THROTTLE_BUDGET_MS / 1000} s wait budget is spent`);
+            throttleLeft -= wait;
             console.log(`row ${row.id}: product page answered 429; waiting ${wait / 1000} s as the store asks`);
             await page.waitForTimeout(wait);
             res = await page.goto(url);
@@ -364,7 +373,6 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
           if (res && !res.ok()) console.log(`row ${row.id}: product page answered ${res.status()}`);
         };
         await openProduct();
-        await shop.post(`${base}/cart/clear.js`);
         if (onPassword(page.url())) {
           console.log(`row ${row.id}: storefront asked for the password again; signing in`);
           await signIn();
@@ -372,6 +380,10 @@ export async function storefrontRun({ store, password, handles, rule, chromium, 
           // 2: a rejected password says so, instead of showing up later as "no width field".
           if (onPassword(page.url())) throw new Error('storefront password not accepted');
         }
+        // An empty cart before each row; a clear that fails ends the row NOT PROVEN, so an old line
+        // can never add to this row's total.
+        const cleared = await shop.post(`${base}/cart/clear.js`);
+        if (!cleared.ok()) throw new Error(`cart clear answered ${cleared.status()}`);
         // The labelled field if there is one, else the first input/select whose name,
         // placeholder or aria-label fits (Measura's own width/height fields).
         const field = async (key) => {

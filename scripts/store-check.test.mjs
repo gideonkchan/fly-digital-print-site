@@ -469,4 +469,10 @@ test('app-price: cart calls from inside the page, and a 429 waits as the store a
   assert.equal(retryAfterMs(undefined), 10000);
   assert.equal(retryAfterMs('soon'), 10000);
   assert.equal(retryAfterMs('-1'), 10000);
+  // The whole run's 429 waiting fits the job: 3 minutes at most.
+  const { THROTTLE_BUDGET_MS } = await import('./app-price.mjs');
+  assert.equal(THROTTLE_BUDGET_MS, 180000);
+  // A failed in-page call says where the page was.
+  const broken = inPageRequest({ url: () => 'https://checkout.example.com/x', evaluate: async () => { throw new Error('Execution context was destroyed'); } });
+  await assert.rejects(broken.get(`${base}/cart.js`), /cart call GET \/cart\.js failed from the page at another site \(checkout\.example\.com\): Execution context was destroyed/);
 });
