@@ -347,10 +347,16 @@ export async function findOrMakeTestProduct(q, sku, pub, log = console.log) {
   if (hit) return hit;
   const c = (await q(PRODUCT_CREATE, { product })).productCreate;
   if (userErrors(c) || !c.product) throw new Error(`app-price: productCreate: ${userErrors(c) || 'no product returned'}`);
-  const u = (await q(VARIANTS_UPDATE, { productId: c.product.id, variants: [{ id: c.product.variants.nodes[0].id, ...variant }] })).productVariantsBulkUpdate;
-  if (userErrors(u)) throw new Error(`app-price: "${product.title}" (${c.product.id}) was made but its price was not set, so fix or remove it by hand before the next run: ${userErrors(u)}`);
+  const leftBehind = (why) => new Error(`app-price: "${product.title}" (${c.product.id}) was made but its price was not set, so fix or remove it by hand before the next run: ${why}`);
+  let u;
+  try {
+    u = (await q(VARIANTS_UPDATE, { productId: c.product.id, variants: [{ id: c.product.variants.nodes[0].id, ...variant }] })).productVariantsBulkUpdate;
+  } catch (e) {
+    throw leftBehind(e.message);
+  }
+  if (userErrors(u)) throw leftBehind(userErrors(u));
   log(`Made the test product "${product.title}" as a hidden draft at US$${variant.price} (it was missing). Its price rule in the app is still set by hand.`);
-  return (await q(APP_PRODUCT, { id: c.product.id, pub })).product;
+  return { ...(await q(APP_PRODUCT, { id: c.product.id, pub })).product, made: true };
 }
 
 // Check (i) through the app (T823): the two test products are made active and put on the Online
@@ -378,6 +384,10 @@ CHECKS['app-price'] = async ({ store, token }) => {
     const hit = await findOrMakeTestProduct(q, sku, online.id);
     found[sku] = { ...hit, published: hit.onlineStore };
   }
+  // A product made in this run has no price rule in the app yet, so its storefront run could only
+  // fail: stop here and say what to do instead.
+  const made = Object.values(found).filter((p) => p.made).map((p) => `"${p.title}"`);
+  if (made.length) fail(`app-price: NOT PROVEN: made ${made.join(' and ')} in this run; set its price rule in ${app.name}'s admin, then run the check again`);
   const restore = [];
   let results;
   try {

@@ -20,9 +20,10 @@ export const PRODUCTS = {
 };
 export const FIELDS = { width: 'Width (in)', height: 'Height (in)', qty: 'Quantity', thickness: 'Thickness' };
 
-// Each test product's own (variant) price: its rate per square foot. No row can cost that much
-// or less (every row pays at least 6 sq ft), so a cart that charges the variant price, meaning the
-// app changed nothing, never matches a row by chance.
+// Each test product's own (variant) price: its rate per square foot. Every cart line pays for at
+// least 6 sq ft, so no row's unit price or line total is that low (the cheapest unit is a 6 sq ft
+// banner at 7.50; row 8's pieces are 2.83 sq ft each but share one line's minimum). A cart that
+// charges the variant price, meaning the app changed nothing, never matches a row by chance.
 const VARIANT_PRICE = { '101-1001': '1.25', '601-1022': '3.95' };
 
 // What the check makes when the test store lacks a test product: a hidden draft (never on the
