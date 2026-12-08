@@ -77,6 +77,11 @@ function setup(opts) {
   const dir = mkdtempSync(join(tmpdir(), 'load-'));
   writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
   writeOutputs(transformFile(join(dir, 'sample.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] }), join(dir, 'clean'));
+  // Made-up data only: one company made exempt, so the location tax step (which only ever makes a location exempt) runs.
+  const cp = join(dir, 'clean', 'companies.jsonl');
+  const cos = readFileSync(cp, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  cos[0].taxExempt = true;
+  writeFileSync(cp, cos.map((c) => JSON.stringify(c)).join('\n') + '\n');
   const fake = fakeShopify(opts);
   const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
   const run = () => load({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait, log: quiet });
