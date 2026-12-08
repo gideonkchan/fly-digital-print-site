@@ -163,6 +163,8 @@ test('a customer already in Shopify keeps its tags and credit; old-store credit 
     const pre = t.fake.S.customers.get('gid://shopify/Customer/900');
     assert.deepEqual(pre.tags, ['vip']);
     assert.equal(pre.credit, 500 + c.cents);
+    const v = await t.check();
+    assert.equal(v.ok, true, 'verify checks what the move added, not the whole balance: ' + v.lines.join('\n'));
   } finally { t.done(); }
 });
 
@@ -186,5 +188,36 @@ test('a company whose customer was already in Shopify is held, and the account i
     const r = await t.run();
     assert.ok(r['companies: held (its customer was already in Shopify)'] >= 1, JSON.stringify(r));
     assert.equal([...t.fake.S.companies.values()].some((x) => (x.contacts ?? []).includes('gid://shopify/Customer/901')), false);
+    const theirs = readFileSync(join(t.dir, 'clean', 'orders-24m.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((o) => o.customerKey === co.customerKey && o.toCompany);
+    assert.equal(r['orders: held with their company'] ?? 0, theirs.length, 'its company orders wait with it');
+    const v = await t.check();
+    assert.equal(v.ok, false);
+    assert.ok(v.lines.some((l) => /held \(customer was already in Shopify\)/.test(l)), v.lines.join('\n'));
+  } finally { t.done(); }
+});
+
+test('a cancel still running is waited for, not sent again', async () => {
+  const t = setup({ cancelLag: 8 });
+  try {
+    await t.run();
+    const first = t.fake.S.cancelCalls;
+    await t.run();
+    assert.equal(t.fake.S.cancelCalls, first, 'no second cancel while the first runs');
+    const third = await t.run();
+    assert.ok(Object.keys(third).every((k) => k.includes('skipped')), JSON.stringify(third));
+    assert.equal((await t.check()).ok, true);
+  } finally { t.done(); }
+});
+
+test('a dry run writes no error lines', async () => {
+  const t = setup();
+  try {
+    const co = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))[0];
+    t.fake.S.customers.set('gid://shopify/Customer/901', { id: 'gid://shopify/Customer/901', email: co.customerKey, tags: [], addresses: [] });
+    await t.run();
+    const errs = join(t.dir, 'state', 'errors.jsonl');
+    const before = readFileSync(errs, 'utf8');
+    await load({ api: t.api, clean: join(t.dir, 'clean'), state: stateStore(join(t.dir, 'state')), includeInProgress: true, dryRun: true, wait: async () => {}, log: () => {} });
+    assert.equal(readFileSync(errs, 'utf8'), before);
   } finally { t.done(); }
 });
