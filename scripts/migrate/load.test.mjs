@@ -243,3 +243,9 @@ test('an update never sends tax-exempt status, so an exemption set in Shopify is
     assert.equal(t.fake.S.taxExemptOnUpdate ?? 0, 0);
   } finally { t.done(); }
 });
+
+test('rehearsal error lines show field and message, cut to 200 characters', async () => {
+  const { errorDetail } = await import('./rehearsal.mjs');
+  assert.equal(errorDetail({ kind: 'orders', old: ['7'], detail: [{ field: ['order', 'lineItems'], message: 'is invalid', code: 'INVALID' }, { field: null, code: 'INVALID' }] }), 'orders ["7"] order.lineItems: is invalid; -: INVALID');
+  assert.equal(errorDetail({ kind: 'credit', old: null, detail: 'x'.repeat(300) }).length, 'credit [] '.length + 200);
+});
