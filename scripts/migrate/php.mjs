@@ -71,8 +71,12 @@ export function lineOptions(productOptions) {
     if (!Array.isArray(list)) continue;
     for (const o of list) {
       if (!o || typeof o !== 'object') continue;
-      const value = o.print_value ?? o.value;
-      if (o.label && value !== undefined && value !== null && value !== '') out.push({ label: String(o.label), value: String(value) });
+      let value = o.print_value ?? o.value;
+      if (value === undefined || value === null || value === '' || !o.label) continue;
+      value = String(value);
+      // A file option's value is HTML with a private download link: keep only the visible file name, never a link.
+      if (o.option_type === 'file' || /<[a-z!/]/i.test(value)) value = value.replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
+      if (value) out.push({ label: String(o.label), value });
     }
   }
   return { options: out, bad: false };

@@ -1,3 +1,5 @@
+import { openSync, readSync, closeSync } from 'node:fs';
+import { StringDecoder } from 'node:string_decoder';
 // Reads and writes the INSERT statements of a MySQL dump (phpMyAdmin or mysqldump).
 // Only `INSERT INTO `table` (cols) VALUES (...),(...);` is read; everything else is ignored.
 // A table dumped without a column list needs its CREATE TABLE in the same file.
@@ -15,6 +17,8 @@ function parseValues(src, i, cols, rows) {
     const vals = [];
     for (;;) {
       while (src[i] === ' ' || src[i] === '\n' || src[i] === '\r' || src[i] === '\t') i++;
+      const intro = /^_[a-z0-9]+\s*(?=')/i.exec(src.slice(i, i + 24)); // mysqldump 8: _binary '...'
+      if (intro) i += intro[0].length;
       if (src[i] === "'") {
         let s = '';
         i++;
@@ -50,28 +54,87 @@ function parseValues(src, i, cols, rows) {
 
 const ident = (s) => s.replace(/^`|`$/g, '');
 
-// Returns { tableName: [ {col: value|null, ...}, ... ] }, with any table prefix removed when `prefix` is given.
+// Splits dump text into statements on ';' outside quotes and comments. Works chunk by chunk,
+// so a dump of any size is read without holding it in memory as one string.
+export function* splitStatements(chunks) {
+  let buf = '';
+  let q = null; // inside ' " or `
+  let esc = false;
+  let comment = null; // 'line' or 'block'
+  let lineStart = true;
+  let prevStar = false;
+  for (const chunk of chunks) {
+    for (let k = 0; k < chunk.length; k++) {
+      const c = chunk[k];
+      if (comment === 'line') { if (c === '\n') { comment = null; lineStart = true; } continue; }
+      if (comment === 'block') { if (c === '/' && prevStar) comment = null; prevStar = c === '*'; continue; }
+      if (q) {
+        buf += c;
+        if (esc) esc = false;
+        else if (c === '\\' && q !== '`') esc = true;
+        else if (c === q) q = null;
+        continue;
+      }
+      if (lineStart && (c === '#' || (c === '-' && chunk[k + 1] === '-'))) { comment = 'line'; continue; }
+      if (c === '*' && buf.endsWith('/')) { buf = buf.slice(0, -1); comment = 'block'; prevStar = false; continue; }
+      lineStart = c === '\n' || (lineStart && (c === ' ' || c === '\t' || c === '\r'));
+      if (c === "'" || c === '"' || c === '`') { q = c; buf += c; continue; }
+      if (c === ';') { if (buf.trim()) yield buf.trim() + ';'; buf = ''; continue; }
+      buf += c;
+    }
+  }
+  if (buf.trim()) yield buf.trim() + ';';
+}
+
+// Reads statements into { tableName: [ {col: value|null, ...}, ... ] }, with any table prefix removed.
+// `tables` (a Set of unprefixed names) skips every other table's rows unparsed.
 // `keep(table, col)` may return false to drop a column as it is read (sensitive data never reaches the result).
-export function parseDump(src, { prefix = '', keep = () => true } = {}) {
+export function parseStatements(statements, { prefix = '', keep = () => true, tables: wanted = null } = {}) {
   const tables = {};
   const createCols = {};
-  const createRe = /CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?([\w$]+)`?\s*\(([\s\S]*?)\)\s*(?:ENGINE|;)/gi;
-  for (const m of src.matchAll(createRe)) {
-    createCols[m[1]] = [...m[2].matchAll(/^\s*`([^`]+)`\s+\w/gm)].map((x) => x[1]);
-  }
-  const insRe = /INSERT\s+(?:IGNORE\s+)?INTO\s+`?([\w$]+)`?\s*(\(([^)]*)\))?\s*VALUES\s*/gi;
-  let m;
-  while ((m = insRe.exec(src))) {
+  const createRe = /^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?([\w$]+)`?\s*\(([\s\S]*)\)/i;
+  const insRe = /^INSERT\s+(?:IGNORE\s+)?INTO\s+`?([\w$]+)`?\s*(\(([^)]*)\))?\s*VALUES\s*/i;
+  for (const st of statements) {
+    const cm = createRe.exec(st);
+    if (cm) { createCols[cm[1]] = [...cm[2].matchAll(/^\s*`([^`]+)`\s+\w/gm)].map((x) => x[1]); continue; }
+    const m = insRe.exec(st);
+    if (!m) continue;
     const full = m[1];
+    const name = prefix && full.startsWith(prefix) ? full.slice(prefix.length) : full;
+    if (wanted && !wanted.has(name)) continue;
     const cols = m[3] ? m[3].split(',').map((c) => ident(c.trim())) : createCols[full];
     if (!cols) throw new Error(`dump: no column list for ${full}`);
-    const name = prefix && full.startsWith(prefix) ? full.slice(prefix.length) : full;
     const rows = [];
-    insRe.lastIndex = parseValues(src, insRe.lastIndex, cols, rows);
+    parseValues(st, m[0].length, cols, rows);
     const kept = cols.filter((c) => keep(name, c));
-    (tables[name] ||= []).push(...rows.map((r) => (kept.length === cols.length ? r : Object.fromEntries(kept.map((c) => [c, r[c]])))));
+    const list = (tables[name] ||= []);
+    for (const r of rows) list.push(kept.length === cols.length ? r : Object.fromEntries(kept.map((c) => [c, r[c]])));
   }
   return tables;
+}
+
+export function parseDump(src, opts = {}) {
+  return parseStatements(splitStatements([src]), opts);
+}
+
+// Reads a dump file of any size, a chunk at a time.
+export function parseDumpFile(path, opts = {}) {
+  const fd = openSync(path, 'r');
+  const size = 1 << 20;
+  const bytes = Buffer.alloc(size);
+  const decoder = new StringDecoder('utf8');
+  function* chunks() {
+    try {
+      for (;;) {
+        const n = readSync(fd, bytes, 0, size, null);
+        if (!n) break;
+        yield decoder.write(bytes.subarray(0, n));
+      }
+      const tail = decoder.end();
+      if (tail) yield tail;
+    } finally { closeSync(fd); }
+  }
+  return parseStatements(splitStatements(chunks()), opts);
 }
 
 function sqlValue(v) {

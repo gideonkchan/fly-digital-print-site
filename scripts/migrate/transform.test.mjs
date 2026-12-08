@@ -131,3 +131,85 @@ test('rule 1: report has counts only, and no sensitive field reaches any file', 
 test('csv: quotes and commas are escaped', () => {
   assert.equal(toCsv([{ a: 'x,"y"', b: 1 }]), '﻿a,b\r\n"x,""y""",1\r\n');
 });
+
+// --- Review fixes (PR #42)
+import { writeFileSync } from 'node:fs';
+import { parseDumpFile } from './sql.mjs';
+import { cents } from './transform.mjs';
+
+test('sql: a file is read in chunks; comments with quotes or semicolons, _binary values and huge INSERTs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dump-'));
+  try {
+    const big = Array.from({ length: 160000 }, (_, k) => `(${k},'v${k}')`).join(',');
+    const text = "-- it's a comment; with a quote\n/* block; 'x */\n/*!40101 SET NAMES utf8 */;\n" +
+      "CREATE TABLE `mage_a` (\n  `id` int(10) NOT NULL,\n  `v` varchar(9) DEFAULT NULL\n) ENGINE=InnoDB;\n" +
+      "INSERT INTO `mage_a` VALUES (1,_binary 'x,y'),(2,'a;b');\n# hash comment\nINSERT INTO `mage_big` (`id`,`v`) VALUES " + big + ";\nINSERT INTO `mage_skip` (`id`) VALUES (1);\n";
+    writeFileSync(join(dir, 'd.sql'), text);
+    const t = parseDumpFile(join(dir, 'd.sql'), { prefix: 'mage_', tables: new Set(['a', 'big']) });
+    assert.deepEqual(t.a, [{ id: '1', v: 'x,y' }, { id: '2', v: 'a;b' }]);
+    assert.equal(t.big.length, 160000);
+    assert.equal(t.skip, undefined);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cents: from the decimal text, half away from zero', () => {
+  assert.equal(cents('1.0050'), 101);
+  assert.equal(cents('-2.5050'), -251);
+  assert.equal(cents('22.5000'), 2250);
+  assert.equal(cents('0.0049'), 0);
+  assert.equal(cents(null), 0);
+});
+
+test('a guest order by a held-back customer\'s email is held too', () => {
+  const r = run((T) => { T.sales_flat_order.find((o) => o.customer_is_guest === 1).customer_email = 'sample6@example.com'; });
+  assert.equal(r.customers.filter((c) => c.key === 'sample6@example.com').length, 0);
+  assert.equal(r.held.filter((h) => h.reason === 'its customer is held back').length, 4);
+});
+
+test('refunds: cancelled credit memos are left out, child lines map to their parent', () => {
+  const r = run((T) => {
+    const closed = T.sales_flat_order.find((o) => o.state === 'closed');
+    T.sales_flat_creditmemo.push({ entity_id: 99, order_id: closed.entity_id, created_at: closed.created_at, base_grand_total: '5.0000', base_adjustment: '0.0000', state: 3 });
+    const multi = T.sales_flat_order_item.find((i) => i.sku === 'KIT-1-BANNER');
+    T.sales_flat_creditmemo.push({ entity_id: 98, order_id: multi.order_id, created_at: '2026-11-01 00:00:00', base_grand_total: '40.0000', base_adjustment: '0.0000', state: 2 });
+    T.sales_flat_creditmemo_item.push({ entity_id: 98, parent_id: 98, order_item_id: multi.parent_item_id, qty: '1.0000', base_row_total: '40.0000' }, { entity_id: 97, parent_id: 98, order_item_id: multi.item_id, qty: '1.0000', base_row_total: '40.0000' });
+  });
+  const closed = r.orders.find((o) => o.financial === 'refunded');
+  assert.equal(closed.refunds.length, 1);
+  const multi = r.orders.find((o) => o.lines.length === 2);
+  assert.deepEqual(multi.refunds[0].lines, [{ oldItemId: multi.lines[1].oldItemId, quantity: 1 }]);
+});
+
+test('credit: a negative balance is held, held credit is totalled', () => {
+  const r = run((T) => {
+    T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '-5.0000';
+    T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-10.0000' : '5.0000'; });
+  });
+  assert.ok(r.held.some((h) => h.reason === 'negative credit balance'));
+  assert.equal(r.report['credit: total held back ($)'], '166.00'); // 11's 110.50 + 12's -5.00 + 6's 60.50 (its customer is held)
+});
+
+test('file options keep only the file name, never the download link', () => {
+  const po = serialize({ options: [{ label: 'Artwork', option_type: 'file', value: 'x', print_value: '<a href="https://shop.example.com/sales/download/downloadCustomOption/id/9/key/SECRETKEY/" target="_blank">banner.pdf</a> 1200 x 800 px.' }] });
+  const { options } = lineOptions(po);
+  assert.deepEqual(options, [{ label: 'Artwork', value: 'banner.pdf 1200 x 800 px.' }]);
+});
+
+test('csv: customer text that a spreadsheet would run is made plain; numbers are not', () => {
+  assert.equal(toCsv([{ a: '=HYPERLINK("x")', b: '-2.25', c: '@x' }]), '\ufeffa,b,c\r\n"\'=HYPERLINK(""x"")",-2.25,\'@x\r\n');
+});
+
+test('stops: missing eav_entity_type or credit column; export date from the dump', () => {
+  assert.throws(() => run((T) => { T.eav_entity_type = []; }), /STOP: eav_entity_type/);
+  assert.throws(() => run((T) => { for (const o of T.sales_flat_order) delete o.base_customer_balance_amount; }), /STOP: sales_flat_order has no/);
+  const T = buildSample();
+  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { exemptTaxClasses: ['Resale Exempt'] });
+  assert.equal(r.asOf, T.sales_flat_order.map((o) => o.created_at).sort().pop());
+});
+
+test('an address keeps a number Shopify would refuse on the account', () => {
+  const r = run();
+  const c10 = r.customers.find((c) => c.key === 'sample10@example.com');
+  assert.equal(c10.phone, null);
+  assert.equal(c10.addresses[0].phone, '555-12');
+});
