@@ -14,8 +14,39 @@ export const CREDIT_CAP_CENTS = 1_500_000; // Shopify: $15,000 per store-credit 
 const IN_PROGRESS = new Set(['new', 'pending', 'processing', 'holded', 'payment_review', 'pending_payment']);
 const CUSTOMER_ATTRS = new Set(['firstname', 'lastname', 'default_billing', 'default_shipping']);
 const ADDRESS_ATTRS = new Set(['firstname', 'lastname', 'company', 'street', 'city', 'country_id', 'region', 'region_id', 'postcode', 'telephone']);
-// Columns read from the payment table; anything else in it (card details) is dropped as the dump is read.
-const PAYMENT_COLS = new Set(['parent_id', 'method']);
+// The only columns kept as the dump is read. Everything else (card details in the payment table, IP addresses,
+// dates of birth on orders and the rest) is dropped before it is held in memory.
+const EAV = ['entity_id', 'attribute_id', 'value', 'entity_type_id'];
+export const COLUMNS = {
+  customer_entity: ['entity_id', 'email', 'group_id', 'created_at'],
+  customer_address_entity: ['entity_id', 'parent_id'],
+  eav_attribute: ['attribute_id', 'entity_type_id', 'attribute_code'],
+  eav_entity_type: ['entity_type_id', 'entity_type_code'],
+  customer_group: ['customer_group_id', 'customer_group_code', 'tax_class_id'],
+  tax_class: ['class_id', 'class_name'],
+  directory_country_region: ['region_id', 'code'],
+  newsletter_subscriber: ['customer_id', 'subscriber_email', 'subscriber_status'],
+  sales_flat_order: ['entity_id', 'increment_id', 'state', 'status', 'customer_id', 'customer_is_guest', 'customer_email', 'customer_firstname', 'customer_lastname', 'created_at',
+    'base_currency_code', 'order_currency_code', 'base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total', 'base_hidden_tax_amount', 'shipping_description', 'coupon_code'],
+  sales_flat_order_item: ['item_id', 'order_id', 'parent_item_id', 'product_type', 'sku', 'name', 'qty_ordered', 'base_price', 'base_original_price', 'base_price_incl_tax', 'base_row_total',
+    'base_tax_amount', 'base_hidden_tax_amount', 'product_options'],
+  sales_flat_order_address: ['parent_id', 'address_type', 'firstname', 'lastname', 'company', 'street', 'city', 'region', 'region_id', 'postcode', 'country_id', 'telephone'],
+  sales_flat_order_payment: ['parent_id', 'method'],
+  sales_flat_order_status_history: ['parent_id', 'comment'],
+  sales_flat_shipment_track: ['order_id', 'track_number', 'title', 'carrier_code'],
+  sales_flat_creditmemo: ['entity_id', 'order_id', 'created_at', 'base_grand_total', 'state'],
+  sales_flat_creditmemo_item: ['parent_id', 'order_item_id', 'qty'],
+};
+for (const t of ['customer_entity', 'customer_address_entity']) for (const sfx of ['varchar', 'int', 'text', 'datetime', 'decimal']) COLUMNS[`${t}_${sfx}`] = EAV;
+
+// keep(table, column) for the reader: named columns of known tables, plus the credit map's own columns.
+export function keepColumns(creditMap = DEFAULT_CREDIT_MAP) {
+  const cols = Object.fromEntries(Object.entries(COLUMNS).map(([t, c]) => [t, new Set(c)]));
+  cols.sales_flat_order = new Set([...cols.sales_flat_order, ...Object.values(creditMap.order).filter(Boolean)]);
+  cols[creditMap.balance.table] = new Set(Object.values({ ...creditMap.balance, table: undefined }).filter(Boolean));
+  cols[creditMap.history.table] = new Set(Object.values({ ...creditMap.history, table: undefined }).filter(Boolean));
+  return (t, c) => !cols[t] || cols[t].has(c);
+}
 
 export const DEFAULT_CREDIT_MAP = {
   balance: { table: 'enterprise_customerbalance', id: 'balance_id', customer: 'customer_id', amount: 'amount', currency: 'base_currency_code' },
@@ -35,7 +66,7 @@ export const sourceTables = (creditMap = DEFAULT_CREDIT_MAP) => new Set([...SOUR
 // Reads a dump file and runs the transform (what the command line does).
 export function transformFile(path, opts = {}) {
   const creditMap = { ...DEFAULT_CREDIT_MAP, ...(opts.creditMap ?? {}) };
-  const tables = parseDumpFile(path, { prefix: opts.prefix ?? '', tables: sourceTables(creditMap), keep: (t, c) => t !== 'sales_flat_order_payment' || PAYMENT_COLS.has(c) });
+  const tables = parseDumpFile(path, { prefix: opts.prefix ?? '', tables: sourceTables(creditMap), keep: keepColumns(creditMap) });
   return transform(tables, { ...opts, creditMap });
 }
 
@@ -43,7 +74,7 @@ export function transformFile(path, opts = {}) {
 export function cents(v) {
   if (v === null || v === undefined || v === '') return 0;
   const m = /^\s*(-?)(\d*)(?:\.(\d*))?\s*$/.exec(typeof v === 'number' ? v.toFixed(6) : String(v));
-  if (!m) throw new Error('not an amount');
+  if (!m || !/\d/.test((m[2] ?? '') + (m[3] ?? ''))) throw new Error('not an amount');
   const frac = (m[3] ?? '').padEnd(3, '0');
   let c = Number(m[2] || '0') * 100 + Number(frac.slice(0, 2));
   if (Number(frac[2]) >= 5) c += 1;
@@ -168,10 +199,12 @@ export function transform(tables, opts = {}) {
   const held = []; // { kind, reason, oldIds } only: never a name or email
   const heldEmails = new Set();
   let heldCreditCents = 0;
+  let heldNegativeCents = 0;
+  const addHeldCredit = (c) => { if (c < 0) heldNegativeCents += c; else heldCreditCents += c; };
   for (const c of tables.customer_entity ?? []) {
     const email = normEmail(c.email);
     count('customers: accounts read');
-    if (!validEmail(email)) { held.push({ kind: 'customer', reason: 'invalid email', oldIds: [String(c.entity_id)] }); heldEmails.add(email); continue; }
+    if (!validEmail(email)) { held.push({ kind: 'customer', reason: 'invalid email', oldIds: [String(c.entity_id)] }); continue; }
     if (!byEmail.has(email)) byEmail.set(email, []);
     byEmail.get(email).push(c);
   }
@@ -235,7 +268,7 @@ export function transform(tables, opts = {}) {
     for (const id of oldIds) customerByAccount.set(id, record);
     if (accounts.length > 1) count('customers: accounts merged into one', accounts.length - 1);
     if (creditCents || creditHeld) {
-      if (creditHeld) { held.push({ kind: 'credit', reason: creditHeld, oldIds }); heldCreditCents += creditCents; }
+      if (creditHeld) { held.push({ kind: 'credit', reason: creditHeld, oldIds }); addHeldCredit(creditCents); }
       else record.creditCents = creditCents;
     }
   }
@@ -243,13 +276,14 @@ export function transform(tables, opts = {}) {
   for (const [acct, cr] of creditByAccount) {
     if (customerByAccount.has(acct)) continue;
     count('credit: balances on customers held back or missing');
-    heldCreditCents += cr.cents;
+    addHeldCredit(cr.cents);
   }
 
   // --- Orders
   if (orders.length) {
     const cols = new Set(Object.keys(orders[0]));
-    if (!cols.has(creditMap.order.credit)) throw new Error(`STOP: sales_flat_order has no "${creditMap.order.credit}" column for credit paid on an order; name the credit extension's column in --credit-map. Nothing written.`);
+    if (creditMap.order.credit === null) count('credit paid on orders: no column (set to none in the credit map)');
+    else if (!cols.has(creditMap.order.credit)) throw new Error(`STOP: sales_flat_order has no "${creditMap.order.credit}" column for credit paid on an order; name the credit extension's column in --credit-map. Nothing written.`);
     if (creditMap.order.gift && !cols.has(creditMap.order.gift)) creditMap.order = { ...creditMap.order, gift: null };
   }
   const itemsByOrder = new Map();
@@ -274,9 +308,16 @@ export function transform(tables, opts = {}) {
   const historyOrders = [];
   const historyLines = [];
   const guestCustomers = new Map();
+  const customerByKey = new Map(customers.map((c) => [c.key, c]));
   let sum24 = 0;
   for (const o of orders) {
     const id = String(o.entity_id);
+    try { orderOne(o, id); } catch (e) {
+      if (e.message === 'not an amount') throw new Error(`STOP: an amount on old order id ${id} (sales_flat_order, its lines or refunds) could not be read. Nothing written.`);
+      throw e;
+    }
+  }
+  function orderOne(o, id) {
     const items = itemsByOrder.get(id) ?? [];
     const children = groupBy(items.filter((i) => i.parent_item_id), 'parent_item_id');
     const lines = [];
@@ -297,7 +338,7 @@ export function transform(tables, opts = {}) {
     const ship = cents(o.base_shipping_amount);
     const tax = cents(o.base_tax_amount);
     const disc = cents(o.base_discount_amount); // negative in the old store
-    const credit = cents(o[creditMap.order.credit]);
+    const credit = creditMap.order.credit ? cents(o[creditMap.order.credit]) : 0;
     const gift = creditMap.order.gift ? cents(o[creditMap.order.gift]) : 0;
     const grand = cents(o.base_grand_total);
     const email = normEmail(o.customer_email);
@@ -325,25 +366,25 @@ export function transform(tables, opts = {}) {
       total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
     for (const l of lines) historyLines.push({ order: name, sku: l.sku, name: l.title, options: l.properties.map((p) => `${p.label}: ${p.value}`).join('; '), quantity: l.qtyOrdered, row_total: (l.rowCents / 100).toFixed(2) });
     count('orders: read (history file)');
-    if (o.created_at < cutoff) continue;
+    if (o.created_at < cutoff) return;
     count('orders: in the last 24 months');
-    if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); continue; }
-    if (sub + ship + tax + disc - credit - gift !== grand) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); continue; }
+    if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); return; }
+    if (sub + ship + tax + disc - credit - gift !== grand) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
     if (badOptions) count('orders: lines whose options could not be read (kept without options)');
     let customerKey = null;
     const acct = o.customer_id ? customerByAccount.get(String(o.customer_id)) : null;
     if (acct) customerKey = acct.key;
-    else if (o.customer_id && !acct) { held.push({ kind: 'order', reason: 'its customer is held back', oldIds: [id] }); continue; }
-    else if (heldEmails.has(email)) { held.push({ kind: 'order', reason: 'its customer is held back', oldIds: [id] }); continue; }
+    else if (o.customer_id && !acct) { held.push({ kind: 'order', reason: 'its customer is held back', oldIds: [id] }); return; }
+    else if (heldEmails.has(email)) { held.push({ kind: 'order', reason: 'its customer is held back', oldIds: [id] }); return; }
     else if (validEmail(email)) {
-      const existing = customers.find((c) => c.key === email);
+      const existing = customerByKey.get(email);
       if (existing) customerKey = existing.key;
       else {
         if (!guestCustomers.has(email)) guestCustomers.set(email, { key: email, oldIds: [], email, firstName: o.customer_firstname ?? '', lastName: o.customer_lastname ?? '', phone: null, addresses: billing ? [billing] : [], tags: ['magento-import', 'guest-order'], taxExempt: false, marketingSubscribed: false, createdAt: iso(o.created_at), company: null, isCompany: false, source: 'guest' });
         customerKey = email;
       }
       count('orders: guest orders');
-    } else { held.push({ kind: 'order', reason: 'guest order with an invalid email', oldIds: [id] }); continue; }
+    } else { held.push({ kind: 'order', reason: 'guest order with an invalid email', oldIds: [id] }); return; }
     const customer = acct ?? null;
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
@@ -368,6 +409,7 @@ export function transform(tables, opts = {}) {
   R['credit: customers with a balance to load'] = credit.length;
   R['credit: total to load ($)'] = (credit.reduce((s, c) => s + c.cents, 0) / 100).toFixed(2);
   R['credit: total held back ($)'] = (heldCreditCents / 100).toFixed(2);
+  R['credit: negative balances held back ($)'] = (heldNegativeCents / 100).toFixed(2);
   R['orders: to load'] = out24.length;
   R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
   for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);

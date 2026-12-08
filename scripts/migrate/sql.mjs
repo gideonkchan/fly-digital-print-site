@@ -55,7 +55,8 @@ function parseValues(src, i, cols, rows) {
 const ident = (s) => s.replace(/^`|`$/g, '');
 
 // Splits dump text into statements on ';' outside quotes and comments. Works chunk by chunk,
-// so a dump of any size is read without holding it in memory as one string.
+// so a dump of any size is read without holding it in memory as one string. Each character is
+// handled with the next two in view, whichever chunk they are in.
 export function* splitStatements(chunks) {
   let buf = '';
   let q = null; // inside ' " or `
@@ -63,26 +64,44 @@ export function* splitStatements(chunks) {
   let comment = null; // 'line' or 'block'
   let lineStart = true;
   let prevStar = false;
+  let skip = 0;
+  const out = [];
+  function step(c, n1, n2) {
+    if (skip) { skip--; return; }
+    if (comment === 'line') { if (c === '\n') { comment = null; lineStart = true; } return; }
+    if (comment === 'block') { if (c === '/' && prevStar) comment = null; prevStar = c === '*'; return; }
+    if (q) {
+      buf += c;
+      if (esc) esc = false;
+      else if (c === '\\' && q !== '`') esc = true;
+      else if (c === q) q = null;
+      return;
+    }
+    // MySQL comments: '#' at a line start, '-- ' (two dashes then a space or line end) anywhere, '/* ... */'.
+    if ((lineStart && c === '#') || (c === '-' && n1 === '-' && (lineStart || n2 === undefined || /\s/.test(n2)))) { comment = 'line'; return; }
+    if (c === '/' && n1 === '*') { comment = 'block'; prevStar = false; skip = 1; return; }
+    lineStart = c === '\n' || (lineStart && (c === ' ' || c === '\t' || c === '\r'));
+    if (c === "'" || c === '"' || c === '`') { q = c; buf += c; return; }
+    if (c === ';') { if (buf.trim()) out.push(buf.trim() + ';'); buf = ''; return; }
+    buf += c;
+  }
+  let a;
+  let b;
+  let started = 0;
   for (const chunk of chunks) {
     for (let k = 0; k < chunk.length; k++) {
       const c = chunk[k];
-      if (comment === 'line') { if (c === '\n') { comment = null; lineStart = true; } continue; }
-      if (comment === 'block') { if (c === '/' && prevStar) comment = null; prevStar = c === '*'; continue; }
-      if (q) {
-        buf += c;
-        if (esc) esc = false;
-        else if (c === '\\' && q !== '`') esc = true;
-        else if (c === q) q = null;
-        continue;
-      }
-      if (lineStart && (c === '#' || (c === '-' && chunk[k + 1] === '-'))) { comment = 'line'; continue; }
-      if (c === '*' && buf.endsWith('/')) { buf = buf.slice(0, -1); comment = 'block'; prevStar = false; continue; }
-      lineStart = c === '\n' || (lineStart && (c === ' ' || c === '\t' || c === '\r'));
-      if (c === "'" || c === '"' || c === '`') { q = c; buf += c; continue; }
-      if (c === ';') { if (buf.trim()) yield buf.trim() + ';'; buf = ''; continue; }
-      buf += c;
+      if (started === 0) { a = c; started = 1; continue; }
+      if (started === 1) { b = c; started = 2; continue; }
+      step(a, b, c);
+      a = b;
+      b = c;
     }
+    while (out.length) yield out.shift();
   }
+  if (started >= 1) step(a, started === 2 ? b : undefined, undefined);
+  if (started === 2) step(b, undefined, undefined);
+  while (out.length) yield out.shift();
   if (buf.trim()) yield buf.trim() + ';';
 }
 
@@ -98,7 +117,10 @@ export function parseStatements(statements, { prefix = '', keep = () => true, ta
     const cm = createRe.exec(st);
     if (cm) { createCols[cm[1]] = [...cm[2].matchAll(/^\s*`([^`]+)`\s+\w/gm)].map((x) => x[1]); continue; }
     const m = insRe.exec(st);
-    if (!m) continue;
+    if (!m) {
+      if (/^\s*(INSERT|REPLACE)\b/i.test(st)) throw new Error('dump: a row statement could not be read (format not supported); nothing written');
+      continue;
+    }
     const full = m[1];
     const name = prefix && full.startsWith(prefix) ? full.slice(prefix.length) : full;
     if (wanted && !wanted.has(name)) continue;

@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { parseDump, writeDump } from './sql.mjs';
 import { serialize, unserialize, lineOptions } from './php.mjs';
 import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
-import { transform, writeOutputs, reportText, normPhone, toCsv } from './transform.mjs';
+import { transform, writeOutputs, reportText, normPhone, toCsv, keepColumns } from './transform.mjs';
 
-const KEEP = (t, c) => t !== 'sales_flat_order_payment' || ['parent_id', 'method'].includes(c);
+const KEEP = keepColumns();
 const run = (mutate) => {
   const T = buildSample();
   mutate?.(T);
@@ -186,7 +186,8 @@ test('credit: a negative balance is held, held credit is totalled', () => {
     T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-10.0000' : '5.0000'; });
   });
   assert.ok(r.held.some((h) => h.reason === 'negative credit balance'));
-  assert.equal(r.report['credit: total held back ($)'], '166.00'); // 11's 110.50 + 12's -5.00 + 6's 60.50 (its customer is held)
+  assert.equal(r.report['credit: total held back ($)'], '171.00'); // 11's 110.50 + 6's 60.50 (its customer is held)
+  assert.equal(r.report['credit: negative balances held back ($)'], '-5.00');
 });
 
 test('file options keep only the file name, never the download link', () => {
@@ -222,4 +223,38 @@ test('the file path (as the command line runs it) reads the credit tables too', 
     assert.equal(r.report['credit: total to load ($)'], '915.00');
     assert.deepEqual(r.report, run().report);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+import { splitStatements } from './sql.mjs';
+
+test('sql: the same statements whatever the chunk boundaries (every cut position)', () => {
+  const text = "--\n-- Dumping data for table `a`\n--\n\nINSERT INTO `a` (`id`,`v`) VALUES (1,'x;y'),(2,'it\\'s -- no');\n/*!40000 ALTER TABLE `a` ENABLE KEYS */;\n# c\nSET x=1; -- it's a trailing comment\nINSERT INTO `a` (`id`,`v`) VALUES (3,'z');\n";
+  const whole = [...splitStatements([text])];
+  assert.equal(whole.length, 3);
+  for (let i = 0; i <= text.length; i++) for (let j = i; j <= text.length; j += 7) {
+    assert.deepEqual([...splitStatements([text.slice(0, i), text.slice(i, j), text.slice(j)])], whole, `cut at ${i},${j}`);
+  }
+  assert.deepEqual(parseDump(text).a.map((r) => r.v), ['x;y', "it's -- no", 'z']);
+});
+
+test('sql: a row statement it cannot read stops the run', () => {
+  assert.throws(() => parseDump("INSERT a VALUES (1);"), /could not be read/);
+});
+
+test('cents: text with no digit is refused; an unreadable amount names the order, never the value', () => {
+  assert.throws(() => cents('-'), /not an amount/);
+  assert.throws(() => cents('.'), /not an amount/);
+  assert.throws(() => run((T) => { T.sales_flat_order[0].base_grand_total = 'abc'; }), /STOP: an amount on old order id 1 /);
+});
+
+test('credit map: no credit column on orders when set to none', () => {
+  const T = buildSample();
+  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
+  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { credit: null, gift: null } } });
+  assert.equal(r.report['credit paid on orders: no column (set to none in the credit map)'], 1);
+});
+
+test('a guest order with no email is labelled as such', () => {
+  const r = run((T) => { T.sales_flat_order.find((o) => o.customer_is_guest === 1).customer_email = ''; });
+  assert.equal(r.held.filter((h) => h.reason === 'guest order with an invalid email').length, 1);
 });
