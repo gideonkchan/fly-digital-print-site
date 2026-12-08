@@ -3,7 +3,7 @@
 Status: design, 8 Dec 2026. Nothing here has run yet, on real or made-up data. The scripts it names are the next step.
 
 What moves was decided on 8 Dec:
-- **Into Shopify:** every customer (about 2,733, 2,703 of them wholesale), their companies, every store-credit balance, and the last 24 months of orders as history.
+- **Into Shopify:** every customer (about 2,733, 2,703 of them wholesale; customers made from guest orders come on top, §3), their companies, every store-credit balance, and the last 24 months of orders as history.
 - **As a file the shop keeps:** the full order history since 10 Sep 2014 (about 54,261 orders).
 - **Not moving:** saved cards (each reseller re-enters a card once) and passwords (nobody can move these; customers sign in with a one-time code sent to their email).
 
@@ -53,7 +53,7 @@ It also writes a `report.txt` that holds only counts and totals.
 **Customers**
 - **Key:** the old customer number (`entity_id`). The email, lower case and trimmed, is the match key in Shopify.
 - **Two old accounts with one email** become one Shopify customer:
-  - the account with the most recent order wins for name, group and tax class;
+  - the account with the most recent order wins for name, group and tax class (with no orders on either, the newest account wins);
   - credit balances are added together;
   - if the two disagree on group or tax class, the customer is held back for the owner.
 
@@ -106,7 +106,8 @@ It also writes a `report.txt` that holds only counts and totals.
   `sum(line row_total) + shipping_amount + tax_amount + discount_amount (negative) − credit or gift card amounts used = grand_total`
 
   - The credit or gift card amounts are `customer_balance_amount` and `gift_cards_amount`, where those columns exist, or the credit extension's own column.
-  - If the store's prices include tax, the transform sees it in the check and stops before writing anything.
+  - If the store's prices include tax (a line's `base_price_incl_tax` differs from `base_price` plus its tax), the transform stops before writing anything.
+  - All amounts in the formula are the `base_` columns (`base_row_total`, `base_shipping_amount` and so on).
   - An order that doesn't add up is held back and counted.
 - **Payment:** the part paid by credit is recorded as its own payment, "Store credit (old store)"; the rest as "Card or purchase order (old store)".
 - **Refunds:** each credit memo becomes a refund on the Shopify order (no email), so the shop's net sales by month match the old store. Magento's "closed" means fully refunded.
@@ -126,7 +127,7 @@ It also writes a `report.txt` that holds only counts and totals.
 `scripts/migrate/load.mjs` reads the clean files and writes to one named store. It takes `--store` and `--dry-run`, and asks for the store name to be typed back before any write to a store that isn't `midas-print-test`. The steps run in order, and each one can be run again safely.
 
 1. **Customers:** `customerCreate`, keyed on the email, then the address mutations (`CustomerInput.addresses` is deprecated). It carries:
-   - tags `magento-import`;
+   - the tags from §3 (`magento-import`, `wholesale` or `retail`, `inactive-24m`, `guest-order`);
    - the original created date in a metafield;
    - `taxExempt`;
    - `emailMarketingConsent`, only for opted-in subscribers.
@@ -135,15 +136,17 @@ It also writes a `report.txt` that holds only counts and totals.
 2. **Companies (net-terms customers only):** `companyCreate` with the customer as the main contact, then the location's tax settings (`companyLocationTaxSettingsUpdate`, as the store check already does) and payment terms.
 3. **Store credit:** Shopify can only add credit or take it away; there is no way to set a balance.
    - So for each customer, `load` reads the balance in Shopify first. It adds the difference with `storeCreditAccountCredit`, or takes it away with `storeCreditAccountDebit`.
-   - Both run with `notify: false` and no expiry.
+   - The credit runs with `notify: false` and no expiry. A debit has no notify option; the dry run checks that it sends nothing too (§6 step 3).
    - A second run finds no difference and changes nothing.
    - It goes on the customer, or on the company location for a B2B buyer.
 4. **Orders:** `orderCreate`:
-   - the original date (`processedAt`), with the order marked paid, fulfilled and closed (or cancelled), then its refunds (`refundCreate`, `notify: false`);
+   - the original date (`processedAt`), with the order marked paid, fulfilled and closed (or cancelled), then its refunds (`refundCreate`, `notify: false`, `processedAt` set to the credit memo's date, `restockType: NO_RESTOCK`), so they fall in the right month;
    - `sendReceipt: false` and `sendFulfillmentReceipt: false`;
    - stock left alone (`inventoryBehaviour: BYPASS`);
    - linked to the customer and, where it has one, the company location;
    - tagged `magento-import`.
+
+**Access:** the app needs `read_all_orders` as well as the order, customer, company and store-credit scopes. Without it, Shopify returns only the last 60 days of orders to the searches and `verify`.
 
 **Running again:**
 - `load` keeps a map, `~/fly-migration/state/ids.jsonl`, from each old id (customer, company, order) to the Shopify id it made.
@@ -196,7 +199,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O10 (owner, read only, about 10 minutes):** in phpMyAdmin, list the table names that contain "credit" or "balance", and the row counts of the §2 tables. Nothing is downloaded. That fixes the credit table names in the transform.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
-3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public.
+3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
@@ -208,7 +211,8 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
      - every customer that changed (email, address, group, tax class, opt-out) is updated;
      - every new customer and order is added;
      - every credit balance is brought to its final value (step 3 of §4);
-     - orders whose status changed since the dry run are updated;
+     - orders whose status changed since the dry run are updated: a cancel becomes `orderCancel` (no email), a new shipment becomes a fulfilment, and a new credit memo becomes a refund, as in §4;
+     - a customer or order deleted on the old store since the dry run is only counted in the report and left in Shopify, for the owner to decide;
    - **orders still being worked on** come in as open orders tagged `in-progress-at-switch`, with what was already paid. The shop finishes them in Shopify, and ShipRush is connected to Shopify at the same time (G15). The old admin stays open, read only, for reference.
    - `verify` again.
 5. **After the switch:** the owner gives the shop the history file. The raw export is deleted from his computer once the shop confirms (his step).
@@ -234,6 +238,7 @@ These are each proven by the rehearsal, not assumed.
 - **That no email is sent** for imported customers, orders, fulfilments or refunds. Credit is checked on the shop's store in the dry run (§6 step 3).
 - **What `orderCreate` does with a guest email:** links it to an existing customer, makes a new one, or neither. The guest rule in §3 is adjusted to what it does.
 - **Tax lines** accept the old amount with a rate worked out from it.
+- **Refunds** accept a past date and a manual payment on an imported order.
 - **That store credit really isn't available on a development store** (shopify.dev's development store page, read by our research, not by the reviewer). If it is, the credit step is rehearsed here too.
 
 ## 10. Shopify facts this design rests on
