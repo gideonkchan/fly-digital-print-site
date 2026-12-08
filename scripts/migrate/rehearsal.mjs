@@ -14,43 +14,55 @@ import { load, stateStore, TEST_STORE } from './load.mjs';
 import { verify } from './verify.mjs';
 
 const CLEANUP = {
-  orders: `query { orders(first: 100, query: "tag:magento-import") { nodes { id } } }`,
+  orders: `query { orders(first: 100, query: "tag:magento-import") { nodes { id cancelledAt } } }`,
   orderDelete: `mutation($id: ID!) { orderDelete(orderId: $id) { deletedId userErrors { field message } } }`,
+  orderCancel: `mutation($id: ID!) { orderCancel(orderId: $id, reason: OTHER, restock: false, notifyCustomer: false) { orderCancelUserErrors { field message } } }`,
   customers: `query { customers(first: 100, query: "tag:magento-import") { nodes { id } } }`,
   customerDelete: `mutation($id: ID!) { customerDelete(input: { id: $id }) { deletedCustomerId userErrors { field message } } }`,
-  companies: `query { companies(first: 100, query: "external_id:M-*") { nodes { id externalId } } }`,
+  companies: `query($after: String) { companies(first: 100, after: $after) { nodes { id externalId } pageInfo { hasNextPage endCursor } } }`,
   companyDelete: `mutation($id: ID!) { companyDelete(id: $id) { deletedCompanyId userErrors { field message } } }`,
   plan: `{ shop { plan { partnerDevelopment } } }`,
 };
 
-// Removes the rehearsal's records from the test store only (our own made-up data).
-export async function cleanup(api) {
+// Removes the rehearsal's records from the test store only (our own made-up data). Counts only what was removed,
+// and throws if anything is left after three passes, so the rehearsal reports FAIL instead of hanging.
+export async function cleanup(api, { passes = 3 } = {}) {
   if (api.store !== TEST_STORE) throw new Error('cleanup runs on the test store only');
   const removed = { orders: 0, companies: 0, customers: 0 };
-  for (;;) {
-    const ids = (await api.gql(CLEANUP.orders)).orders.nodes.map((n) => n.id);
-    if (!ids.length) break;
-    for (const id of ids) { await api.gql(CLEANUP.orderDelete, { id }); removed.orders++; }
+  const left = { orders: 0, companies: 0, customers: 0 };
+  for (let p = 0; p < passes; p++) {
+    const orders = (await api.gql(CLEANUP.orders)).orders.nodes;
+    for (const o of orders) {
+      let r = (await api.gql(CLEANUP.orderDelete, { id: o.id })).orderDelete;
+      if (r.userErrors.length && !o.cancelledAt) { await api.gql(CLEANUP.orderCancel, { id: o.id }); r = (await api.gql(CLEANUP.orderDelete, { id: o.id })).orderDelete; }
+      if (!r.userErrors.length) removed.orders++;
+    }
+    let after = null;
+    for (;;) {
+      const page = (await api.gql(CLEANUP.companies, { after })).companies;
+      for (const co of page.nodes) {
+        if (!/^M-[0-9a-f]{16}$/.test(String(co.externalId ?? ''))) continue; // only companies the migration made
+        if (!(await api.gql(CLEANUP.companyDelete, { id: co.id })).companyDelete.userErrors.length) removed.companies++;
+      }
+      if (!page.pageInfo.hasNextPage) break;
+      after = page.pageInfo.endCursor;
+    }
+    for (const c of (await api.gql(CLEANUP.customers)).customers.nodes) {
+      if (!(await api.gql(CLEANUP.customerDelete, { id: c.id })).customerDelete.userErrors.length) removed.customers++;
+    }
+    left.orders = (await api.gql(CLEANUP.orders)).orders.nodes.length;
+    left.customers = (await api.gql(CLEANUP.customers)).customers.nodes.length;
+    if (!left.orders && !left.customers) return removed;
   }
-  for (const co of (await api.gql(CLEANUP.companies)).companies.nodes) {
-    if (!String(co.externalId ?? '').startsWith('M-')) continue;
-    await api.gql(CLEANUP.companyDelete, { id: co.id });
-    removed.companies++;
-  }
-  for (;;) {
-    const ids = (await api.gql(CLEANUP.customers)).customers.nodes.map((n) => n.id);
-    if (!ids.length) break;
-    let n = 0;
-    for (const id of ids) { const r = (await api.gql(CLEANUP.customerDelete, { id })).customerDelete; if (!r.userErrors.length) { removed.customers++; n++; } }
-    if (!n) break;
-  }
-  return removed;
+  throw new Error(`cleanup left records behind after ${passes} passes: ${JSON.stringify(left)} (removed ${JSON.stringify(removed)})`);
 }
 
-export async function rehearse({ api, log = console.log, wait }) {
+export async function rehearse({ api, log = console.log, wait, extra }) {
   if (api.store !== TEST_STORE) throw new Error('the rehearsal runs on the test store only');
   const dev = (await api.gql(CLEANUP.plan)).shop.plan.partnerDevelopment;
   const dir = mkdtempSync(join(tmpdir(), 'rehearsal-'));
+  let cleanFailed = false;
+  let pass = false;
   try {
     log(`leftovers removed first: ${JSON.stringify(await cleanup(api))}`);
     writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
@@ -58,22 +70,22 @@ export async function rehearse({ api, log = console.log, wait }) {
     writeOutputs(result, join(dir, 'clean'));
     log(reportText(result));
     const state = stateStore(join(dir, 'state'));
-    const opts = { api, clean: join(dir, 'clean'), state, skipCredit: dev, includeInProgress: true, ordersPerMinute: dev ? 5 : 0, wait, log };
+    const opts = { api, clean: join(dir, 'clean'), state, skipCredit: dev, includeInProgress: true, ordersPerMinute: dev ? 5 : 0, wait, log, ...(extra ?? {}) };
     const first = await load(opts);
     log(`first load: ${JSON.stringify(first)}`);
     const again = await load(opts);
     log(`second load: ${JSON.stringify(again)}`);
-    const v = await verify({ api, clean: join(dir, 'clean'), state, includeInProgress: true, skipCredit: dev });
+    const v = await verify({ api, clean: join(dir, 'clean'), state, includeInProgress: true, skipCredit: dev, wait });
     for (const l of v.lines) log(l);
     const fails = Object.keys(first).filter((k) => k.includes('failed'));
     const notSkipped = Object.keys(again).filter((k) => !k.includes('skipped') && !k.includes('not run'));
-    const pass = v.ok && !fails.length && !notSkipped.length;
+    pass = v.ok && !fails.length && !notSkipped.length;
     log(`${pass ? 'PASS' : 'FAIL'}: rehearsal${fails.length ? `; failures: ${fails.join(', ')}` : ''}${notSkipped.length ? `; second run changed: ${notSkipped.join(', ')}` : ''}`);
-    return pass;
   } finally {
-    try { log(`removed: ${JSON.stringify(await cleanup(api))}`); } catch (e) { log(`cleanup failed: ${e.message}`); }
+    try { log(`removed: ${JSON.stringify(await cleanup(api))}`); } catch (e) { log(`FAIL: ${e.message}`); cleanFailed = true; }
     rmSync(dir, { recursive: true, force: true });
   }
+  return pass && !cleanFailed;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

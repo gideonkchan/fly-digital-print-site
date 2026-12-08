@@ -56,3 +56,77 @@ test('refundInput: card first, then credit; more than paid is refused', () => {
   assert.equal(r.notify, false);
   assert.equal(refundInput(o, { at: 'x', cents: 1600, lines: [] }, order), null);
 });
+
+// --- Resume and real-API behaviour (review of PR #43)
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
+import { writeDump } from './sql.mjs';
+import { transformFile, writeOutputs } from './transform.mjs';
+import { load, stateStore } from './load.mjs';
+import { verify } from './verify.mjs';
+
+function setup(opts) {
+  const dir = mkdtempSync(join(tmpdir(), 'load-'));
+  writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
+  writeOutputs(transformFile(join(dir, 'sample.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] }), join(dir, 'clean'));
+  const fake = fakeShopify(opts);
+  const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
+  const run = () => load({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait, log: quiet });
+  const check = () => verify({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait });
+  return { dir, fake, api, run, check, done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('search lag: the rehearsal still passes, with no duplicates', async () => {
+  const fake = fakeShopify({ searchLag: 2 });
+  const lines = [];
+  const ok = await rehearse({ api: client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait }), log: (l) => lines.push(l), wait: noWait });
+  assert.equal(ok, true, lines.join('\n'));
+});
+
+for (const at of ['refundCreate(', 'orderCancel(', 'companyLocationTaxSettingsUpdate(', 'companyAssignCustomerAsContact(', 'customerAddressCreate(', 'storeCreditAccountCredit(', 'order(id: $id)']) {
+  test(`a run that stops at ${at} is finished by the next run, with nothing made twice`, async () => {
+    const t = setup({ crashOnce: at });
+    try {
+      await assert.rejects(t.run(), /stopped here/);
+      await t.run();
+      const third = await t.run();
+      assert.ok(Object.keys(third).every((k) => k.includes('skipped')), JSON.stringify(third));
+      const v = await t.check();
+      assert.equal(v.ok, true, v.lines.join('\n'));
+      assert.equal(t.fake.S.orders.size, 52);
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === undefined).length, 0, 'every company location has its tax setting');
+    } finally { t.done(); }
+  });
+}
+
+test('an order created just before a stop (map says pending, search lags) is found, not made twice', async () => {
+  const t = setup({ searchLag: 3 });
+  try {
+    await t.run();
+    const ids = join(t.dir, 'state', 'ids.jsonl');
+    const lines = readFileSync(ids, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const k = lines.find((r) => r.k.startsWith('order:') && r.done).k;
+    writeFileSync(ids, lines.map((r) => JSON.stringify(r.k === k ? { k, pending: true } : r)).join('\n') + '\n');
+    const again = await t.run();
+    assert.equal(again['orders: matched existing'], 1);
+    assert.equal(t.fake.S.orders.size, 52);
+  } finally { t.done(); }
+});
+
+test('consent: never sent on update; a customer who unsubscribed in the old store is unsubscribed', async () => {
+  const t = setup();
+  try {
+    await t.run();
+    const p = join(t.dir, 'clean', 'customers.jsonl');
+    const cs = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const c = cs.find((x) => x.marketingSubscribed);
+    c.marketingSubscribed = false;
+    writeFileSync(p, cs.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const again = await t.run();
+    assert.equal(again['customers: updated'], 1, JSON.stringify(again));
+    const sc = [...t.fake.S.customers.values()].find((x) => x.email === c.email);
+    assert.equal(sc.emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
+  } finally { t.done(); }
+});

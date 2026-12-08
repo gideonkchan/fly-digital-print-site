@@ -38,7 +38,10 @@ const Q = {
   creditBalance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { id balance { amount currencyCode } } } } ... on CompanyLocation { storeCreditAccounts(first: 5) { nodes { id balance { amount currencyCode } } } } } }`,
   credit: `mutation($id: ID!, $input: StoreCreditAccountCreditInput!) { storeCreditAccountCredit(id: $id, creditInput: $input) { storeCreditAccountTransaction { amount { amount } } userErrors { field message code } } }`,
   debit: `mutation($id: ID!, $input: StoreCreditAccountDebitInput!) { storeCreditAccountDebit(id: $id, debitInput: $input) { storeCreditAccountTransaction { amount { amount } } userErrors { field message code } } }`,
-  orderByName: `query($q: String!) { orders(first: 2, query: $q) { nodes { id } } }`,
+  orderByName: `query($q: String!) { orders(first: 2, query: $q) { nodes { id name } } }`,
+  orderById: `query($id: ID!) { order(id: $id) { cancelledAt lineItems(first: 250) { nodes { id } } transactions { id kind gateway amountSet { shopMoney { amount } } } refunds { id } } }`,
+  consent: `mutation($input: CustomerEmailMarketingConsentUpdateInput!) { customerEmailMarketingConsentUpdate(input: $input) { customer { id } userErrors { field message } } }`,
+  companyByExternalId: `query($q: String!) { companies(first: 5, query: $q) { nodes { id externalId locations(first: 1) { nodes { id } } contactRoles(first: 5) { nodes { id name } } } } }`,
   location: `{ locations(first: 1) { nodes { id } } }`,
   orderCreate: `mutation($order: OrderCreateOrderInput!, $options: OrderCreateOptionsInput) { orderCreate(order: $order, options: $options) { order { id lineItems(first: 250) { nodes { id } } transactions { id gateway amountSet { shopMoney { amount } } } } userErrors { field message code } } }`,
   orderCancel: `mutation($orderId: ID!) { orderCancel(orderId: $orderId, reason: OTHER, restock: false, notifyCustomer: false, staffNote: "Cancelled in the old store") { jobId orderCancelUserErrors { field message code } } }`,
@@ -47,6 +50,8 @@ const Q = {
 
 const addressInput = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, company: a.company, address1: a.address1, address2: a.address2, city: a.city, provinceCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
 const companyAddress = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, address1: a.address1, address2: a.address2, city: a.city, zoneCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
+// A company's external id: "M-" and a short hash of the customer key, so no email is stored in it.
+export const companyExternalId = (key) => `M-${hash(key)}`;
 const addrKey = (a) => [a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
 
 function customerInput(c) {
@@ -57,11 +62,11 @@ function customerInput(c) {
       ...(c.createdAt ? [{ namespace: 'migration', key: 'created_at', type: 'date_time', value: c.createdAt }] : []),
     ],
   };
-  if (c.marketingSubscribed) input.emailMarketingConsent = { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN', consentUpdatedAt: c.createdAt ?? undefined };
+  if (c.marketingSubscribed) input.emailMarketingConsent = { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' };
   return input;
 }
 
-export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, wait = sleep, log = console.log }) {
+export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, searchWaits = 6, wait = sleep, log = console.log }) {
   const R = {};
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const customers = readJsonl(join(clean, 'customers.jsonl'));
@@ -70,41 +75,60 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
   const orders = readJsonl(join(clean, 'orders-24m.jsonl'));
   const fail = (kind, old, what, detail) => { count(`${kind}: failed (${what})`); state.error(kind, old, detail); };
   const custId = (key) => state.get(`customer:${key}`)?.gid;
+  // Shopify's search index lags behind writes: a record made moments ago may not be found yet.
+  async function search(query, vars, pick, waits) {
+    for (let i = 0; ; i++) {
+      const nodes = pick(await api.gql(query, vars));
+      if (nodes.length || i >= waits) return nodes;
+      await wait(10000);
+    }
+  }
 
   if (steps.includes('customers')) {
     for (const c of customers) {
       const k = `customer:${c.key}`;
       const h = hash([customerInput(c), c.addresses]);
       const known = state.get(k);
+      if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
       if (known?.hash === h) { count('customers: skipped (unchanged)'); continue; }
       if (dryRun) { count(known ? 'customers: would update' : 'customers: would create or match'); continue; }
       let gid = known?.gid;
       if (!gid) {
         const found = (await api.gql(Q.customerByEmail, { q: `email:"${c.email}"` })).customers.nodes;
         if (found.length > 1) { fail('customers', c.oldIds, 'more than one account with this email in Shopify', null); continue; }
-        gid = found[0]?.id;
-      }
-      if (gid) {
-        const r = (await api.gql(Q.customerUpdate, { input: { id: gid, ...customerInput(c), email: undefined } })).customerUpdate;
-        if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
-        count(known ? 'customers: updated' : 'customers: matched existing');
-      } else {
+        if (found.length) {
+          // A customer who was in Shopify before the move is linked, never changed or re-tagged.
+          state.set(k, { gid: found[0].id, preexisting: true });
+          count('customers: matched existing (left as it was)');
+          continue;
+        }
         const r = (await api.gql(Q.customerCreate, { input: customerInput(c) })).customerCreate;
         if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
         gid = r.customer.id;
+        state.set(k, { gid, hash: null, sub: c.marketingSubscribed });
         count('customers: created');
+      } else {
+        const { emailMarketingConsent, ...input } = customerInput(c);
+        const r = (await api.gql(Q.customerUpdate, { input: { ...input, id: gid, email: undefined } })).customerUpdate;
+        if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
+        // Consent changes go through their own mutation, and only ever from subscribed to unsubscribed.
+        if (known.sub && !c.marketingSubscribed) {
+          const u = (await api.gql(Q.consent, { input: { customerId: gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
+          if (u.userErrors.length) { fail('customers', c.oldIds, `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+        }
+        count('customers: updated');
       }
       // Addresses: add any not already there; nothing is ever deleted.
       const have = new Set((await api.gql(Q.customerAddresses, { id: gid })).customer.addressesV2.nodes.map((a) => addrKey({ ...a, countryCode: a.countryCodeV2 })));
-      let first = true;
+      let first = have.size === 0;
       let addrFailed = false;
       for (const a of c.addresses) {
-        if (have.has(addrKey(a))) { first = false; continue; }
+        if (have.has(addrKey(a))) continue;
         const r = (await api.gql(Q.addressCreate, { customerId: gid, address: addressInput(a), setAsDefault: first })).customerAddressCreate;
         first = false;
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
-      state.set(k, { gid, hash: addrFailed ? null : h });
+      state.set(k, { gid, hash: addrFailed ? null : h, sub: Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
     }
   }
 
@@ -116,28 +140,44 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
     }
     for (const co of companies) {
       const k = `company:${co.customerKey}`;
-      if (state.get(k)) { count('companies: skipped (exists)'); continue; }
+      let rec = state.get(k);
+      if (rec?.done) { count('companies: skipped (exists)'); continue; }
       const cid = custId(co.customerKey);
       if (!cid) { count('companies: waiting for their customer'); continue; }
-      if (dryRun) { count('companies: would create'); continue; }
-      const loc = { name: co.name, shippingAddress: companyAddress(co.location.shipping), billingSameAsShipping: !co.location.billing || addrKey(co.location.billing) === addrKey(co.location.shipping ?? {}) };
-      if (!loc.billingSameAsShipping) loc.billingAddress = companyAddress(co.location.billing);
-      if (termsId) loc.buyerExperienceConfiguration = { paymentTermsTemplateId: termsId };
-      const r = (await api.gql(Q.companyCreate, { input: { company: { name: co.name, externalId: `M-${co.customerKey}`.slice(0, 64), note: 'Moved from the old store' }, companyLocation: loc } })).companyCreate;
-      if (r.userErrors.length) { fail('companies', [co.customerKey], errorCodes(r.userErrors), r.userErrors); continue; }
-      const company = r.company;
-      const locationId = company.locations.nodes[0].id;
-      state.set(k, { gid: company.id, locationId });
-      count('companies: created');
-      const steps2 = [];
-      const a = (await api.gql(Q.assignContact, { companyId: company.id, customerId: cid })).companyAssignCustomerAsContact;
-      if (a.userErrors.length) { fail('companies', [], `contact ${errorCodes(a.userErrors)}`, a.userErrors); continue; }
-      const contactId = a.companyContact.id;
-      steps2.push((await api.gql(Q.mainContact, { companyId: company.id, companyContactId: contactId })).companyAssignMainContact);
-      const role = company.contactRoles.nodes.find((x) => /order/i.test(x.name)) ?? company.contactRoles.nodes[0];
-      if (role) steps2.push((await api.gql(Q.assignRole, { companyContactId: contactId, companyContactRoleId: role.id, companyLocationId: locationId })).companyContactAssignRole);
-      steps2.push((await api.gql(Q.locationTax, { id: locationId, exempt: Boolean(co.taxExempt) })).companyLocationTaxSettingsUpdate);
-      for (const s of steps2) if (s.userErrors.length) fail('companies', [], errorCodes(s.userErrors), s.userErrors);
+      if (dryRun) { count(rec ? 'companies: would finish' : 'companies: would create'); continue; }
+      const externalId = companyExternalId(co.customerKey);
+      if (!rec) {
+        const found = (await api.gql(Q.companyByExternalId, { q: `external_id:"${externalId}"` })).companies.nodes.find((x) => x.externalId === externalId);
+        if (found) { rec = { gid: found.id, locationId: found.locations.nodes[0]?.id, roles: found.contactRoles.nodes }; count('companies: matched existing'); }
+        else {
+          const loc = { name: co.name, shippingAddress: companyAddress(co.location.shipping), billingSameAsShipping: !co.location.billing || addrKey(co.location.billing) === addrKey(co.location.shipping ?? {}) };
+          if (!loc.billingSameAsShipping) loc.billingAddress = companyAddress(co.location.billing);
+          if (termsId) loc.buyerExperienceConfiguration = { paymentTermsTemplateId: termsId };
+          const r = (await api.gql(Q.companyCreate, { input: { company: { name: co.name, externalId, note: 'Moved from the old store' }, companyLocation: loc } })).companyCreate;
+          if (r.userErrors.length) { fail('companies', [co.customerKey], errorCodes(r.userErrors), r.userErrors); continue; }
+          rec = { gid: r.company.id, locationId: r.company.locations.nodes[0].id, roles: r.company.contactRoles.nodes };
+          count('companies: created');
+        }
+        state.set(k, rec);
+      }
+      // Each set-up step is recorded once it succeeds, so a later run redoes only what is missing.
+      const save = (patch) => { rec = { ...rec, ...patch }; state.set(k, rec); };
+      const step = async (flag, run) => {
+        if (rec[flag]) return true;
+        const res = await run();
+        if (res.userErrors.length) { fail('companies', [co.customerKey], `${flag} ${errorCodes(res.userErrors)}`, res.userErrors); return false; }
+        save({ [flag]: res.value ?? true });
+        return true;
+      };
+      const ok1 = await step('contactId', async () => { const a = (await api.gql(Q.assignContact, { companyId: rec.gid, customerId: cid })).companyAssignCustomerAsContact; return { userErrors: a.userErrors, value: a.companyContact?.id }; });
+      if (!ok1) continue;
+      const role = (rec.roles ?? []).find((x) => /order/i.test(x.name)) ?? rec.roles?.[0];
+      const ok = [
+        await step('main', async () => (await api.gql(Q.mainContact, { companyId: rec.gid, companyContactId: rec.contactId })).companyAssignMainContact),
+        role ? await step('role', async () => (await api.gql(Q.assignRole, { companyContactId: rec.contactId, companyContactRoleId: role.id, companyLocationId: rec.locationId })).companyContactAssignRole) : true,
+        await step('tax', async () => (await api.gql(Q.locationTax, { id: rec.locationId, exempt: Boolean(co.taxExempt) })).companyLocationTaxSettingsUpdate),
+      ].every(Boolean);
+      if (ok) save({ done: true });
     }
   }
 
@@ -147,6 +187,7 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
     const keys = new Set([...target.keys(), ...customers.map((c) => c.key)]);
     for (const key of keys) {
       const want = target.get(key);
+      if (state.get(`customer:${key}`)?.preexisting && !want) continue;
       // Credit sits on the company location for a B2B buyer, else on the customer; the other place is brought to zero.
       const places = [
         { id: custId(key), cents: want && want.target !== 'companyLocation' ? want.cents : 0 },
@@ -176,30 +217,43 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
     for (const o of orders) {
       const k = `order:${o.oldId}`;
       if (o.status === 'in-progress' && !includeInProgress) { count('orders: in progress, left for the switch'); continue; }
-      if (state.get(k)) { count('orders: skipped (exists)'); continue; }
+      let rec = state.get(k);
+      if (rec?.done) { count('orders: skipped (exists)'); continue; }
       const cid = custId(o.customerKey);
       if (!cid) { count('orders: waiting for their customer'); continue; }
-      if (dryRun) { count('orders: would create or match'); continue; }
-      const found = (await api.gql(Q.orderByName, { q: `name:"${o.name}"` })).orders.nodes;
-      if (found.length) { state.set(k, { gid: found[0].id }); count('orders: matched existing'); continue; }
-      if (!locationId) locationId = (await api.gql(Q.location)).locations.nodes[0]?.id;
-      if (ordersPerMinute) { const gap = 60000 / ordersPerMinute - (Date.now() - last); if (gap > 0) await wait(gap); last = Date.now(); }
-      const input = orderInput(o, { customerId: cid, companyLocationId: o.toCompany ? state.get(`company:${o.customerKey}`)?.locationId : null, locationId });
-      const r = (await api.gql(Q.orderCreate, { order: input, options: { sendReceipt: false, sendFulfillmentReceipt: false, inventoryBehaviour: 'BYPASS' } })).orderCreate;
-      if (r.userErrors.length) { fail('orders', [o.oldId], errorCodes(r.userErrors), r.userErrors); continue; }
-      const order = r.order;
-      state.set(k, { gid: order.id });
-      count('orders: created');
-      if (o.status === 'cancelled') {
-        const c = (await api.gql(Q.orderCancel, { orderId: order.id })).orderCancel;
-        if (c.orderCancelUserErrors.length) fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); else count('orders: cancelled');
+      if (dryRun) { count(rec ? 'orders: would finish' : 'orders: would create or match'); continue; }
+      if (!rec?.gid) {
+        // Written before the create, so a run that stops half-way looks the order up (waiting out the search lag) before making it again.
+        const found = await search(Q.orderByName, { q: `name:"${o.name}"` }, (d) => d.orders.nodes.filter((n) => n.name === o.name), rec?.pending ? searchWaits : 0);
+        if (found.length > 1) { fail('orders', [o.oldId], 'more than one order with this name in Shopify', null); continue; }
+        if (found.length) { rec = { gid: found[0].id }; state.set(k, rec); count('orders: matched existing'); }
+        else {
+          state.set(k, { pending: true });
+          if (!locationId) locationId = (await api.gql(Q.location)).locations.nodes[0]?.id;
+          if (ordersPerMinute) { const gap = 60000 / ordersPerMinute - (Date.now() - last); if (gap > 0) await wait(gap); last = Date.now(); }
+          const input = orderInput(o, { customerId: cid, companyLocationId: o.toCompany ? state.get(`company:${o.customerKey}`)?.locationId : null, locationId });
+          const r = (await api.gql(Q.orderCreate, { order: input, options: { sendReceipt: false, sendFulfillmentReceipt: false, inventoryBehaviour: 'BYPASS' } })).orderCreate;
+          if (r.userErrors.length) { state.set(k, {}); fail('orders', [o.oldId], errorCodes(r.userErrors), r.userErrors); continue; }
+          rec = { gid: r.order.id };
+          state.set(k, rec);
+          count('orders: created');
+        }
       }
-      for (const ref of o.refunds) {
-        const input2 = refundInput(o, ref, order);
-        if (!input2) { fail('refunds', [o.oldId], 'more refunded than paid', null); continue; }
+      // Finish what the order still needs, read from Shopify itself: the cancel, then any refund not yet there.
+      const order = (await api.gql(Q.orderById, { id: rec.gid })).order;
+      let ok = true;
+      if (o.status === 'cancelled' && !order.cancelledAt) {
+        const c = (await api.gql(Q.orderCancel, { orderId: rec.gid })).orderCancel;
+        if (c.orderCancelUserErrors.length) { ok = false; fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); } else count('orders: cancelled');
+      }
+      for (const ref of o.refunds.slice(order.refunds.length)) {
+        const input2 = refundInput(o, ref, { id: rec.gid, lineItems: order.lineItems, transactions: order.transactions.filter((t) => t.kind === 'SALE') });
+        if (!input2) { ok = false; fail('refunds', [o.oldId], 'more refunded than paid', null); break; }
         const rr = (await api.gql(Q.refundCreate, { input: input2 })).refundCreate;
-        if (rr.userErrors.length) fail('refunds', [o.oldId], errorCodes(rr.userErrors), rr.userErrors); else count('refunds: created');
+        if (rr.userErrors.length) { ok = false; fail('refunds', [o.oldId], errorCodes(rr.userErrors), rr.userErrors); break; }
+        count('refunds: created');
       }
+      if (ok) state.set(k, { gid: rec.gid, done: true });
     }
   }
   return R;
@@ -220,6 +274,7 @@ export function orderInput(o, { customerId, companyLocationId, locationId }) {
     taxLines: o.taxCents ? [{ title: 'Sales tax', rate: o.taxRate, priceSet: money(o.taxCents) }] : [],
     billingAddress: addressInput(o.billing), shippingAddress: addressInput(o.shippingAddress),
     tags: o.tags, note: o.note,
+    metafields: [{ namespace: 'migration', key: 'old_id', type: 'single_line_text_field', value: String(o.oldId) }],
     financialStatus: !paid ? 'VOIDED' : o.status === 'in-progress' && !transactions.length ? 'PENDING' : 'PAID',
     transactions,
   };
@@ -280,6 +335,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const state = stateStore(stateDir);
   const opts = { api, clean, state, dryRun, steps: (arg('--steps') ?? 'customers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
     includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
+  if (!arg('--orders-per-minute')) {
+    // Development and trial stores take at most 5 new orders a minute.
+    const plan = (await api.gql('{ shop { plan { partnerDevelopment publicDisplayName } } }')).shop.plan;
+    if (plan.partnerDevelopment || /trial/i.test(plan.publicDisplayName ?? '')) opts.ordersPerMinute = 5;
+  }
   const r = await load(opts);
   for (const [k, v] of Object.entries(r).sort()) console.log(`${k}: ${v}`);
   if (process.argv.includes('--verify') && !dryRun) {

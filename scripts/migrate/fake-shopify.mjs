@@ -1,9 +1,15 @@
 // A small in-memory stand-in for the Shopify Admin API, for tests only. It answers the exact queries the
 // migration sends, keeps totals the way Shopify does, and records every request that would email someone.
-export function fakeShopify({ dev = false } = {}) {
+// Options make it stricter, like the real API: searchLag (a new record is not found by search for that many searches),
+// crashOnce (throw once on the first call whose query contains that text, as if the run stopped there).
+export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {}) {
   let n = 0;
   const gid = (type) => `gid://shopify/${type}/${++n}`;
   const S = { customers: new Map(), companies: new Map(), locations: new Map(), orders: new Map(), emails: [], calls: 0, dev };
+  const born = new Map(); // id -> searches left before search can see it
+  const visible = (id) => { const left = born.get(id) ?? 0; if (left > 0) { born.set(id, left - 1); return false; } return true; };
+  const isNew = (id) => born.set(id, searchLag);
+  let crashed = !crashOnce;
   const c100 = (a) => Math.round(Number(a) * 100);
   const amt = (c) => ({ amount: (c / 100).toFixed(2), currencyCode: 'USD' });
   const credit = (holder) => (holder.credit ? [{ id: holder.creditId ??= gid('StoreCreditAccount'), balance: amt(holder.credit) }] : []);
@@ -11,6 +17,7 @@ export function fakeShopify({ dev = false } = {}) {
 
   function handle(query, v) {
     S.calls++;
+    if (!crashed && query.includes(crashOnce)) { crashed = true; throw Object.assign(new Error('the run stopped here'), { crash: true }); }
     if (query.includes('shop { plan')) return { shop: { plan: { partnerDevelopment: dev } } };
     if (query.includes('customerCreate(')) {
       const i = v.input;
@@ -18,9 +25,14 @@ export function fakeShopify({ dev = false } = {}) {
       if (i.phone && [...S.customers.values()].some((c) => c.phone === i.phone)) return { customerCreate: { customer: null, userErrors: err('phone', 'taken') } };
       const id = gid('Customer');
       S.customers.set(id, { id, ...i, addresses: [], credit: 0 });
+      isNew(id);
       return { customerCreate: { customer: { id }, userErrors: [] } };
     }
-    if (query.includes('customerUpdate(')) { const c = S.customers.get(v.input.id); Object.assign(c, { ...v.input, email: c.email }); return { customerUpdate: { customer: { id: c.id }, userErrors: [] } }; }
+    if (query.includes('customerUpdate(')) {
+      if (v.input.emailMarketingConsent) return { customerUpdate: { customer: null, userErrors: err('emailMarketingConsent', 'use customerEmailMarketingConsentUpdate') } };
+      const c = S.customers.get(v.input.id); Object.assign(c, { ...v.input, email: c.email }); return { customerUpdate: { customer: { id: c.id }, userErrors: [] } };
+    }
+    if (query.includes('customerEmailMarketingConsentUpdate(')) { const c = S.customers.get(v.input.customerId); c.emailMarketingConsent = v.input.emailMarketingConsent; return { customerEmailMarketingConsentUpdate: { customer: { id: c.id }, userErrors: [] } }; }
     if (query.includes('customerAddressCreate(')) { const c = S.customers.get(v.customerId); c.addresses.push(v.address); return { customerAddressCreate: { address: { id: gid('MailingAddress') }, userErrors: [] } }; }
     if (query.includes('addressesV2')) { const c = S.customers.get(v.id); return { customer: { addressesV2: { nodes: c.addresses.map((a) => ({ ...a, countryCodeV2: a.countryCode })) } } }; }
     if (query.includes('customerDelete(')) {
@@ -29,13 +41,15 @@ export function fakeShopify({ dev = false } = {}) {
       S.customers.delete(id);
       return { customerDelete: { deletedCustomerId: id, userErrors: [] } };
     }
-    if (query.includes('customers(first: 2,')) { const email = /email:"(.*)"/.exec(v.q)[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email === email).map((c) => ({ id: c.id })) } }; }
+    if (query.includes('customers(first: 2,')) { const email = /email:"(.*)"/.exec(v.q)[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email === email && visible(c.id)).map((c) => ({ id: c.id })) } }; }
     if (query.includes('customers(first: 100')) return { customers: { nodes: [...S.customers.values()].filter((c) => c.tags?.includes('magento-import')).map((c) => ({ id: c.id })) } };
     if (query.includes('paymentTermsTemplates')) return { paymentTermsTemplates: [{ id: 'gid://shopify/PaymentTermsTemplate/4', paymentTermsType: 'NET', dueInDays: 30 }] };
     if (query.includes('companyCreate(')) {
       const id = gid('Company');
       const loc = gid('CompanyLocation');
+      if ([...S.companies.values()].some((c) => c.externalId === v.input.company.externalId)) return { companyCreate: { company: null, userErrors: err('externalId', 'taken') } };
       S.companies.set(id, { id, ...v.input.company, locationId: loc, contacts: [] });
+      isNew(id);
       S.locations.set(loc, { id: loc, companyId: id, ...v.input.companyLocation, credit: 0 });
       return { companyCreate: { company: { id, contactRoles: { nodes: [{ id: 'gid://shopify/CompanyContactRole/1', name: 'Location admin' }, { id: 'gid://shopify/CompanyContactRole/2', name: 'Ordering only' }] }, locations: { nodes: [{ id: loc }] } }, userErrors: [] } };
     }
@@ -43,7 +57,11 @@ export function fakeShopify({ dev = false } = {}) {
     if (query.includes('companyAssignMainContact(')) return { companyAssignMainContact: { company: { id: v.companyId }, userErrors: [] } };
     if (query.includes('companyContactAssignRole(')) return { companyContactAssignRole: { roleAssignment: { id: gid('Role') }, userErrors: [] } };
     if (query.includes('companyLocationTaxSettingsUpdate(')) { S.locations.get(v.id).taxExempt = v.exempt; return { companyLocationTaxSettingsUpdate: { companyLocation: { id: v.id }, userErrors: [] } }; }
-    if (query.includes('companies(first: 100')) return { companies: { nodes: [...S.companies.values()].map((c) => ({ id: c.id, externalId: c.externalId })) } };
+    if (query.includes('companies(first: 100')) return { companies: { nodes: [...S.companies.values()].map((c) => ({ id: c.id, externalId: c.externalId })), pageInfo: { hasNextPage: false, endCursor: null } } };
+    if (query.includes('companies(first: 5')) {
+      const ext = /external_id:"(.*)"/.exec(v.q)[1];
+      return { companies: { nodes: [...S.companies.values()].filter((c) => c.externalId === ext && visible(c.id)).map((c) => ({ id: c.id, externalId: c.externalId, locations: { nodes: [{ id: c.locationId }] }, contactRoles: { nodes: [{ id: 'gid://shopify/CompanyContactRole/2', name: 'Ordering only' }] } })) } };
+    }
     if (query.includes('companyDelete(')) { const c = S.companies.get(v.id); S.locations.delete(c.locationId); S.companies.delete(v.id); return { companyDelete: { deletedCompanyId: v.id, userErrors: [] } }; }
     if (query.includes('storeCreditAccountCredit(')) {
       if (dev) throw Object.assign(new Error('store credit not available'), { gql: true });
@@ -64,17 +82,18 @@ export function fakeShopify({ dev = false } = {}) {
       const opt = v.options ?? {};
       if (opt.sendReceipt !== false || opt.sendFulfillmentReceipt !== false) S.emails.push('order receipt');
       if (o.fulfillment?.notifyCustomer) S.emails.push('fulfilment');
-      if ([...S.orders.values()].some((x) => x.name === o.name)) return { orderCreate: { order: null, userErrors: err('name', 'taken') } };
       const lines = o.lineItems.reduce((s, l) => s + c100(l.priceSet.shopMoney.amount) * l.quantity, 0);
       const total = lines + o.shippingLines.reduce((s, l) => s + c100(l.priceSet.shopMoney.amount), 0) + o.taxLines.reduce((s, l) => s + c100(l.priceSet.shopMoney.amount), 0) - (o.discountCode ? c100(o.discountCode.itemFixedDiscountCode.amountSet.shopMoney.amount) : 0);
       const paid = o.transactions.reduce((s, t) => s + c100(t.amountSet.shopMoney.amount), 0);
       if (o.financialStatus === 'PAID' && paid !== total) return { orderCreate: { order: null, userErrors: err('transactions', `paid ${paid} != total ${total}`) } };
       const id = gid('Order');
-      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), gateway: t.gateway, amountSet: t.amountSet })), cancelled: false, companyLocationId: o.companyLocationId };
+      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), gateway: t.gateway, amountSet: t.amountSet })), cancelled: false, closed: Boolean(o.closedAt), refunds: [], companyLocationId: o.companyLocationId };
       S.orders.set(id, order);
+      isNew(id);
       return { orderCreate: { order: { id, lineItems: { nodes: order.lineItems.map((l) => ({ id: l.id })) }, transactions: order.transactions }, userErrors: [] } };
     }
-    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId).cancelled = true; return { orderCancel: { jobId: 'j', orderCancelUserErrors: [] } }; }
+    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId ?? v.id).cancelled = true; return { orderCancel: { jobId: 'j', orderCancelUserErrors: [] } }; }
+    if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id })) }, transactions: o.transactions.map((t) => ({ ...t, kind: 'SALE' })), refunds: o.refunds.map((id) => ({ id })) } }; }
     if (query.includes('refundCreate(')) {
       if (v.input.notify !== false) S.emails.push('refund');
       const o = S.orders.get(v.input.orderId);
@@ -82,20 +101,29 @@ export function fakeShopify({ dev = false } = {}) {
       for (const t of v.input.transactions) if (!o.transactions.some((x) => x.id === t.parentId)) return { refundCreate: { refund: null, userErrors: err('parentId', 'unknown') } };
       for (const l of v.input.refundLineItems) if (!o.lineItems.some((x) => x.id === l.lineItemId)) return { refundCreate: { refund: null, userErrors: err('lineItemId', 'unknown') } };
       o.refunded += sum;
-      return { refundCreate: { refund: { id: gid('Refund') }, userErrors: [] } };
+      const rid = gid('Refund');
+      o.refunds.push(rid);
+      return { refundCreate: { refund: { id: rid }, userErrors: [] } };
     }
-    if (query.includes('orders(first: 2,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name).map((o) => ({ id: o.id })) } }; }
+    if (query.includes('orders(first: 2,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name && visible(o.id)).map((o) => ({ id: o.id, name: o.name })) } }; }
     if (query.includes('orders(first: 250')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ name: o.name, processedAt: o.processedAt, totalPriceSet: { shopMoney: amt(o.total) }, totalRefundedSet: { shopMoney: amt(o.refunded) } })), pageInfo: { hasNextPage: false, endCursor: null } } };
-    if (query.includes('orders(first: 100')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ id: o.id })) } };
-    if (query.includes('orderDelete(')) { S.orders.delete(v.id); return { orderDelete: { deletedId: v.id, userErrors: [] } }; }
+    if (query.includes('orders(first: 100')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ id: o.id, cancelledAt: o.cancelled ? 'x' : null })) } };
+    if (query.includes('orderDelete(')) {
+      const o = S.orders.get(v.id);
+      if (!o.closed && !o.cancelled) return { orderDelete: { deletedId: null, userErrors: err('orderId', 'open orders cannot be deleted') } };
+      S.orders.delete(v.id);
+      return { orderDelete: { deletedId: v.id, userErrors: [] } };
+    }
     throw new Error(`fake Shopify: unhandled query ${query.slice(0, 60)}`);
   }
 
   async function fetchImpl(url, init) {
     const { query, variables } = JSON.parse(init.body);
     try {
-      return { ok: true, status: 200, json: async () => ({ data: handle(query, variables ?? {}) }) };
+      const data = handle(query, variables ?? {});
+      return { ok: true, status: 200, json: async () => ({ data }) };
     } catch (e) {
+      if (e.crash) throw e;
       if (e.gql) return { ok: true, status: 200, json: async () => ({ errors: [{ message: e.message, extensions: { code: 'ACCESS_DENIED' } }] }) };
       throw e;
     }

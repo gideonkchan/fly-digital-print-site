@@ -1,6 +1,8 @@
 // Reads Shopify back and checks it against the clean files (design §4). Prints PASS or FAIL per line, counts only.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { companyExternalId } from './load.mjs';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readJsonl = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const c100 = (amount) => Math.round(Number(amount) * 100);
@@ -8,11 +10,23 @@ const month = (iso) => String(iso).slice(0, 7);
 
 const Q = {
   byEmail: `query($q: String!) { customers(first: 2, query: $q) { nodes { id } } }`,
+  company: `query($q: String!) { companies(first: 5, query: $q) { nodes { externalId } } }`,
   balance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } ... on CompanyLocation { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } } }`,
   orders: `query($after: String) { orders(first: 250, after: $after, query: "tag:magento-import") { nodes { name processedAt totalPriceSet { shopMoney { amount } } totalRefundedSet { shopMoney { amount } } } pageInfo { hasNextPage endCursor } } }`,
 };
 
-export async function verify({ api, clean, state, includeInProgress = false, skipCredit = false }) {
+export async function verify({ api, clean, state, includeInProgress = false, skipCredit = false, wait = sleep, retries = 6 }) {
+  // Shopify's search index lags behind writes: a missing record is looked for again, every 10 s, for about a minute.
+  async function settle(items, isMissing) {
+    let todo = items;
+    for (let i = 0; ; i++) {
+      const missing = [];
+      for (const x of todo) if (await isMissing(x)) missing.push(x);
+      if (!missing.length || i >= retries) return missing;
+      todo = missing;
+      await wait(10000);
+    }
+  }
   const lines = [];
   const check = (name, ok, detail = '') => lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
   const customers = readJsonl(join(clean, 'customers.jsonl'));
@@ -20,16 +34,19 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl')).filter((o) => includeInProgress || o.status !== 'in-progress');
 
-  let missing = 0;
   let dupes = 0;
-  for (const c of customers) {
+  const seen = new Set();
+  const missing = (await settle(customers, async (c) => {
     const n = (await api.gql(Q.byEmail, { q: `email:"${c.email}"` })).customers.nodes.length;
-    if (n === 0) missing++;
-    if (n > 1) dupes++;
-  }
+    if (n > 1 && !seen.has(c.key)) { dupes++; seen.add(c.key); }
+    return n === 0;
+  })).length;
   check('customers: every one is in Shopify', missing === 0, `${customers.length - missing}/${customers.length}`);
   check('customers: no one has two accounts', dupes === 0, `${dupes} with more than one`);
-  const coMissing = companies.filter((co) => !state.get(`company:${co.customerKey}`)).length;
+  const coMissing = (await settle(companies, async (co) => {
+    const id = companyExternalId(co.customerKey);
+    return !(await api.gql(Q.company, { q: `external_id:"${id}"` })).companies.nodes.some((x) => x.externalId === id);
+  })).length;
   check('companies: every one is in Shopify', coMissing === 0, `${companies.length - coMissing}/${companies.length}`);
 
   if (!skipCredit) {
@@ -50,6 +67,13 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   const got = new Map();
   let after = null;
   let n = 0;
+  for (let i = 0; i < retries; i++) {
+    let c = 0;
+    let a = null;
+    for (;;) { const p = (await api.gql(Q.orders, { after: a })).orders; c += p.nodes.length; if (!p.pageInfo.hasNextPage) break; a = p.pageInfo.endCursor; }
+    if (c >= orders.length) break;
+    await wait(10000);
+  }
   for (;;) {
     const page = (await api.gql(Q.orders, { after })).orders;
     for (const o of page.nodes) {
