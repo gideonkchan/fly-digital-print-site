@@ -31,10 +31,36 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 | Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
-| Store credit | the credit extension's balance and transaction tables (names not yet known: step O10) | balance per customer, with a check against its transactions |
+| Store credit | `credit_transaction`, a ledger with no separate balance table (found 8 Dec, §2.1) | balance per customer from the ledger, checked against the extension's own balance if it keeps one |
+| Reward points | `rewardpoints_customer`, `rewardpoints_rate` (§2.1, §8 question 5) | only if the shop decides points move |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
 | Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
+
+### 2.1 What the live store has (read-only check, 8 Dec; counts only)
+
+A read-only look in phpMyAdmin (owner step O10) found the following.
+- **The database:** one live store database, Magento 1 with the `sales_flat_*` tables and no table prefix. MariaDB 10.1, server charset latin1. About 1.8 GB in 421 tables, all in USD. Older copies on the same account stopped in 2018 and 2020 and are not used.
+- **Customers:**
+  - 2,734 customers with 3,496 addresses. No two share an email.
+  - 582 newsletter rows.
+  - 14 customer groups. 2,704 customers are in "Wholesale" (tax class Wholesale), 10 in "Retailer", and the rest in tier and pre-authorised groups.
+- **Orders:**
+  - 54,300 orders in all, 4,850 of them in the last 24 months, and no guest orders in that window.
+  - Order states are standard Magento. Statuses include the shop's own (for example printing, pre-press review, ready for pickup, picked up). The transform maps orders by state, so no status table is needed.
+  - Refunds: 1,182 credit memos with 1,758 lines.
+- **Payment:**
+  - Last 24 months: Authorize.Net only (CIM and AIM), plus 14 free orders.
+  - Purchase order: 1,074 orders, none in the last 24 months.
+  - Saved cards don't move (§1).
+- **Store credit:** a third-party extension (the `customercredit_*` columns on orders, and `credit_transaction`).
+  - `credit_transaction` has 3,241 rows for 332 customers, all completed. Each row has a begin and end balance, so a customer's balance is the end balance of their latest row. The largest end balance is $100,299, above Shopify's $15,000 per-account cap (§10). This needs checking (O14).
+  - `credit_code` is empty, and there are no gift card or `customerbalance` tables.
+- **Reward points:** a second extension.
+  - `rewardpoints_customer`: 790 of 1,629 rows have a balance above 0, about 2.4 million points in all, with the largest 468,344.
+  - `rewardpoints_rate` (2 rows) converts points to money.
+  - A second points extension (`m_rewards_*`) is almost empty: 2 transactions.
+- **Settings:** prices and shipping exclude tax, base currency USD, default country US.
 
 **Not exported:** the rest of `sales_flat_order_payment` (card details; if the whole table is exported by mistake, the transform drops every other column as it reads the file), anything for Authorize.Net or saved cards, `sales_flat_quote*` (abandoned carts), `admin_*`, `api_*`, `core_config_data`, logs and sessions.
 
@@ -225,10 +251,17 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 ## 8. Open questions (for the shop, through the owner)
 
-1. **O12 (owner, a yes or no, 1 minute): companies only for net-terms customers**, as recommended in §3. All the others stay plain customers with their company name and tax status.
+1. **O12, decided (owner, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so few companies or none are expected.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
 3. **Resale certificates:** where are they kept today? Which wholesale customers are tax-exempt in California?
-4. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
+5. **Reward points (new, 8 Dec):** 790 customers hold points, about 2.4 million in all. Shopify has no points of its own. Options:
+   - (a) turn each balance into store credit at the shop's current rate;
+   - (b) a loyalty app, with balances imported;
+   - (c) points end at the switch, with notice.
+
+   Recommendation: (a), once the rate and the total in dollars are known (O14), and if the total is small. The shop decides, since customers see it.
+6. **Store credit above Shopify's cap (new, 8 Dec):** the ledger shows end balances up to $100,299, and Shopify allows $15,000 per account. If real balances are this large, the shop decides how to hold the rest (split, or a note on the account and a manual credit). O14 first checks whether they are real.
+7. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 
 ## 9. Facts to confirm on the test store
 
