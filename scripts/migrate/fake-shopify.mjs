@@ -17,6 +17,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
 
   function handle(query, v) {
     S.calls++;
+    if (/\bjobId\b/.test(query)) throw Object.assign(new Error('undefinedField'), { gql: true }); // fields the real payload doesn't have
     if (!crashed && query.includes(crashOnce)) { crashed = true; throw Object.assign(new Error('the run stopped here'), { crash: true }); }
     if (query.includes('shop { plan')) return { shop: { plan: { partnerDevelopment: dev } } };
     if (query.includes('customerCreate(')) {
@@ -41,7 +42,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
       S.customers.delete(id);
       return { customerDelete: { deletedCustomerId: id, userErrors: [] } };
     }
-    if (query.includes('customers(first: 2,')) { const email = /email:"(.*)"/.exec(v.q)[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email === email && visible(c.id)).map((c) => ({ id: c.id })) } }; }
+    if (query.includes('customers(first: 2,')) { const email = /email:"(.*)"/.exec(v.q)[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email === email && visible(c.id)).map((c) => ({ id: c.id, tags: c.tags ?? [] })) } }; }
     if (query.includes('customers(first: 100')) return { customers: { nodes: [...S.customers.values()].filter((c) => c.tags?.includes('magento-import')).map((c) => ({ id: c.id })) } };
     if (query.includes('paymentTermsTemplates')) return { paymentTermsTemplates: [{ id: 'gid://shopify/PaymentTermsTemplate/4', paymentTermsType: 'NET', dueInDays: 30 }] };
     if (query.includes('companyCreate(')) {
@@ -87,25 +88,36 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
       const paid = o.transactions.reduce((s, t) => s + c100(t.amountSet.shopMoney.amount), 0);
       if (o.financialStatus === 'PAID' && paid !== total) return { orderCreate: { order: null, userErrors: err('transactions', `paid ${paid} != total ${total}`) } };
       const id = gid('Order');
-      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), gateway: t.gateway, amountSet: t.amountSet })), cancelled: false, closed: Boolean(o.closedAt), refunds: [], companyLocationId: o.companyLocationId };
+      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), kind: 'SALE', status: 'SUCCESS', gateway: t.gateway, amountSet: t.amountSet, parentTransaction: null })), cancelled: false, closed: Boolean(o.closedAt), refunds: [], companyLocationId: o.companyLocationId };
       S.orders.set(id, order);
       isNew(id);
-      return { orderCreate: { order: { id, lineItems: { nodes: order.lineItems.map((l) => ({ id: l.id })) }, transactions: order.transactions }, userErrors: [] } };
+      return { orderCreate: { order: { id, lineItems: { nodes: order.lineItems.map((l) => ({ id: l.id })) }, transactions: order.transactions.map(({ id: tid, gateway, amountSet }) => ({ id: tid, gateway, amountSet })) }, userErrors: [] } };
     }
-    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId ?? v.id).cancelled = true; return { orderCancel: { jobId: 'j', orderCancelUserErrors: [] } }; }
-    if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id })) }, transactions: o.transactions.map((t) => ({ ...t, kind: 'SALE' })), refunds: o.refunds.map((id) => ({ id })) } }; }
+    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId ?? v.id).cancelled = true; return { orderCancel: { job: { id: 'j' }, orderCancelUserErrors: [] } }; }
+    if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id, quantity: l.quantity })) }, transactions: o.transactions, refunds: o.refunds } }; }
     if (query.includes('refundCreate(')) {
       if (v.input.notify !== false) S.emails.push('refund');
       const o = S.orders.get(v.input.orderId);
       const sum = v.input.transactions.reduce((s, t) => s + c100(t.amount), 0);
-      for (const t of v.input.transactions) if (!o.transactions.some((x) => x.id === t.parentId)) return { refundCreate: { refund: null, userErrors: err('parentId', 'unknown') } };
-      for (const l of v.input.refundLineItems) if (!o.lineItems.some((x) => x.id === l.lineItemId)) return { refundCreate: { refund: null, userErrors: err('lineItemId', 'unknown') } };
+      for (const t of v.input.transactions) {
+        const parent = o.transactions.find((x) => x.id === t.parentId && x.kind === 'SALE');
+        if (!parent) return { refundCreate: { refund: null, userErrors: err('parentId', 'unknown') } };
+        const used = o.transactions.filter((x) => x.kind === 'REFUND' && x.parentTransaction?.id === parent.id).reduce((a, x) => a + c100(x.amountSet.shopMoney.amount), 0);
+        if (used + c100(t.amount) > c100(parent.amountSet.shopMoney.amount)) return { refundCreate: { refund: null, userErrors: err('amount', 'more than the payment has left') } };
+      }
+      for (const l of v.input.refundLineItems) {
+        const li = o.lineItems.find((x) => x.id === l.lineItemId);
+        if (!li) return { refundCreate: { refund: null, userErrors: err('lineItemId', 'unknown') } };
+        const done = o.refunds.flatMap((r) => r.refundLineItems.nodes).filter((n) => n.lineItem.id === li.id).reduce((a, n) => a + n.quantity, 0);
+        if (done + l.quantity > li.quantity) return { refundCreate: { refund: null, userErrors: err('quantity', 'more than the line has left') } };
+      }
+      for (const t of v.input.transactions) o.transactions.push({ id: gid('OrderTransaction'), kind: 'REFUND', status: 'SUCCESS', gateway: t.gateway, amountSet: { shopMoney: amt(c100(t.amount)) }, parentTransaction: { id: t.parentId } });
       o.refunded += sum;
       const rid = gid('Refund');
-      o.refunds.push(rid);
+      o.refunds.push({ id: rid, note: v.input.note, refundLineItems: { nodes: v.input.refundLineItems.map((l) => ({ lineItem: { id: l.lineItemId }, quantity: l.quantity })) } });
       return { refundCreate: { refund: { id: rid }, userErrors: [] } };
     }
-    if (query.includes('orders(first: 2,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name && visible(o.id)).map((o) => ({ id: o.id, name: o.name })) } }; }
+    if (query.includes('orders(first: 10,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name && visible(o.id)).map((o) => ({ id: o.id, name: o.name })) } }; }
     if (query.includes('orders(first: 250')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ name: o.name, processedAt: o.processedAt, totalPriceSet: { shopMoney: amt(o.total) }, totalRefundedSet: { shopMoney: amt(o.refunded) } })), pageInfo: { hasNextPage: false, endCursor: null } } };
     if (query.includes('orders(first: 100')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ id: o.id, cancelledAt: o.cancelled ? 'x' : null })) } };
     if (query.includes('orderDelete(')) {

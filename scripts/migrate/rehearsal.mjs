@@ -26,7 +26,7 @@ const CLEANUP = {
 
 // Removes the rehearsal's records from the test store only (our own made-up data). Counts only what was removed,
 // and throws if anything is left after three passes, so the rehearsal reports FAIL instead of hanging.
-export async function cleanup(api, { passes = 3 } = {}) {
+export async function cleanup(api, { passes = 3, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   if (api.store !== TEST_STORE) throw new Error('cleanup runs on the test store only');
   const removed = { orders: 0, companies: 0, customers: 0 };
   const left = { orders: 0, companies: 0, customers: 0 };
@@ -37,22 +37,25 @@ export async function cleanup(api, { passes = 3 } = {}) {
       if (r.userErrors.length && !o.cancelledAt) { await api.gql(CLEANUP.orderCancel, { id: o.id }); r = (await api.gql(CLEANUP.orderDelete, { id: o.id })).orderDelete; }
       if (!r.userErrors.length) removed.orders++;
     }
-    let after = null;
-    for (;;) {
-      const page = (await api.gql(CLEANUP.companies, { after })).companies;
-      for (const co of page.nodes) {
-        if (!/^M-[0-9a-f]{16}$/.test(String(co.externalId ?? ''))) continue; // only companies the migration made
-        if (!(await api.gql(CLEANUP.companyDelete, { id: co.id })).companyDelete.userErrors.length) removed.companies++;
+    const ours = async () => {
+      const list = [];
+      let after = null;
+      for (;;) {
+        const page = (await api.gql(CLEANUP.companies, { after })).companies;
+        list.push(...page.nodes.filter((co) => /^M-[0-9a-f]{16}$/.test(String(co.externalId ?? '')))); // only companies the migration made
+        if (!page.pageInfo.hasNextPage) return list;
+        after = page.pageInfo.endCursor;
       }
-      if (!page.pageInfo.hasNextPage) break;
-      after = page.pageInfo.endCursor;
-    }
+    };
+    for (const co of await ours()) if (!(await api.gql(CLEANUP.companyDelete, { id: co.id })).companyDelete.userErrors.length) removed.companies++;
     for (const c of (await api.gql(CLEANUP.customers)).customers.nodes) {
       if (!(await api.gql(CLEANUP.customerDelete, { id: c.id })).customerDelete.userErrors.length) removed.customers++;
     }
     left.orders = (await api.gql(CLEANUP.orders)).orders.nodes.length;
     left.customers = (await api.gql(CLEANUP.customers)).customers.nodes.length;
-    if (!left.orders && !left.customers) return removed;
+    left.companies = (await ours()).length;
+    if (!left.orders && !left.customers && !left.companies) return removed;
+    await wait(10000); // a cancel finishes in the background before the order can be deleted
   }
   throw new Error(`cleanup left records behind after ${passes} passes: ${JSON.stringify(left)} (removed ${JSON.stringify(removed)})`);
 }
@@ -64,7 +67,7 @@ export async function rehearse({ api, log = console.log, wait, extra }) {
   let cleanFailed = false;
   let pass = false;
   try {
-    log(`leftovers removed first: ${JSON.stringify(await cleanup(api))}`);
+    log(`leftovers removed first: ${JSON.stringify(await cleanup(api, { wait }))}`);
     writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
     const result = transformFile(join(dir, 'sample.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
     writeOutputs(result, join(dir, 'clean'));
@@ -82,7 +85,7 @@ export async function rehearse({ api, log = console.log, wait, extra }) {
     pass = v.ok && !fails.length && !notSkipped.length;
     log(`${pass ? 'PASS' : 'FAIL'}: rehearsal${fails.length ? `; failures: ${fails.join(', ')}` : ''}${notSkipped.length ? `; second run changed: ${notSkipped.join(', ')}` : ''}`);
   } finally {
-    try { log(`removed: ${JSON.stringify(await cleanup(api))}`); } catch (e) { log(`FAIL: ${e.message}`); cleanFailed = true; }
+    try { log(`removed: ${JSON.stringify(await cleanup(api, { wait }))}`); } catch (e) { log(`FAIL: ${e.message}`); cleanFailed = true; }
     rmSync(dir, { recursive: true, force: true });
   }
   return pass && !cleanFailed;

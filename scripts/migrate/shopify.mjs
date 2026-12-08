@@ -4,18 +4,21 @@ export const API_VERSION = '2026-10';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function client({ store, token, fetchImpl = fetch, wait = sleep, log = () => {} }) {
-  async function gql(query, variables = {}, attempt = 0) {
+  // retryServerErrors: false for a write that must never run twice (an order): a 5xx then throws, and the caller's
+  // own look-up decides on the next run whether it was made.
+  async function gql(query, variables = {}, { retryServerErrors = true } = {}, attempt = 0) {
     const res = await fetchImpl(`https://${store}.myshopify.com/admin/api/${API_VERSION}/graphql.json`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-shopify-access-token': token },
       body: JSON.stringify({ query, variables }),
     });
+    if (res.status >= 500 && !retryServerErrors) throw new Error(`Admin API: HTTP ${res.status} (not retried)`);
     if (res.status === 429 || res.status >= 500) {
       if (attempt >= 8) throw new Error(`Admin API: HTTP ${res.status} after ${attempt} retries`);
       const after = Number(res.headers?.get?.('retry-after')) || 2 ** attempt;
       log(`waiting ${after}s (HTTP ${res.status})`);
       await wait(Math.min(after, 120) * 1000);
-      return gql(query, variables, attempt + 1);
+      return gql(query, variables, { retryServerErrors }, attempt + 1);
     }
     if (!res.ok) throw new Error(`Admin API: HTTP ${res.status}`);
     const body = await res.json();
@@ -27,7 +30,7 @@ export function client({ store, token, fetchImpl = fetch, wait = sleep, log = ()
       const secs = st ? Math.max(1, Math.ceil((need - st.currentlyAvailable) / st.restoreRate)) : 2 ** attempt;
       log(`waiting ${secs}s (API cost limit)`);
       await wait(secs * 1000);
-      return gql(query, variables, attempt + 1);
+      return gql(query, variables, { retryServerErrors }, attempt + 1);
     }
     if (body.errors?.length) throw new Error(`Admin API: ${body.errors.map((e) => e.extensions?.code ?? 'error').join('; ')}`);
     return body.data;

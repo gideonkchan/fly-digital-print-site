@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { client } from './shopify.mjs';
 import { fakeShopify } from './fake-shopify.mjs';
 import { rehearse } from './rehearsal.mjs';
-import { orderInput, refundInput } from './load.mjs';
+import { orderInput, refundInput, remaining, applyRefund } from './load.mjs';
 
 const quiet = () => {};
 const noWait = async () => {};
@@ -47,14 +47,20 @@ test('orderInput: payments add up to the total; credit is its own payment; finis
   assert.equal(i.closedAt, o.processedAt);
 });
 
-test('refundInput: card first, then credit; more than paid is refused', () => {
-  const order = { id: 'o', lineItems: { nodes: [{ id: 'L1' }] }, transactions: [{ id: 'T1', gateway: 'card', amountSet: { shopMoney: { amount: '10.00' } } }, { id: 'T2', gateway: 'credit', amountSet: { shopMoney: { amount: '5.00' } } }] };
+test('refundInput: card first, then credit, within what each payment and line has left', () => {
+  const order = { lineItems: { nodes: [{ id: 'L1', quantity: 3 }] }, transactions: [
+    { id: 'T1', kind: 'SALE', gateway: 'card', amountSet: { shopMoney: { amount: '10.00' } } },
+    { id: 'T2', kind: 'SALE', gateway: 'credit', amountSet: { shopMoney: { amount: '5.00' } } },
+    { id: 'T3', kind: 'REFUND', gateway: 'card', amountSet: { shopMoney: { amount: '5.00' } }, parentTransaction: { id: 'T1' } },
+  ], refunds: [{ note: 'Refunded in the old store', refundLineItems: { nodes: [{ lineItem: { id: 'L1' }, quantity: 1 }] } }] };
   const o = { lines: [{ oldItemId: '9', quantity: 3 }] };
-  const r = refundInput(o, { at: '2026-02-01T00:00:00Z', cents: 1200, lines: [{ oldItemId: '9', quantity: 5 }] }, order);
-  assert.deepEqual(r.transactions.map((t) => [t.parentId, t.amount]), [['T1', '10.00'], ['T2', '2.00']]);
-  assert.deepEqual(r.refundLineItems, [{ lineItemId: 'L1', quantity: 3, restockType: 'NO_RESTOCK' }]);
+  const left = remaining(order);
+  const r = refundInput(o, { at: '2026-02-01T00:00:00Z', cents: 800, lines: [{ oldItemId: '9', quantity: 5 }] }, { id: 'o', ...left });
+  assert.deepEqual(r.transactions.map((t) => [t.parentId, t.amount]), [['T1', '5.00'], ['T2', '3.00']]);
+  assert.deepEqual(r.refundLineItems, [{ lineItemId: 'L1', quantity: 2, restockType: 'NO_RESTOCK' }]);
   assert.equal(r.notify, false);
-  assert.equal(refundInput(o, { at: 'x', cents: 1600, lines: [] }, order), null);
+  applyRefund(left, r);
+  assert.equal(refundInput(o, { at: 'x', cents: 300, lines: [] }, { id: 'o', ...left }), null, 'only $2 left');
 });
 
 // --- Resume and real-API behaviour (review of PR #43)
@@ -128,5 +134,34 @@ test('consent: never sent on update; a customer who unsubscribed in the old stor
     assert.equal(again['customers: updated'], 1, JSON.stringify(again));
     const sc = [...t.fake.S.customers.values()].find((x) => x.email === c.email);
     assert.equal(sc.emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
+  } finally { t.done(); }
+});
+
+test('two refunds on one order: the second takes only what the first left', async () => {
+  const t = setup();
+  try {
+    const p = join(t.dir, 'clean', 'orders-24m.jsonl');
+    const os = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const o = os.find((x) => x.financial === 'partially_refunded');
+    o.refunds.push({ at: '2026-08-01T00:00:00Z', cents: 2250, lines: [{ oldItemId: o.lines[0].oldItemId, quantity: 1 }] });
+    o.financial = 'partially_refunded';
+    writeFileSync(p, os.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const r = await t.run();
+    assert.equal(r['refunds: created'], 3, JSON.stringify(r));
+    assert.equal((await t.check()).ok, true);
+  } finally { t.done(); }
+});
+
+test('a customer already in Shopify keeps its tags and credit; old-store credit is only added', async () => {
+  const t = setup();
+  try {
+    const c = readFileSync(join(t.dir, 'clean', 'credit.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((x) => x.target === 'customer');
+    assert.ok(c, 'the sample has customer credit');
+    t.fake.S.customers.set('gid://shopify/Customer/900', { id: 'gid://shopify/Customer/900', email: c.customerKey, tags: ['vip'], addresses: [], credit: 500 });
+    await t.run();
+    await t.run();
+    const pre = t.fake.S.customers.get('gid://shopify/Customer/900');
+    assert.deepEqual(pre.tags, ['vip']);
+    assert.equal(pre.credit, 500 + c.cents);
   } finally { t.done(); }
 });
