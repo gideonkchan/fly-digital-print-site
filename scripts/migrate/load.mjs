@@ -45,7 +45,7 @@ const Q = {
   location: `{ locations(first: 1) { nodes { id } } }`,
   orderCreate: `mutation($order: OrderCreateOrderInput!, $options: OrderCreateOptionsInput) { orderCreate(order: $order, options: $options) { order { id lineItems(first: 250) { nodes { id } } transactions { id gateway amountSet { shopMoney { amount } } } } userErrors { field message code } } }`,
   orderCancel: `mutation($orderId: ID!) { orderCancel(orderId: $orderId, reason: OTHER, restock: false, notifyCustomer: false, staffNote: "Cancelled in the old store") { job { id } orderCancelUserErrors { field message code } } }`,
-  refundCreate: `mutation($input: RefundInput!) { refundCreate(input: $input) { refund { id } userErrors { field message } } }`,
+  refundCreate: `mutation($input: RefundInput!, $key: String!) { refundCreate(input: $input) @idempotent(key: $key) { refund { id } userErrors { field message } } }`,
 };
 
 const addressInput = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, company: a.company, address1: a.address1, address2: a.address2, city: a.city, provinceCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
@@ -151,6 +151,10 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       if (rec?.done) { count('companies: skipped (exists)'); continue; }
       const cid = custId(co.customerKey);
       if (!cid) { count('companies: waiting for their customer'); continue; }
+      if (!rec && state.get(`customer:${co.customerKey}`)?.preexisting) {
+        // Making a company would change an account that was in Shopify before the move: left for the owner.
+        count('companies: held (its customer was already in Shopify)'); state.error('companies', [co.customerKey], 'customer was already in Shopify', null); continue;
+      }
       if (dryRun) { count(rec ? 'companies: would finish' : 'companies: would create'); continue; }
       const externalId = companyExternalId(co.customerKey);
       if (!rec) {
@@ -204,9 +208,22 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
           else if (add === 0) count('credit: skipped (already right)');
           else if (dryRun) count('credit: would add');
           else {
-            const r = (await api.gql(Q.credit, { id: crec.gid, input: { creditAmount: { amount: (add / 100).toFixed(2), currencyCode: 'USD' }, notify: false } })).storeCreditAccountCredit;
-            if (r.userErrors.length) fail('credit', want.oldIds, errorCodes(r.userErrors), r.userErrors);
-            else { state.set(`customer:${key}`, { ...crec, creditAdded: want.cents }); count('credit: added'); }
+            // The balance before the add is written first, so a run that stops mid-call can tell from the balance whether it landed.
+            const balance = async () => { const n = (await api.gql(Q.creditBalance, { id: crec.gid })).node; const a = (n?.storeCreditAccounts?.nodes ?? []).find((x) => x.balance.currencyCode === 'USD'); return a ? Math.round(Number(a.balance.amount) * 100) : 0; };
+            let rec2 = crec;
+            if (rec2.creditPending) {
+              const now = await balance();
+              if (now === rec2.creditPending.before + rec2.creditPending.cents) { rec2 = { ...rec2, creditAdded: (rec2.creditAdded ?? 0) + rec2.creditPending.cents, creditPending: null }; state.set(`customer:${key}`, rec2); }
+              else if (now === rec2.creditPending.before) { rec2 = { ...rec2, creditPending: null }; state.set(`customer:${key}`, rec2); }
+              else { count('credit: held (balance changed while an add was unconfirmed; left for the owner)'); state.error('credit', want.oldIds, 'unconfirmed add, balance moved', null); continue; }
+            }
+            const add2 = want.cents - (rec2.creditAdded ?? 0);
+            if (add2 > 0) {
+              state.set(`customer:${key}`, { ...rec2, creditPending: { before: await balance(), cents: add2 } });
+              const r = (await api.gql(Q.credit, { id: crec.gid, input: { creditAmount: { amount: (add2 / 100).toFixed(2), currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit;
+              if (r.userErrors.length) { state.set(`customer:${key}`, rec2); fail('credit', want.oldIds, errorCodes(r.userErrors), r.userErrors); }
+              else { state.set(`customer:${key}`, { ...rec2, creditAdded: want.cents, creditPending: null }); count('credit: added'); }
+            } else count('credit: skipped (already right)');
           }
         }
         if (!want || want.target !== 'companyLocation') continue;
@@ -226,8 +243,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         if (diff === 0) { if (wantCents) count('credit: skipped (already right)'); continue; }
         if (dryRun) { count(diff > 0 ? 'credit: would add' : 'credit: would take away'); continue; }
         const r = diff > 0
-          ? (await api.gql(Q.credit, { id, input: { creditAmount: { amount: (diff / 100).toFixed(2), currencyCode: 'USD' }, notify: false } })).storeCreditAccountCredit
-          : (await api.gql(Q.debit, { id: acct.id, input: { debitAmount: { amount: (-diff / 100).toFixed(2), currencyCode: 'USD' } } })).storeCreditAccountDebit;
+          ? (await api.gql(Q.credit, { id, input: { creditAmount: { amount: (diff / 100).toFixed(2), currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit
+          : (await api.gql(Q.debit, { id: acct.id, input: { debitAmount: { amount: (-diff / 100).toFixed(2), currencyCode: 'USD' } } }, { retryServerErrors: false })).storeCreditAccountDebit;
         if (r.userErrors.length) { fail('credit', want?.oldIds ?? [], errorCodes(r.userErrors), r.userErrors); continue; }
         count(diff > 0 ? 'credit: added' : 'credit: taken away');
       }
@@ -271,14 +288,27 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       let ok = true;
       if (o.status === 'cancelled' && !order.cancelledAt) {
         const c = (await api.gql(Q.orderCancel, { orderId: rec.gid })).orderCancel;
-        if (c.orderCancelUserErrors.length) { ok = false; fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); } else count('orders: cancelled');
+        if (c.orderCancelUserErrors.length) { ok = false; fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); }
+        else {
+          // The cancel runs in the background: the order is done only once Shopify shows it cancelled.
+          let seen = false;
+          for (let i = 0; i < 6 && !seen; i++) { if (i) await wait(5000); seen = Boolean((await api.gql(Q.orderById, { id: rec.gid })).order.cancelledAt); }
+          if (seen) count('orders: cancelled'); else { ok = false; count('orders: cancel not finished yet (checked again next run)'); }
+        }
+      }
+      if (o.status === 'cancelled') {
+        // A cancelled order is made with no payment, so there is nothing in Shopify to refund.
+        if (o.refunds.length) count('refunds: none on a cancelled order (never paid in Shopify)');
+        if (ok) state.set(k, { gid: rec.gid, done: true });
+        continue;
       }
       const left = remaining(order);
       const ours = order.refunds.filter((r) => r.note === REFUND_NOTE).length; // refunds made in Shopify by hand are not counted
-      for (const ref of o.refunds.slice(ours)) {
+      for (const [i, ref] of o.refunds.slice(ours).entries()) {
         const input2 = refundInput(o, ref, { id: rec.gid, ...left });
         if (!input2) { ok = false; fail('refunds', [o.oldId], 'more refunded than paid', null); break; }
-        const rr = (await api.gql(Q.refundCreate, { input: input2 })).refundCreate;
+        // The same key on every try and every run, so Shopify makes this refund at most once.
+        const rr = (await api.gql(Q.refundCreate, { input: input2, key: `fly-migration-${hash([rec.gid, ours + i])}` })).refundCreate;
         if (rr.userErrors.length) { ok = false; fail('refunds', [o.oldId], errorCodes(rr.userErrors), rr.userErrors); break; }
         applyRefund(left, input2);
         count('refunds: created');

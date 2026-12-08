@@ -1,8 +1,9 @@
 // A small in-memory stand-in for the Shopify Admin API, for tests only. It answers the exact queries the
 // migration sends, keeps totals the way Shopify does, and records every request that would email someone.
 // Options make it stricter, like the real API: searchLag (a new record is not found by search for that many searches),
-// crashOnce (throw once on the first call whose query contains that text, as if the run stopped there).
-export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {}) {
+// crashOnce (throw once on the first call whose query contains that text, as if the run stopped there);
+// crashAfter (the same, but the call takes effect first, as if the run stopped before reading the answer).
+export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, crashAfter = null } = {}) {
   let n = 0;
   const gid = (type) => `gid://shopify/${type}/${++n}`;
   const S = { customers: new Map(), companies: new Map(), locations: new Map(), orders: new Map(), emails: [], calls: 0, dev };
@@ -10,12 +11,20 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
   const visible = (id) => { const left = born.get(id) ?? 0; if (left > 0) { born.set(id, left - 1); return false; } return true; };
   const isNew = (id) => born.set(id, searchLag);
   let crashed = !crashOnce;
+  let crashedAfter = !crashAfter;
+  const refundKeys = new Map();
   const c100 = (a) => Math.round(Number(a) * 100);
   const amt = (c) => ({ amount: (c / 100).toFixed(2), currencyCode: 'USD' });
   const credit = (holder) => (holder.credit ? [{ id: holder.creditId ??= gid('StoreCreditAccount'), balance: amt(holder.credit) }] : []);
   const err = (field, message) => [{ field: [field], message, code: 'INVALID' }];
 
   function handle(query, v) {
+    const data = handle1(query, v);
+    if (!crashedAfter && query.includes(crashAfter)) { crashedAfter = true; throw Object.assign(new Error('the run stopped here'), { crash: true }); }
+    return data;
+  }
+
+  function handle1(query, v) {
     S.calls++;
     if (/\bjobId\b/.test(query)) throw Object.assign(new Error('undefinedField'), { gql: true }); // fields the real payload doesn't have
     if (!crashed && query.includes(crashOnce)) { crashed = true; throw Object.assign(new Error('the run stopped here'), { crash: true }); }
@@ -96,6 +105,9 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
     if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId ?? v.id).cancelled = true; return { orderCancel: { job: { id: 'j' }, orderCancelUserErrors: [] } }; }
     if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id, quantity: l.quantity })) }, transactions: o.transactions, refunds: o.refunds } }; }
     if (query.includes('refundCreate(')) {
+      // Required since 2026-04: the same key returns the first answer and makes nothing new.
+      if (!/refundCreate\(input: \$input\) @idempotent\(key: \$key\)/.test(query) || !v.key) throw Object.assign(new Error('idempotency key required'), { gql: true });
+      if (refundKeys.has(v.key)) return refundKeys.get(v.key);
       if (v.input.notify !== false) S.emails.push('refund');
       const o = S.orders.get(v.input.orderId);
       const sum = v.input.transactions.reduce((s, t) => s + c100(t.amount), 0);
@@ -115,7 +127,9 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null } = {
       o.refunded += sum;
       const rid = gid('Refund');
       o.refunds.push({ id: rid, note: v.input.note, refundLineItems: { nodes: v.input.refundLineItems.map((l) => ({ lineItem: { id: l.lineItemId }, quantity: l.quantity })) } });
-      return { refundCreate: { refund: { id: rid }, userErrors: [] } };
+      const out = { refundCreate: { refund: { id: rid }, userErrors: [] } };
+      refundKeys.set(v.key, out);
+      return out;
     }
     if (query.includes('orders(first: 10,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name && visible(o.id)).map((o) => ({ id: o.id, name: o.name })) } }; }
     if (query.includes('orders(first: 250')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ name: o.name, processedAt: o.processedAt, totalPriceSet: { shopMoney: amt(o.total) }, totalRefundedSet: { shopMoney: amt(o.refunded) } })), pageInfo: { hasNextPage: false, endCursor: null } } };

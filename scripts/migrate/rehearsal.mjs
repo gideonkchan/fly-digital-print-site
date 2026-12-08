@@ -55,7 +55,7 @@ export async function cleanup(api, { passes = 3, wait = (ms) => new Promise((r) 
     left.customers = (await api.gql(CLEANUP.customers)).customers.nodes.length;
     left.companies = (await ours()).length;
     if (!left.orders && !left.customers && !left.companies) return removed;
-    await wait(10000); // a cancel finishes in the background before the order can be deleted
+    if (p < passes - 1) await wait(10000); // a cancel finishes in the background before the order can be deleted
   }
   throw new Error(`cleanup left records behind after ${passes} passes: ${JSON.stringify(left)} (removed ${JSON.stringify(removed)})`);
 }

@@ -91,9 +91,9 @@ test('search lag: the rehearsal still passes, with no duplicates', async () => {
   assert.equal(ok, true, lines.join('\n'));
 });
 
-for (const at of ['refundCreate(', 'orderCancel(', 'companyLocationTaxSettingsUpdate(', 'companyAssignCustomerAsContact(', 'customerAddressCreate(', 'storeCreditAccountCredit(', 'order(id: $id)']) {
-  test(`a run that stops at ${at} is finished by the next run, with nothing made twice`, async () => {
-    const t = setup({ crashOnce: at });
+for (const [kind, at] of [...['refundCreate(', 'orderCancel(', 'companyLocationTaxSettingsUpdate(', 'companyAssignCustomerAsContact(', 'customerAddressCreate(', 'storeCreditAccountCredit(', 'order(id: $id)'].map((a) => ['crashOnce', a]), ['crashAfter', 'refundCreate('], ['crashAfter', 'storeCreditAccountCredit('], ['crashAfter', 'orderCancel(']]) {
+  test(`a run that stops ${kind === 'crashAfter' ? 'just after' : 'at'} ${at} is finished by the next run, with nothing made twice`, async () => {
+    const t = setup({ [kind]: at });
     try {
       await assert.rejects(t.run(), /stopped here/);
       await t.run();
@@ -163,5 +163,28 @@ test('a customer already in Shopify keeps its tags and credit; old-store credit 
     const pre = t.fake.S.customers.get('gid://shopify/Customer/900');
     assert.deepEqual(pre.tags, ['vip']);
     assert.equal(pre.credit, 500 + c.cents);
+  } finally { t.done(); }
+});
+
+test('old-store credit for a customer already in Shopify is added once, even when a run stops just after the add', async () => {
+  const t = setup({ crashAfter: 'storeCreditAccountCredit(' });
+  try {
+    const c = readFileSync(join(t.dir, 'clean', 'credit.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((x) => x.target === 'customer');
+    t.fake.S.customers.set('gid://shopify/Customer/900', { id: 'gid://shopify/Customer/900', email: c.customerKey, tags: [], addresses: [], credit: 500 });
+    await assert.rejects(t.run(), /stopped here/);
+    await t.run();
+    await t.run();
+    assert.equal(t.fake.S.customers.get('gid://shopify/Customer/900').credit, 500 + c.cents);
+  } finally { t.done(); }
+});
+
+test('a company whose customer was already in Shopify is held, and the account is left as it was', async () => {
+  const t = setup();
+  try {
+    const co = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))[0];
+    t.fake.S.customers.set('gid://shopify/Customer/901', { id: 'gid://shopify/Customer/901', email: co.customerKey, tags: ['vip'], addresses: [] });
+    const r = await t.run();
+    assert.ok(r['companies: held (its customer was already in Shopify)'] >= 1, JSON.stringify(r));
+    assert.equal([...t.fake.S.companies.values()].some((x) => (x.contacts ?? []).includes('gid://shopify/Customer/901')), false);
   } finally { t.done(); }
 });
