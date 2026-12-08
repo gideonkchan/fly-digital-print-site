@@ -1,0 +1,366 @@
+// Turns the old store's database dump into clean files for the Shopify load (design §3).
+// Runs on the owner's computer. It prints and writes counts and totals only to report.txt;
+// names, emails, addresses and order lines go only to the clean files beside it.
+//
+// Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
+//   [--prefix mage_] [--po-methods purchaseorder] [--exempt-tax-classes "Resale Exempt"]
+//   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseDump } from './sql.mjs';
+import { lineOptions } from './php.mjs';
+
+export const CREDIT_CAP_CENTS = 1_500_000; // Shopify: $15,000 per store-credit account
+const IN_PROGRESS = new Set(['new', 'pending', 'processing', 'holded', 'payment_review', 'pending_payment']);
+const CUSTOMER_ATTRS = new Set(['firstname', 'lastname', 'default_billing', 'default_shipping']);
+const ADDRESS_ATTRS = new Set(['firstname', 'lastname', 'company', 'street', 'city', 'country_id', 'region', 'region_id', 'postcode', 'telephone']);
+// Columns read from the payment table; anything else in it (card details) is dropped as the dump is read.
+const PAYMENT_COLS = new Set(['parent_id', 'method']);
+
+export const DEFAULT_CREDIT_MAP = {
+  balance: { table: 'enterprise_customerbalance', id: 'balance_id', customer: 'customer_id', amount: 'amount', currency: 'base_currency_code' },
+  history: { table: 'enterprise_customerbalance_history', balance: 'balance_id', delta: 'balance_delta' },
+};
+
+export const cents = (v) => (v === null || v === undefined || v === '' ? 0 : Math.round(Number(v) * 100));
+const normEmail = (e) => (e ?? '').trim().toLowerCase();
+const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
+
+export function normPhone(raw) {
+  const d = String(raw ?? '').replace(/\D/g, '');
+  if (d.length === 10 && /^[2-9]/.test(d)) return '+1' + d;
+  if (d.length === 11 && d[0] === '1' && /^[2-9]/.test(d[1])) return '+' + d;
+  return null;
+}
+
+function minusMonths(asOf, months) {
+  const d = new Date(asOf.replace(' ', 'T') + 'Z');
+  d.setUTCMonth(d.getUTCMonth() - months);
+  return d.toISOString().replace('T', ' ').slice(0, 19);
+}
+const iso = (t) => (t ? t.replace(' ', 'T') + 'Z' : null);
+
+function eavReader(tables, entityCode, allowed) {
+  const typeId = (tables.eav_entity_type ?? []).find((t) => t.entity_type_code === entityCode)?.entity_type_id;
+  const codes = new Map();
+  for (const a of tables.eav_attribute ?? []) if (String(a.entity_type_id) === String(typeId) && allowed.has(a.attribute_code)) codes.set(String(a.attribute_id), a.attribute_code);
+  const out = new Map();
+  const base = entityCode === 'customer' ? 'customer_entity' : 'customer_address_entity';
+  for (const suffix of ['varchar', 'int', 'text', 'datetime', 'decimal']) {
+    for (const r of tables[`${base}_${suffix}`] ?? []) {
+      const code = codes.get(String(r.attribute_id));
+      if (!code) continue; // not allow-listed: password hash, tokens, date of birth and the rest are never copied
+      const e = String(r.entity_id);
+      if (!out.has(e)) out.set(e, {});
+      out.get(e)[code] = r.value;
+    }
+  }
+  return out;
+}
+
+export function transform(tables, opts = {}) {
+  const asOf = opts.asOf ?? new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const cutoff = minusMonths(asOf, 24);
+  const poMethods = new Set(opts.poMethods ?? ['purchaseorder']);
+  const exemptClasses = new Set((opts.exemptTaxClasses ?? []).map((s) => s.toLowerCase()));
+  const wholesaleRe = new RegExp(opts.wholesaleGroups ?? 'wholesale', 'i');
+  const creditMap = opts.creditMap ?? DEFAULT_CREDIT_MAP;
+  const R = {}; // report: counts and totals only
+  const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
+
+  // --- Groups and tax classes
+  const taxClass = new Map((tables.tax_class ?? []).map((t) => [String(t.class_id), t.class_name]));
+  const groups = new Map((tables.customer_group ?? []).map((g) => [String(g.customer_group_id), { code: g.customer_group_code, taxClass: taxClass.get(String(g.tax_class_id)) ?? '' }]));
+  const regions = new Map((tables.directory_country_region ?? []).map((r) => [String(r.region_id), r.code]));
+
+  // --- Tax-inclusive prices stop the run (design §3)
+  const hidden = (tables.sales_flat_order ?? []).some((o) => cents(o.base_hidden_tax_amount) !== 0) || (tables.sales_flat_order_item ?? []).some((i) => cents(i.base_hidden_tax_amount) !== 0);
+  const inclLine = (tables.sales_flat_order_item ?? []).some((i) => cents(i.base_tax_amount) !== 0 && cents(i.base_original_price) === cents(i.base_price_incl_tax) && cents(i.base_price) !== cents(i.base_price_incl_tax));
+  if (hidden || inclLine) throw new Error('STOP: the old store looks like it priced with tax included; the totals rule in design §3 does not hold. Nothing written.');
+
+  // --- Addresses
+  const addrAttrs = eavReader(tables, 'customer_address', ADDRESS_ATTRS);
+  const addressOf = (id) => {
+    const a = addrAttrs.get(String(id));
+    if (!a) return null;
+    const [address1, ...rest] = String(a.street ?? '').split('\n');
+    return {
+      firstName: a.firstname ?? '', lastName: a.lastname ?? '', company: a.company || null, address1: address1 || '', address2: rest.join(', ') || null,
+      city: a.city ?? '', provinceCode: regions.get(String(a.region_id)) ?? a.region ?? null, zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: normPhone(a.telephone),
+    };
+  };
+  const addressesByCustomer = new Map();
+  for (const a of tables.customer_address_entity ?? []) {
+    const k = String(a.parent_id);
+    if (!addressesByCustomer.has(k)) addressesByCustomer.set(k, []);
+    addressesByCustomer.get(k).push(String(a.entity_id));
+  }
+
+  // --- Orders, read once: last order date per account and purchase-order use in 24 months
+  const orders = tables.sales_flat_order ?? [];
+  const payMethod = new Map((tables.sales_flat_order_payment ?? []).map((p) => [String(p.parent_id), p.method]));
+  const lastOrder = new Map();
+  const poIn24 = new Set();
+  for (const o of orders) {
+    if (!o.customer_id) continue;
+    const k = String(o.customer_id);
+    if (!lastOrder.has(k) || lastOrder.get(k) < o.created_at) lastOrder.set(k, o.created_at);
+    if (o.created_at >= cutoff && poMethods.has(payMethod.get(String(o.entity_id)))) poIn24.add(k);
+  }
+  for (const m of new Set(payMethod.values())) count(`payment method "${m}" (orders)`, [...payMethod.values()].filter((x) => x === m).length);
+
+  // --- Store credit per account (checked against its history)
+  const creditByAccount = new Map();
+  const historySum = new Map();
+  for (const h of tables[creditMap.history.table] ?? []) {
+    const k = String(h[creditMap.history.balance]);
+    historySum.set(k, (historySum.get(k) ?? 0) + cents(h[creditMap.history.delta]));
+  }
+  for (const b of tables[creditMap.balance.table] ?? []) {
+    const amount = cents(b[creditMap.balance.amount]);
+    if (amount === 0) { count('credit: zero balances skipped'); continue; }
+    const cur = creditMap.balance.currency ? b[creditMap.balance.currency] : 'USD';
+    const k = String(b[creditMap.balance.customer]);
+    const hs = historySum.get(String(b[creditMap.balance.id]));
+    let held = null;
+    if (cur && cur !== 'USD') held = 'credit not in US dollars';
+    else if (hs !== amount) held = 'credit balance differs from its transactions';
+    const prev = creditByAccount.get(k) ?? { cents: 0, held: null };
+    creditByAccount.set(k, { cents: prev.cents + amount, held: prev.held ?? held });
+  }
+
+  // --- Customers: one per email, merged by the rule in design §3
+  const custAttrs = eavReader(tables, 'customer', CUSTOMER_ATTRS);
+  const byEmail = new Map();
+  const held = []; // { kind, reason } only: never a name or email in the report
+  for (const c of tables.customer_entity ?? []) {
+    const email = normEmail(c.email);
+    count('customers: accounts read');
+    if (!validEmail(email)) { held.push({ kind: 'customer', reason: 'invalid email', oldIds: [String(c.entity_id)] }); continue; }
+    if (!byEmail.has(email)) byEmail.set(email, []);
+    byEmail.get(email).push(c);
+  }
+  const customers = [];
+  const customerByAccount = new Map();
+  const usedPhones = new Set();
+  const sortedEmails = [...byEmail.keys()].sort();
+  for (const email of sortedEmails) {
+    const accounts = byEmail.get(email);
+    const facts = accounts.map((c) => {
+      const g = groups.get(String(c.group_id)) ?? { code: '', taxClass: '' };
+      return { c, wholesale: wholesaleRe.test(g.code), exempt: exemptClasses.has(g.taxClass.toLowerCase()), group: String(c.group_id), taxClass: g.taxClass };
+    });
+    if (accounts.length > 1) {
+      count('customers: emails shared by more than one account');
+      if (new Set(facts.map((f) => f.group)).size > 1 || new Set(facts.map((f) => f.taxClass)).size > 1) {
+        held.push({ kind: 'customer', reason: 'duplicate email with a different group or tax class', oldIds: accounts.map((c) => String(c.entity_id)) });
+        continue;
+      }
+    }
+    facts.sort((a, b) => {
+      const la = lastOrder.get(String(a.c.entity_id)) ?? '';
+      const lb = lastOrder.get(String(b.c.entity_id)) ?? '';
+      if (la !== lb) return la < lb ? 1 : -1;
+      return a.c.created_at < b.c.created_at ? 1 : -1;
+    });
+    const win = facts[0];
+    const oldIds = facts.map((f) => String(f.c.entity_id));
+    const attrs = custAttrs.get(oldIds[0]) ?? {};
+    const addrIds = [];
+    for (const key of ['default_billing', 'default_shipping']) if (attrs[key] && !addrIds.includes(String(attrs[key]))) addrIds.push(String(attrs[key]));
+    for (const id of oldIds) for (const a of addressesByCustomer.get(id) ?? []) if (!addrIds.includes(a)) addrIds.push(a);
+    const shipId = attrs.default_shipping ? String(attrs.default_shipping) : addrIds[0];
+    const addresses = addrIds.map(addressOf).filter(Boolean);
+    const defaultShipping = addressOf(shipId) ?? addresses[0] ?? null;
+    const billing = addresses[0] ?? null;
+    let phone = null;
+    const rawPhone = billing?.phone ?? null;
+    if (!rawPhone) { if ((addrIds.length && !billing?.phone)) count('customers: phone invalid or missing (kept off the account)'); }
+    else if (usedPhones.has(rawPhone)) count('customers: phone already on another customer (kept on the address only)');
+    else { phone = rawPhone; usedPhones.add(rawPhone); }
+    let creditCents = 0;
+    let creditHeld = null;
+    for (const id of oldIds) {
+      const cr = creditByAccount.get(id);
+      if (cr) { creditCents += cr.cents; creditHeld = creditHeld ?? cr.held; }
+    }
+    if (creditCents > CREDIT_CAP_CENTS) creditHeld = creditHeld ?? 'credit above the $15,000 Shopify limit';
+    const lastAny = oldIds.map((id) => lastOrder.get(id) ?? '').sort().pop();
+    const tags = ['magento-import', win.wholesale ? 'wholesale' : 'retail'];
+    if (!lastAny || lastAny < cutoff) tags.push('inactive-24m');
+    const subscribed = (tables.newsletter_subscriber ?? []).some((s) => String(s.subscriber_status) === '1' && (oldIds.includes(String(s.customer_id)) || normEmail(s.subscriber_email) === email));
+    const record = {
+      key: email, oldIds, email, firstName: attrs.firstname ?? '', lastName: attrs.lastname ?? '', phone, addresses, tags,
+      taxExempt: win.exempt, marketingSubscribed: subscribed, createdAt: iso(facts.map((f) => f.c.created_at).sort()[0]),
+      company: billing?.company ?? null, defaultShipping, isCompany: oldIds.some((id) => poIn24.has(id)), source: 'account',
+    };
+    customers.push(record);
+    for (const id of oldIds) customerByAccount.set(id, record);
+    if (accounts.length > 1) count('customers: accounts merged into one', accounts.length - 1);
+    if (creditCents) {
+      if (creditHeld) held.push({ kind: 'credit', reason: creditHeld, oldIds });
+      else record.creditCents = creditCents;
+    }
+  }
+
+  // --- Orders
+  const itemsByOrder = new Map();
+  for (const i of tables.sales_flat_order_item ?? []) {
+    const k = String(i.order_id);
+    if (!itemsByOrder.has(k)) itemsByOrder.set(k, []);
+    itemsByOrder.get(k).push(i);
+  }
+  const groupBy = (rows, key) => {
+    const m = new Map();
+    for (const r of rows ?? []) { const k = String(r[key]); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    return m;
+  };
+  const orderAddr = groupBy(tables.sales_flat_order_address, 'parent_id');
+  const tracks = groupBy(tables.sales_flat_shipment_track, 'order_id');
+  const comments = groupBy(tables.sales_flat_order_status_history, 'parent_id');
+  const memos = groupBy(tables.sales_flat_creditmemo, 'order_id');
+  const memoItems = groupBy(tables.sales_flat_creditmemo_item, 'parent_id');
+  const toAddr = (a) => (a ? { firstName: a.firstname ?? '', lastName: a.lastname ?? '', company: a.company || null, address1: String(a.street ?? '').split('\n')[0], address2: String(a.street ?? '').split('\n').slice(1).join(', ') || null, city: a.city ?? '', provinceCode: regions.get(String(a.region_id)) ?? a.region ?? null, zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: normPhone(a.telephone) } : null);
+
+  const out24 = [];
+  const historyOrders = [];
+  const historyLines = [];
+  const guestCustomers = new Map();
+  let sum24 = 0;
+  for (const o of orders) {
+    const id = String(o.entity_id);
+    const items = itemsByOrder.get(id) ?? [];
+    const children = groupBy(items.filter((i) => i.parent_item_id), 'parent_item_id');
+    const lines = [];
+    let badOptions = false;
+    for (const i of items.filter((x) => !x.parent_item_id)) {
+      let row = cents(i.base_row_total);
+      const kids = children.get(String(i.item_id)) ?? [];
+      if (row === 0 && kids.length) row = kids.reduce((s, k) => s + cents(k.base_row_total), 0); // a bundle priced from its parts
+      const qty = Number(i.qty_ordered);
+      const { options, bad } = lineOptions(i.product_options);
+      badOptions ||= bad;
+      const parts = kids.length && i.product_type === 'bundle' ? [{ label: 'Includes', value: kids.map((k) => `${Number(k.qty_ordered)} x ${k.name}`).join('; ') }] : [];
+      const unit = cents(i.base_price);
+      const even = Number.isInteger(qty) && qty > 0 && unit * qty === row;
+      lines.push({ oldItemId: String(i.item_id), title: i.name, sku: i.sku, quantity: even ? qty : 1, unitCents: even ? unit : row, rowCents: row, properties: [...options, ...parts, ...(even ? [] : [{ label: 'Quantity', value: String(qty) }])] });
+    }
+    const sub = lines.reduce((s, l) => s + l.rowCents, 0);
+    const ship = cents(o.base_shipping_amount);
+    const tax = cents(o.base_tax_amount);
+    const disc = cents(o.base_discount_amount); // negative in the old store
+    const credit = cents(o.base_customer_balance_amount);
+    const gift = cents(o.base_gift_cards_amount);
+    const grand = cents(o.base_grand_total);
+    const email = normEmail(o.customer_email);
+    const refunds = (memos.get(id) ?? []).map((m) => ({ at: iso(m.created_at), cents: cents(m.base_grand_total), lines: (memoItems.get(String(m.entity_id)) ?? []).map((mi) => ({ oldItemId: String(mi.order_item_id), quantity: Number(mi.qty) })) }));
+    const refunded = refunds.reduce((s, r) => s + r.cents, 0);
+    const status = o.state === 'canceled' ? 'cancelled' : IN_PROGRESS.has(o.state) ? 'in-progress' : 'finished';
+    const addrs = orderAddr.get(id) ?? [];
+    const billing = toAddr(addrs.find((a) => a.address_type === 'billing'));
+    const shipping = toAddr(addrs.find((a) => a.address_type === 'shipping'));
+    const name = `#M${o.increment_id}`;
+    const note = (comments.get(id) ?? []).map((c) => c.comment).filter(Boolean).join('\n') || null;
+    const tracking = (tracks.get(id) ?? []).map((t) => ({ number: t.track_number, company: t.title || t.carrier_code }));
+    historyOrders.push({ order: name, placed: o.created_at, status: o.status, email, first_name: o.customer_firstname ?? '', last_name: o.customer_lastname ?? '', company: billing?.company ?? '',
+      subtotal: (sub / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2),
+      total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
+    for (const l of lines) historyLines.push({ order: name, sku: l.sku, name: l.title, options: l.properties.map((p) => `${p.label}: ${p.value}`).join('; '), quantity: l.properties.find((p) => p.label === 'Quantity')?.value ?? String(l.quantity), row_total: (l.rowCents / 100).toFixed(2) });
+    count('orders: read (history file)');
+    if (o.created_at < cutoff) continue;
+    count('orders: in the last 24 months');
+    if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); continue; }
+    if (sub + ship + tax + disc - credit - gift !== grand) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); continue; }
+    if (badOptions) count('orders: lines whose options could not be read (kept without options)');
+    let customerKey = null;
+    const acct = o.customer_id ? customerByAccount.get(String(o.customer_id)) : null;
+    if (acct) customerKey = acct.key;
+    else if (o.customer_id && !acct) { held.push({ kind: 'order', reason: 'its customer is held back', oldIds: [id] }); continue; }
+    else if (validEmail(email)) {
+      const existing = customers.find((c) => c.key === email);
+      if (existing) customerKey = existing.key;
+      else {
+        if (!guestCustomers.has(email)) guestCustomers.set(email, { key: email, oldIds: [], email, firstName: o.customer_firstname ?? '', lastName: o.customer_lastname ?? '', phone: null, addresses: billing ? [billing] : [], tags: ['magento-import', 'guest-order'], taxExempt: false, marketingSubscribed: false, createdAt: iso(o.created_at), company: null, isCompany: false, source: 'guest' });
+        customerKey = email;
+      }
+      count('orders: guest orders');
+    } else { held.push({ kind: 'order', reason: 'guest order with an invalid email', oldIds: [id] }); continue; }
+    const customer = acct ?? null;
+    out24.push({
+      oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded >= grand && grand > 0 ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
+      lines: lines.map(({ rowCents, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub + disc > 0 ? Math.round((tax / (sub + disc)) * 1e6) / 1e6 : 0,
+      discountCents: -disc, discountCode: o.coupon_code || (disc ? 'OLD-STORE-DISCOUNT' : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
+      refunds, tracking, note, billing, shipping: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
+    });
+    count(`orders: ${status}`);
+    sum24 += grand;
+  }
+  const guests = [...guestCustomers.values()];
+  const companies = customers.filter((c) => c.isCompany).map((c) => ({ customerKey: c.key, name: c.company || `${c.firstName} ${c.lastName}`.trim(), location: { shipping: c.defaultShipping, billing: c.addresses[0] ?? null }, taxExempt: c.taxExempt }));
+  const credit = customers.filter((c) => c.creditCents).map((c) => ({ customerKey: c.key, cents: c.creditCents, oldIds: c.oldIds, target: c.isCompany ? 'companyLocation' : 'customer' }));
+
+  R['customers: to load (accounts)'] = customers.length;
+  R['customers: to load (from guest orders)'] = guests.length;
+  R['customers: wholesale'] = customers.filter((c) => c.tags.includes('wholesale')).length;
+  R['customers: tax-exempt'] = customers.filter((c) => c.taxExempt).length;
+  R['customers: inactive-24m'] = customers.filter((c) => c.tags.includes('inactive-24m')).length;
+  R['customers: subscribed to emails'] = customers.filter((c) => c.marketingSubscribed).length;
+  R['companies: to load (purchase-order customers)'] = companies.length;
+  R['credit: customers with a balance to load'] = credit.length;
+  R['credit: total to load ($)'] = (credit.reduce((s, c) => s + c.cents, 0) / 100).toFixed(2);
+  R['orders: to load'] = out24.length;
+  R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
+  for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);
+  for (const [name, n] of countBy([...groups.values()].map((g) => g.taxClass))) R[`tax class seen: "${name}" (groups)`] = n;
+  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
+}
+
+function countBy(list) {
+  const m = new Map();
+  for (const x of list) m.set(x, (m.get(x) ?? 0) + 1);
+  return m;
+}
+
+export function toCsv(rows) {
+  if (!rows.length) return '';
+  const cols = Object.keys(rows[0]);
+  const esc = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '﻿' + [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\r\n') + '\r\n';
+}
+
+export function reportText(result) {
+  const lines = [`Old store export: as of ${result.asOf}; orders from ${result.cutoff} go into Shopify.`, ''];
+  for (const [k, v] of Object.entries(result.report).sort(([a], [b]) => a.localeCompare(b))) lines.push(`${k}: ${v}`);
+  return lines.join('\n') + '\n';
+}
+
+export function writeOutputs(result, dir) {
+  mkdirSync(join(dir, 'history'), { recursive: true });
+  const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
+  writeFileSync(join(dir, 'customers.jsonl'), jsonl(result.customers));
+  writeFileSync(join(dir, 'companies.jsonl'), jsonl(result.companies));
+  writeFileSync(join(dir, 'credit.jsonl'), jsonl(result.credit));
+  writeFileSync(join(dir, 'orders-24m.jsonl'), jsonl(result.orders));
+  writeFileSync(join(dir, 'held.jsonl'), jsonl(result.held));
+  writeFileSync(join(dir, 'history', 'orders.csv'), toCsv(result.history.orders));
+  writeFileSync(join(dir, 'history', 'order-lines.csv'), toCsv(result.history.lines));
+  writeFileSync(join(dir, 'report.txt'), reportText(result));
+}
+
+function arg(name, def) {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : def;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [dump, dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
+  if (!dump || !dir) { console.error('usage: transform.mjs <dump.sql> <out-dir> [options]'); process.exit(2); }
+  const prefix = arg('--prefix', '');
+  const tables = parseDump(readFileSync(dump, 'utf8'), { prefix, keep: (t, c) => t !== 'sales_flat_order_payment' || PAYMENT_COLS.has(c) });
+  const result = transform(tables, {
+    asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), exemptTaxClasses: (arg('--exempt-tax-classes', '') || '').split(',').filter(Boolean),
+    wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
+  });
+  writeOutputs(result, dir);
+  process.stdout.write(reportText(result)); // counts and totals only
+}

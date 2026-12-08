@@ -1,0 +1,133 @@
+// node --test scripts/migrate/transform.test.mjs (made-up data only; no network)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseDump, writeDump } from './sql.mjs';
+import { serialize, unserialize, lineOptions } from './php.mjs';
+import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
+import { transform, writeOutputs, reportText, normPhone, toCsv } from './transform.mjs';
+
+const KEEP = (t, c) => t !== 'sales_flat_order_payment' || ['parent_id', 'method'].includes(c);
+const run = (mutate) => {
+  const T = buildSample();
+  mutate?.(T);
+  const tables = parseDump(writeDump(T), { keep: KEEP });
+  return transform(tables, { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+};
+
+test('sql: values with quotes, escapes, NULL and hex round-trip', () => {
+  const rows = [{ a: "O'Brien \\ \"x\"\nline2", b: null, c: 'José' }];
+  const back = parseDump(writeDump({ t: rows }));
+  assert.deepEqual(back.t, rows);
+  const t2 = parseDump("INSERT INTO `mage_t` (`a`,`b`) VALUES (0x6869, 'it''s'),(2,NULL);", { prefix: 'mage_' });
+  assert.deepEqual(t2.t, [{ a: 'hi', b: "it's" }, { a: '2', b: null }]);
+});
+
+test('php: unserialize reads byte lengths, lists and maps; options come out as label/value', () => {
+  const v = { options: [{ label: 'Größe', value: '36x72', print_value: '36 x 72' }], n: 1, ok: true, x: null };
+  assert.deepEqual(unserialize(serialize(v)), v);
+  assert.deepEqual(lineOptions(serialize(v)).options, [{ label: 'Größe', value: '36 x 72' }]);
+  assert.equal(lineOptions('a:1:{broken').bad, true);
+});
+
+test('phone: US numbers to +1, anything else refused', () => {
+  assert.equal(normPhone('(626) 555-1007'), '+16265551007');
+  assert.equal(normPhone('1-626-555-1007'), '+16265551007');
+  assert.equal(normPhone('555-12'), null);
+});
+
+test('customers: merge, hold-back and tag rules (design §3)', () => {
+  const r = run();
+  const by = Object.fromEntries(r.customers.map((c) => [c.key, c]));
+  assert.equal(r.report['customers: accounts read'], 40);
+  assert.equal(r.report['customers: to load (accounts)'], 36);
+  assert.equal(r.report['customers: to load (from guest orders)'], 2);
+  assert.ok(r.held.some((h) => h.reason === 'invalid email'));
+  assert.ok(r.held.some((h) => h.reason.startsWith('duplicate email') && h.oldIds.includes('6') && h.oldIds.includes('40')));
+  assert.deepEqual(by['sample5@example.com'].oldIds.sort(), ['39', '5']);
+  assert.equal(r.report['customers: wholesale'], 28);
+  assert.equal(r.report['customers: tax-exempt'], 1);
+  assert.equal(by['sample30@example.com'].taxExempt, true);
+  assert.equal(by['sample7@example.com'].phone, '+16265551007');
+  assert.equal(by['sample8@example.com'].phone, null, 'shared phone stays on the address only');
+  assert.equal(by['sample8@example.com'].addresses[0].phone, '+16265551007');
+  assert.equal(by['sample10@example.com'].phone, null);
+  assert.ok(by['sample25@example.com'].tags.includes('inactive-24m'));
+  assert.ok(!by['sample1@example.com'].tags.includes('inactive-24m'));
+  assert.equal(by['sample3@example.com'].lastName, "O'Sample");
+  assert.equal(by['sample4@example.com'].firstName, 'José');
+  assert.equal(by['sample4@example.com'].marketingSubscribed, true);
+  assert.equal(by['sample2@example.com'].marketingSubscribed, false, 'unsubscribed stays off');
+  assert.deepEqual(by['sample1@example.com'].addresses[0].address2, 'Unit B');
+  assert.equal(by['sample1@example.com'].addresses[0].provinceCode, 'CA');
+});
+
+test('companies only for purchase-order customers in 24 months (O12)', () => {
+  const r = run();
+  assert.deepEqual(r.companies.map((c) => c.customerKey).sort(), ['sample1@example.com', 'sample2@example.com']);
+  assert.equal(r.companies[0].name, 'Sample Sign Co 1');
+});
+
+test('store credit: checked against history, duplicates summed, cap and zero rules', () => {
+  const r = run();
+  const by = Object.fromEntries(r.credit.map((c) => [c.customerKey, c]));
+  assert.equal(by['sample5@example.com'].cents, 5050 + 39050);
+  assert.equal(by['sample11@example.com'], undefined);
+  assert.ok(r.held.some((h) => h.kind === 'credit' && h.reason === 'credit balance differs from its transactions'));
+  assert.equal(by['sample13@example.com'], undefined, 'zero balance skipped');
+  assert.equal(by['sample1@example.com'].target, 'companyLocation');
+  assert.equal(by['sample3@example.com'].target, 'customer');
+  assert.equal(r.report['credit: total to load ($)'], '915.00');
+  const capped = run((T) => { T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '15000.0100'; T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-25.0000' : '15025.0100'; }); });
+  assert.ok(capped.held.some((h) => h.reason.includes('$15,000')));
+});
+
+test('orders: 24-month window, totals rule, currency, guests, refunds, bundles', () => {
+  const r = run();
+  assert.equal(r.report['orders: read (history file)'], 60);
+  assert.equal(r.history.orders.length, 60);
+  assert.equal(r.report['orders: in the last 24 months'], 57);
+  assert.equal(r.orders.length, 52);
+  assert.ok(r.held.some((h) => h.reason === 'not in US dollars'));
+  assert.ok(r.held.some((h) => h.reason === 'order total does not add up'));
+  assert.equal(r.held.filter((h) => h.reason === 'its customer is held back').length, 3);
+  assert.equal(r.report['orders: guest orders'], 2);
+  assert.equal(r.report['orders: in-progress'], 2);
+  assert.equal(r.report['orders: cancelled'], 1);
+  const multi = r.orders.find((o) => o.lines.length === 2);
+  assert.deepEqual(multi.lines.map((l) => [l.sku, l.quantity, l.unitCents]), [['CORO-4MM', 2, 1580], ['KIT-1', 1, 7500]]);
+  assert.match(multi.lines[1].properties.find((p) => p.label === 'Includes').value, /Kit banner/);
+  const closed = r.orders.find((o) => o.financial === 'refunded');
+  assert.equal(closed.refunds[0].cents, 7000);
+  assert.match(closed.refunds[0].at, /^2026-07-20T/);
+  assert.equal(r.orders.filter((o) => o.financial === 'partially_refunded').length, 1);
+  assert.ok(r.orders.some((o) => o.creditPaidCents === 1000));
+  assert.ok(r.orders.some((o) => o.lines[0].properties.some((p) => p.label === 'Pole pockets')));
+  assert.ok(r.orders.every((o) => o.name.startsWith('#M1000')));
+  assert.ok(r.orders.filter((o) => o.toCompany).length > 0);
+  assert.ok(r.orders.find((o) => o.status === 'in-progress').tags.includes('in-progress-at-switch'));
+});
+
+test('tax-inclusive prices stop the run before anything is written', () => {
+  assert.throws(() => run((T) => { T.sales_flat_order[0].base_hidden_tax_amount = '0.5000'; }), /STOP/);
+});
+
+test('rule 1: report has counts only, and no sensitive field reaches any file', () => {
+  const r = run();
+  const text = reportText(r);
+  assert.doesNotMatch(text, /@|example\.com|Sample\d|Siobhan|José|Street|\+1626/);
+  const dir = mkdtempSync(join(tmpdir(), 'mig-'));
+  try {
+    writeOutputs(r, dir);
+    const all = ['customers.jsonl', 'companies.jsonl', 'credit.jsonl', 'orders-24m.jsonl', 'held.jsonl', 'history/orders.csv', 'history/order-lines.csv', 'report.txt'].map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+    assert.doesNotMatch(all, /SAMPLEHASH|SAMPLETOKEN|1980-01-01|cc_last4|0000,2030/);
+    assert.doesNotMatch(readFileSync(join(dir, 'held.jsonl'), 'utf8'), /@/);
+    assert.equal(readFileSync(join(dir, 'history/orders.csv'), 'utf8').trim().split('\r\n').length, 61);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('csv: quotes and commas are escaped', () => {
+  assert.equal(toCsv([{ a: 'x,"y"', b: 1 }]), '﻿a,b\r\n"x,""y""",1\r\n');
+});
