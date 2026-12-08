@@ -108,6 +108,8 @@ test('orders: 24-month window, totals rule, currency, guests, refunds, bundles',
   assert.ok(r.orders.every((o) => o.name.startsWith('#M1000')));
   assert.ok(r.orders.filter((o) => o.toCompany).length > 0);
   assert.ok(r.orders.find((o) => o.status === 'in-progress').tags.includes('in-progress-at-switch'));
+  assert.deepEqual(r.orders[0].shipping, { title: 'UPS Ground', cents: 2500 }, 'the shipping charge is not overwritten by the address');
+  assert.equal(r.orders[0].shippingAddress.provinceCode, 'CA', 'a state written out in full becomes its code');
 });
 
 test('tax-inclusive prices stop the run before anything is written', () => {

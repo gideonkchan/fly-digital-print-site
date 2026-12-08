@@ -17,6 +17,7 @@ on:
           - reorder-dup
           - quote-flow
           - app-price
+          - migrate-rehearsal
       products:
         description: "app-price only: which test products (banner = a free plan with 1 rule or calculator)"
         required: false
@@ -46,7 +47,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: ${{ inputs.check == 'migrate-rehearsal' && 40 || 10 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,7 +59,15 @@ jobs:
           npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.49.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           mkdir -p "$RUNNER_TEMP/app-shots"
+      - name: Migration rehearsal (made-up data; test store only)
+        if: inputs.check == 'migrate-rehearsal'
+        env:
+          SHOPIFY_DEV_CLIENT_ID: ${{ secrets.SHOPIFY_DEV_CLIENT_ID }}
+          SHOPIFY_DEV_CLIENT_SECRET: ${{ secrets.SHOPIFY_DEV_CLIENT_SECRET }}
+          SHOPIFY_STORE: midas-print-test
+        run: node scripts/migrate/rehearsal.mjs
       - name: Run check
+        if: inputs.check != 'migrate-rehearsal'
         env:
           SHOPIFY_DEV_CLIENT_ID: ${{ secrets.SHOPIFY_DEV_CLIENT_ID }}
           SHOPIFY_DEV_CLIENT_SECRET: ${{ secrets.SHOPIFY_DEV_CLIENT_SECRET }}
