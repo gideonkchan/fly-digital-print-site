@@ -156,11 +156,12 @@ export function transform(tables, opts = {}) {
   const USED = new Set(['base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total']);
   const gapChecks = (o, gap, sub) => {
     count(`check: order gap (parts minus total) ${gap > 0 ? 'positive' : 'negative'}, ${band(gap)}`);
-    if (o.base_subtotal !== undefined && cents(o.base_subtotal) !== sub) count(`check: order lines differ from base_subtotal by ${band(cents(o.base_subtotal) - sub)}`);
+    const num = (v) => v !== null && v !== undefined && /^\s*-?\d*\.?\d+\s*$/.test(String(v));
+    if (num(o.base_subtotal) && cents(o.base_subtotal) !== sub) count(`check: order lines differ from base_subtotal by ${band(cents(o.base_subtotal) - sub)}`);
     for (const [c, v] of Object.entries(o)) {
-      if (!/^base_/.test(c) || USED.has(c) || v === null || v === '' || !/^\s*-?\d*\.?\d+\s*$/.test(String(v))) continue;
+      if (!/^base_/.test(c) || /_rate$|qty/.test(c) || USED.has(c) || !num(v)) continue; // amounts only, not rates or quantities
       const x = cents(v);
-      if (x && Math.abs(x) === Math.abs(gap)) count(`check: order gap equals ${c}`);
+      if (x && Math.abs(x) === Math.abs(gap)) count(`check: order gap equals ${x === gap ? '' : 'minus '}${c}`);
     }
   };
 
@@ -466,7 +467,7 @@ export function transform(tables, opts = {}) {
   R['customers: tax-exempt'] = customers.filter((c) => c.taxExempt).length;
   R['customers: inactive-24m'] = customers.filter((c) => c.tags.includes('inactive-24m')).length;
   R['customers: subscribed to emails'] = customers.filter((c) => c.marketingSubscribed).length;
-  for (const n of tables.newsletter_subscriber ?? []) count(`check: newsletter rows with status ${String(n.subscriber_status)}${String(n.customer_id ?? '0') === '0' ? ', no customer id' : ''}`);
+  for (const n of tables.newsletter_subscriber ?? []) count(`check: newsletter rows with status ${/^\d{1,2}$/.test(String(n.subscriber_status)) ? String(n.subscriber_status) : 'other'}${String(n.customer_id ?? '0') === '0' ? ', no customer id' : ''}`);
   R['companies: to load (purchase-order customers)'] = companies.length;
   R['credit: customers with a balance to load'] = credit.length;
   R['credit: total to load ($)'] = (credit.reduce((s, c) => s + c.cents, 0) / 100).toFixed(2);

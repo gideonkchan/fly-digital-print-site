@@ -370,7 +370,7 @@ test('report checks explain held totals and credit by counts and column names on
     o.base_grand_total = (Number(o.base_grand_total) + 7.5).toFixed(4);
   });
   const text = reportText(r);
-  assert.match(text, /check: order gap equals base_rush_fee: 1/);
+  assert.match(text, /check: order gap equals minus base_rush_fee: 1/);
   assert.match(text, /check: order gap \(parts minus total\) negative, \$1-\$20/);
   assert.match(text, /check: newsletter rows with status 1/);
   assert.ok(KEEP('sales_flat_order', 'base_rush_fee') && !KEEP('sales_flat_order', 'customer_note'));
