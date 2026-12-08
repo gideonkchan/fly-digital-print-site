@@ -3,7 +3,7 @@
 // names, emails, addresses and order lines go only to the clean files beside it.
 //
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
-//   [--prefix mage_] [--po-methods purchaseorder] [--exempt-tax-classes "Resale Exempt"]
+//   [--prefix mage_] [--po-methods purchaseorder]
 //   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -507,7 +507,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!arg('--as-of')) { console.error('--as-of "YYYY-MM-DD HH:MM:SS" (the export time) is required'); process.exit(2); }
   const result = transformFile(dump, {
     prefix: arg('--prefix', ''),
-    asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), exemptTaxClasses: (arg('--exempt-tax-classes', '') || '').split(',').filter(Boolean),
+    asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), 
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
   writeOutputs(result, dir);

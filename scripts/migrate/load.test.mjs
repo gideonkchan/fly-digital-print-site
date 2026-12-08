@@ -221,3 +221,17 @@ test('a dry run writes no error lines', async () => {
     assert.equal(readFileSync(errs, 'utf8'), before);
   } finally { t.done(); }
 });
+
+test('an update never sends tax-exempt status, so an exemption set in Shopify is kept', async () => {
+  const t = setup();
+  try {
+    await t.run();
+    const p = join(t.dir, 'clean', 'customers.jsonl');
+    const cs = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    for (const c of cs) { c.lastName = `${c.lastName}x`; c.taxExempt = true; }
+    writeFileSync(p, cs.map((c) => JSON.stringify(c)).join('\n') + '\n');
+    const r = await t.run();
+    assert.ok(r['customers: updated'] > 0, JSON.stringify(r));
+    assert.equal(t.fake.S.taxExemptOnUpdate ?? 0, 0);
+  } finally { t.done(); }
+});

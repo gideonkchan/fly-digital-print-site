@@ -308,7 +308,6 @@ test('reward points and credit on orders: taken off after the discount, or alrea
   assert.equal(o.creditPaidCents, 1000);
 });
 
-
 test('review fixes: missing balance table stops; partial credit-map overrides keep the other columns', () => {
   assert.throws(() => run((T) => { T.customer_entity_decimal = []; }), /STOP: the credit ledger has rows but no customer has a "credit_value"/);
   const dir = mkdtempSync(join(tmpdir(), 'tf-'));

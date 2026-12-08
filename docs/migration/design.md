@@ -17,8 +17,8 @@ These hold at every step, in rehearsal and for real.
    - Such a session only starts the scripts and reads `report.txt`. It never opens, lists the contents of, or searches any other file under `~/fly-migration/`, so no real record ever enters its chat log.
 3. **The database export is read only.** Nothing is ever written to the old store.
 4. **Only the tables in §2 are exported.** Card data, password hashes, admin users, configuration and API keys are not needed, so they are not taken. Where a needed table also holds something sensitive, the transform drops it at once (§3).
-5. **Nobody is emailed.** Imported customers get no invitation, and imported orders send no receipt or shipping email (§4).
-6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, and deleting the export at the end.
+5. **The move itself emails nobody.** Imported customers get no invitation, and imported orders send no receipt or shipping email (§4). The only messages to customers are the notices in rule 6, written by the shop.
+6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, any notice to customers (the reward points notice and the switch announcement, §6 and §7), and deleting the export at the end.
 
 ## 2. Source: a read-only export of the old store's database
 
@@ -32,7 +32,7 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
 | Store credit | the customer attribute `credit_value` (in `customer_entity_decimal`, in the Customers row above; the transform stops if it is missing while the ledger has rows) and its ledger `credit_transaction` (§2.1) | balance per customer, checked against the ledger |
-| Reward points | not exported | points don't move (decided 8 Dec, §8 question 4) |
+| Reward points | not exported; points spent on past orders come with the order (`rewardpoints_base_discount`, §3) | balances don't move (decided 8 Dec, §8 question 4) |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
 | Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
@@ -101,7 +101,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - `inactive-24m` for an account with no order in the last 24 months.
 
 **Companies** (owner decided 8 Dec: O12, §8)
-- **Every wholesale customer** keeps the company name on their account and addresses and the tag `wholesale`. The move doesn't change anyone's tax-exempt status: no customer is made exempt, and tax is set up by the shop's tax specialist (decided 8 Dec, §8 question 3).
+- **Every wholesale customer** keeps the company name on their account and addresses and the tag `wholesale`. The move doesn't change anyone's tax-exempt status (owner, 8 Dec: "don't change anything about tax-exempt status. These were handled by tax specialist"; §8 question 3). No customer is made exempt, and no update ever clears an exemption set in Shopify.
 - **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and the same tax setting.
 - **Why not a company for all 2,704:** a buyer linked to a company checks out through B2B checkout. There:
   - the price app's cart price has only been proven in normal checkout (price check (i));
@@ -109,7 +109,6 @@ It also writes a `report.txt` that holds only counts and totals.
   - Basic allows at most 3 B2B catalogs.
 
   Making companies only where net terms need them keeps every other reseller on the proven path. Any customer can be made a company later.
-- Resale certificates aren't in the database, so they are an open question for the shop (§8).
 
 **Store credit**
 - **Where it goes:** on the customer for normal checkout. For a B2B company buyer it goes on the company location instead, because Shopify applies customer credit only in normal checkout.
@@ -148,7 +147,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - these customers are counted on their own line in the report, so they aren't mistaken for duplicates.
 - **Status:**
   - complete, closed and canceled orders come in as finished;
-  - orders still being worked on (states new, processing and holded) are handled at the switch (§6 step 4).
+  - orders still being worked on (states new, processing and holded) are handled at the switch (§6 step 5).
 - **Also kept:** tracking numbers as a fulfilment on the order, the billing and shipping addresses, and the status comments as one order note.
 - **Not kept:** payment details beyond the method name.
 
@@ -161,7 +160,7 @@ It also writes a `report.txt` that holds only counts and totals.
 1. **Customers:** `customerCreate`, keyed on the email, then the address mutations (`CustomerInput.addresses` is deprecated). It carries:
    - the tags from §3 (`magento-import`, `wholesale` or `retail`, `inactive-24m`, `guest-order`);
    - the original created date in a metafield;
-   - `taxExempt`;
+   - no tax-exempt status: it is left as it is (§3); an update never sends it;
    - `emailMarketingConsent`, only for opted-in subscribers.
 
    No invitation is sent.
@@ -206,7 +205,7 @@ It prints PASS or FAIL per line.
 
 `scripts/migrate/sample-export.mjs` writes a made-up dump in the same table shape as the real one. Every email is on `example.com`, and every name is clearly fake. It holds:
 - 40 customers, 30 of them wholesale, with duplicates, an apostrophe and an accented name;
-- 30 companies, one of them tax-exempt;
+- 30 companies, one of them tax-exempt (made-up data only: the real run makes nobody exempt, §3);
 - credit for 12 customers, one with a balance that doesn't match its transactions, so the hold-back path is proven;
 - a duplicate email with a conflicting group, a shared phone and an invalid email;
 - 60 orders over 30 months, including:
@@ -229,15 +228,15 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 ## 6. Real dry run, then the switch
 
-1. **O10 and O14, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session; done):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
+1. **O10 and O14, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session; done):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (`customer_entity_decimal` and `credit_transaction`), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
 3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
    - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes.
-4. **At the switch, with his yes:**
-   - **a few weeks before:** customers holding reward points get notice that points end at the switch, with time to spend them (§8 question 4). It is written by the shop and sent with the owner's yes, since it reaches customers.
+4. **Points notice, a few weeks before the switch, with his yes (rule 6):** customers holding reward points are told that points end at the switch and have time to spend them (§8 question 4). The shop writes it and picks who gets it from its own old admin; the export is never opened for it (rule 2).
+5. **At the switch, with his yes:**
    - stop new orders on the old store;
    - export once more;
    - `transform` compares the full new export with the dry-run one, record by record, by the old ids:
@@ -248,7 +247,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
      - a customer or order deleted on the old store since the dry run is only counted in the report and left in Shopify, for the owner to decide;
    - **orders still being worked on** come in as open orders tagged `in-progress-at-switch`, with what was already paid. The shop finishes them in Shopify, and ShipRush is connected to Shopify at the same time (G15). The old admin stays open, read only, for reference.
    - `verify` again.
-5. **After the switch:** the owner gives the shop the history file. The raw export is deleted from his computer once the shop confirms (his step).
+6. **After the switch:** the owner gives the shop the history file. The raw export is deleted from his computer once the shop confirms (his step).
 
 ## 7. What a customer sees on day one
 
@@ -261,7 +260,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
-3. **Tax-exempt status: decided (owner in chat, 8 Dec).** The move doesn't change anything about tax-exempt status. It was handled by the shop's tax specialist, and stays with them in Shopify. The transform marks nobody exempt, and no list of customers is made for it.
+3. **Tax-exempt status: decided (owner in chat, 8 Dec):** "don't change anything about tax-exempt status. These were handled by tax specialist." The transform marks nobody exempt and makes no list of customers for it. The loader never sends tax-exempt status on an update (§4), so an exemption set in Shopify is kept at the switch. The undo in §6 step 3 removes customers it made, with anything set on them, so it is done before anyone sets exemptions there.
 4. **Reward points: decided (owner in chat, 8 Dec): (c), points end at the switch.** Customers get notice before the switch and a few weeks to spend their points (§6 step 4). No points move into Shopify. Points already spent on past orders still count in those orders' totals (§3).
 5. **Store credit above Shopify's cap:** settled by O14. No balance is above $15,000; the largest is $4,000.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
