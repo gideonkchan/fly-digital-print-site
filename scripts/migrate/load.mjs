@@ -294,9 +294,12 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         if (c.orderCancelUserErrors.length) { ok = false; fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); }
         else {
           // The cancel runs in the background: the order is done only once Shopify shows it cancelled.
+          // Recorded as soon as it is accepted, so a run that stops while waiting doesn't send it again.
+          rec = { ...rec, cancelRequested: Date.now() };
+          state.set(k, rec);
           let seen = false;
           for (let i = 0; i < 6 && !seen; i++) { if (i) await wait(5000); seen = Boolean((await api.gql(Q.orderById, { id: rec.gid })).order.cancelledAt); }
-          if (seen) count('orders: cancelled'); else { ok = false; state.set(k, { ...rec, cancelRequested: Date.now() }); count('orders: cancel not finished yet (checked again next run)'); }
+          if (seen) count('orders: cancelled'); else { ok = false; count('orders: cancel not finished yet (checked again next run)'); }
         }
       }
       if (o.status === 'cancelled') {
