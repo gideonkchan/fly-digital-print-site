@@ -223,7 +223,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 ## 6. Real dry run, then the switch
 
-1. **O10, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums and column names only, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
+1. **O10, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
 3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
@@ -265,7 +265,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
    With (a), earning stops at the switch, and the shop now owes the converted points as credit customers can spend like money. Converted points are loaded as their own line in the clean files, so the credit check (§3) still compares the ledger alone.
 
-   Recommendation: (a) if the total is small enough for the shop to carry as credit. $5,000 is suggested, about half of the 10,941.37 the credit ledger holds today. Otherwise (b). The shop decides, since customers see it.
+   Recommendation: (a) if the total is small enough for the shop to carry as credit. $5,000 is suggested, about half of the sum of the credit ledger's `amount_credit` values (10,941.37; its unit is confirmed by O14). Otherwise (b). The shop decides, since customers see it.
 5. **Store credit above Shopify's cap (new, 8 Dec):** only if O14 shows real balances above $15,000. The shop then decides how to hold the rest, for example a note on the account and the remainder given by hand.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 

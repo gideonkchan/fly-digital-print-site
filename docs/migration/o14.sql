@@ -1,5 +1,5 @@
 -- O14: read-only checks on the live store's database, run one at a time in phpMyAdmin's SQL tab.
--- Every query is a SELECT and returns counts, sums or column names only: no customer rows.
+-- Every query is a SELECT and returns counts, sums, column names or shop settings only: never a customer's own row.
 -- MariaDB 10.1 has no window functions, so "latest per customer" uses a MAX(id) subquery.
 -- "Latest" means the highest transaction_id (ids only grow); Q3e checks that it agrees with transaction_time.
 
@@ -28,12 +28,12 @@ FROM customer_entity_<type> WHERE attribute_id = <id> AND IFNULL(value, 0) <> 0;
 SELECT COUNT(*) AS customers, SUM(t.end_balance > 0) AS above_zero, SUM(t.end_balance) AS total,
        MAX(t.end_balance) AS largest, SUM(t.end_balance > 15000) AS above_15000, SUM(t.end_balance > 1000) AS above_1000
 FROM credit_transaction t
-JOIN (SELECT customer_id, MAX(transaction_id) AS last_id FROM credit_transaction GROUP BY customer_id) l ON l.last_id = t.transaction_id;
+JOIN (SELECT customer_id, MAX(transaction_id) AS last_id FROM credit_transaction WHERE customer_id IS NOT NULL GROUP BY customer_id) l ON l.last_id = t.transaction_id;
 
 -- Q3b. Customers whose latest end_balance differs from the sum of their amount_credit.
 SELECT COUNT(*) AS customers_differ
 FROM credit_transaction t
-JOIN (SELECT customer_id, MAX(transaction_id) AS last_id, SUM(amount_credit) AS summed FROM credit_transaction GROUP BY customer_id) l
+JOIN (SELECT customer_id, MAX(transaction_id) AS last_id, SUM(amount_credit) AS summed FROM credit_transaction WHERE customer_id IS NOT NULL GROUP BY customer_id) l
   ON l.last_id = t.transaction_id
 WHERE ABS(t.end_balance - l.summed) > 0.005;
 
@@ -42,14 +42,20 @@ SELECT type_transaction_id, COUNT(*) AS n, SUM(amount_credit) AS amount, SUM(spe
        MIN(transaction_time) AS first_at, MAX(transaction_time) AS last_at
 FROM credit_transaction GROUP BY type_transaction_id;
 
--- Q3d. The ten largest single amount_credit and end_balance values (amounts only, no customer).
-SELECT amount_credit, begin_balance, end_balance, type_transaction_id, transaction_time
-FROM credit_transaction ORDER BY end_balance DESC LIMIT 10;
+-- Q3d. How the latest balances spread, in bands (counts only).
+SELECT SUM(t.end_balance <= 0) AS zero_or_less, SUM(t.end_balance > 0 AND t.end_balance <= 100) AS up_to_100,
+       SUM(t.end_balance > 100 AND t.end_balance <= 1000) AS up_to_1000, SUM(t.end_balance > 1000 AND t.end_balance <= 15000) AS up_to_15000,
+       SUM(t.end_balance > 15000) AS above_15000
+FROM credit_transaction t
+JOIN (SELECT customer_id, MAX(transaction_id) AS last_id FROM credit_transaction WHERE customer_id IS NOT NULL GROUP BY customer_id) l ON l.last_id = t.transaction_id;
+
+-- Q3f. Ledger rows with no customer (counted on their own; the other Q3 queries leave them out).
+SELECT COUNT(*) AS rows_without_customer, SUM(amount_credit) AS amount FROM credit_transaction WHERE customer_id IS NULL;
 
 -- Q3e. Customers whose highest-id row is not also their latest by time (should be 0).
 SELECT COUNT(*) AS customers_out_of_order
 FROM credit_transaction t
-JOIN (SELECT customer_id, MAX(transaction_id) AS last_id, MAX(transaction_time) AS last_time FROM credit_transaction GROUP BY customer_id) l
+JOIN (SELECT customer_id, MAX(transaction_id) AS last_id, MAX(transaction_time) AS last_time FROM credit_transaction WHERE customer_id IS NOT NULL GROUP BY customer_id) l
   ON l.last_id = t.transaction_id
 WHERE t.transaction_time < l.last_time;
 
@@ -62,7 +68,9 @@ SELECT COUNT(*) AS orders_24m, SUM(IFNULL(rewardpoints_earn, 0) > 0) AS earned_o
 FROM sales_flat_order WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH);
 SELECT MAX(created_at) AS newest_order_earning_points FROM sales_flat_order WHERE IFNULL(rewardpoints_earn, 0) > 0;
 
--- Q4c. The other points tables: when their purchases happened.
+-- Q4c. The other points tables: when their purchases happened (assumes order_id holds the order's entity_id;
+--      if rows_joined is far below rows_all, it doesn't, and the dates don't count).
+SELECT COUNT(*) AS rows_all, SUM(order_id IS NULL) AS no_order FROM m_rewards_purchase;
 SELECT COUNT(*) AS rows_joined, MIN(o.created_at) AS first_at, MAX(o.created_at) AS last_at
 FROM m_rewards_purchase p JOIN sales_flat_order o ON o.entity_id = p.order_id;
 
@@ -74,6 +82,9 @@ FROM sales_flat_order WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) GRO
 -- Q6. Hidden tax in the last 24 months (the transform stops on any; design §3).
 SELECT SUM(IFNULL(base_hidden_tax_amount, 0) <> 0) AS orders_hidden_tax
 FROM sales_flat_order WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH);
+SELECT COUNT(DISTINCT i.order_id) AS orders_with_line_hidden_tax
+FROM sales_flat_order_item i JOIN sales_flat_order o ON o.entity_id = i.order_id
+WHERE o.created_at >= DATE_SUB(NOW(), INTERVAL 24 MONTH) AND IFNULL(i.base_hidden_tax_amount, 0) <> 0;
 
 -- Q7. Character set of the tables the export reads.
 SELECT TABLE_NAME, TABLE_COLLATION FROM information_schema.TABLES
