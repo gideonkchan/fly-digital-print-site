@@ -24,7 +24,7 @@ export const COLUMNS = {
   eav_entity_type: ['entity_type_id', 'entity_type_code'],
   customer_group: ['customer_group_id', 'customer_group_code', 'tax_class_id'],
   tax_class: ['class_id', 'class_name'],
-  directory_country_region: ['region_id', 'code'],
+  directory_country_region: ['region_id', 'code', 'country_id', 'default_name'],
   newsletter_subscriber: ['customer_id', 'subscriber_email', 'subscriber_status'],
   sales_flat_order: ['entity_id', 'increment_id', 'state', 'status', 'customer_id', 'customer_is_guest', 'customer_email', 'customer_firstname', 'customer_lastname', 'created_at',
     'base_currency_code', 'order_currency_code', 'base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total', 'base_hidden_tax_amount', 'shipping_description', 'coupon_code'],
@@ -135,6 +135,8 @@ export function transform(tables, opts = {}) {
   const taxClass = new Map((tables.tax_class ?? []).map((t) => [String(t.class_id), t.class_name]));
   const groups = new Map((tables.customer_group ?? []).map((g) => [String(g.customer_group_id), { code: g.customer_group_code, taxClass: taxClass.get(String(g.tax_class_id)) ?? '' }]));
   const regions = new Map((tables.directory_country_region ?? []).map((r) => [String(r.region_id), r.code]));
+  const regionByName = new Map((tables.directory_country_region ?? []).filter((r) => r.default_name).map((r) => [`${r.country_id}|${String(r.default_name).toLowerCase()}`, r.code]));
+  const province = (regionId, name, country) => regions.get(String(regionId)) ?? regionByName.get(`${country}|${String(name ?? '').toLowerCase()}`) ?? name ?? null;
 
   // --- Tax-inclusive prices stop the run (design §3)
   // An unreadable amount stops the run, naming the table and the old id, never the value.
@@ -152,7 +154,7 @@ export function transform(tables, opts = {}) {
     const [address1, ...rest] = String(a.street ?? '').split('\n');
     return {
       firstName: a.firstname ?? '', lastName: a.lastname ?? '', company: a.company || null, address1: address1 || '', address2: rest.join(', ') || null,
-      city: a.city ?? '', provinceCode: regions.get(String(a.region_id)) ?? a.region ?? null, zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: addrPhone(a.telephone),
+      city: a.city ?? '', provinceCode: province(a.region_id, a.region, a.country_id), zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: addrPhone(a.telephone),
     };
   };
   const addressesByCustomer = new Map();
@@ -305,7 +307,7 @@ export function transform(tables, opts = {}) {
   const comments = groupBy(tables.sales_flat_order_status_history, 'parent_id');
   const memos = groupBy(tables.sales_flat_creditmemo, 'order_id');
   const memoItems = groupBy(tables.sales_flat_creditmemo_item, 'parent_id');
-  const toAddr = (a) => (a ? { firstName: a.firstname ?? '', lastName: a.lastname ?? '', company: a.company || null, address1: String(a.street ?? '').split('\n')[0], address2: String(a.street ?? '').split('\n').slice(1).join(', ') || null, city: a.city ?? '', provinceCode: regions.get(String(a.region_id)) ?? a.region ?? null, zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: addrPhone(a.telephone) } : null);
+  const toAddr = (a) => (a ? { firstName: a.firstname ?? '', lastName: a.lastname ?? '', company: a.company || null, address1: String(a.street ?? '').split('\n')[0], address2: String(a.street ?? '').split('\n').slice(1).join(', ') || null, city: a.city ?? '', provinceCode: province(a.region_id, a.region, a.country_id), zip: a.postcode ?? '', countryCode: a.country_id ?? '', phone: addrPhone(a.telephone) } : null);
 
   const out24 = [];
   const historyOrders = [];
@@ -393,7 +395,7 @@ export function transform(tables, opts = {}) {
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
       lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub + disc > 0 ? Math.round((tax / (sub + disc)) * 1e6) / 1e6 : 0,
       discountCents: -disc, discountCode: o.coupon_code || (disc ? 'OLD-STORE-DISCOUNT' : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
-      refunds, tracking, note, billing, shipping: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
+      refunds, tracking, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
     });
     count(`orders: ${status}`);
     sum24 += grand;

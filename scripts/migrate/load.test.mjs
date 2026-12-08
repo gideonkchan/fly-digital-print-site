@@ -1,0 +1,190 @@
+// node --test scripts/migrate/load.test.mjs (made-up data and a fake Shopify only; no network)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { client } from './shopify.mjs';
+import { fakeShopify } from './fake-shopify.mjs';
+import { rehearse } from './rehearsal.mjs';
+import { orderInput, refundInput, remaining, applyRefund } from './load.mjs';
+
+const quiet = () => {};
+const noWait = async () => {};
+
+for (const dev of [false, true]) {
+  test(`rehearsal on a fake ${dev ? 'development' : 'paid'} store: PASS, second run only skips, nothing emailed, all removed`, async () => {
+    const fake = fakeShopify({ dev });
+    const lines = [];
+    const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
+    const ok = await rehearse({ api, log: (l) => lines.push(l), wait: noWait });
+    assert.equal(ok, true, lines.join('\n'));
+    assert.deepEqual(fake.S.emails, []);
+    assert.equal(fake.S.orders.size + fake.S.customers.size + fake.S.companies.size, 0);
+    const first = JSON.parse(lines.find((l) => l.startsWith('first load: ')).slice(12));
+    assert.equal(first['customers: created'], 38);
+    assert.equal(first['companies: created'], 2);
+    assert.equal(first['orders: created'], 52);
+    assert.equal(first['refunds: created'], 2);
+    if (!dev) assert.equal(first['credit: added'], 9);
+    else assert.equal(first['credit: not run (store credit is not available here)'], 1);
+    assert.ok(lines.some((l) => l.startsWith('PASS orders: net sales')));
+    assert.doesNotMatch(lines.join('\n'), /@|Sample\d|José/);
+  });
+}
+
+test('the rehearsal refuses any store but the test store', async () => {
+  const fake = fakeShopify();
+  await assert.rejects(rehearse({ api: client({ store: 'flydigitalprint', token: 't', fetchImpl: fake.fetchImpl }), log: quiet }), /test store only/);
+  assert.equal(fake.S.calls, 0);
+});
+
+test('orderInput: payments add up to the total; credit is its own payment; finished orders are closed and fulfilled', () => {
+  const o = { name: '#M1', email: 'a@example.com', processedAt: '2026-01-10T15:30:00Z', status: 'finished', lines: [{ oldItemId: '1', title: 'Banner', sku: 'S', quantity: 2, unitCents: 2250, properties: [] }], shipping: { title: 'UPS Ground', cents: 2500 }, taxCents: 413, taxRate: 0.0918, discountCents: 225, discountCode: 'X', creditPaidCents: 1000, giftCardCents: 0, otherPaidCents: 6188, refunds: [], tracking: [{ number: '1Z', company: 'UPS' }], billing: null, shippingAddress: null, tags: ['magento-import'] };
+  const i = orderInput(o, { customerId: 'c', companyLocationId: null, locationId: 'l' });
+  const paid = i.transactions.reduce((s, t) => s + Math.round(Number(t.amountSet.shopMoney.amount) * 100), 0);
+  assert.equal(paid, 4500 + 2500 + 413 - 225);
+  assert.deepEqual(i.transactions.map((t) => t.gateway), ['Card or purchase order (old store)', 'Store credit (old store)']);
+  assert.equal(i.fulfillmentStatus, 'FULFILLED');
+  assert.equal(i.fulfillment.notifyCustomer, false);
+  assert.equal(i.closedAt, o.processedAt);
+});
+
+test('refundInput: card first, then credit, within what each payment and line has left', () => {
+  const order = { lineItems: { nodes: [{ id: 'L1', quantity: 3 }] }, transactions: [
+    { id: 'T1', kind: 'SALE', gateway: 'card', amountSet: { shopMoney: { amount: '10.00' } } },
+    { id: 'T2', kind: 'SALE', gateway: 'credit', amountSet: { shopMoney: { amount: '5.00' } } },
+    { id: 'T3', kind: 'REFUND', gateway: 'card', amountSet: { shopMoney: { amount: '5.00' } }, parentTransaction: { id: 'T1' } },
+  ], refunds: [{ note: 'Refunded in the old store', refundLineItems: { nodes: [{ lineItem: { id: 'L1' }, quantity: 1 }] } }] };
+  const o = { lines: [{ oldItemId: '9', quantity: 3 }] };
+  const left = remaining(order);
+  const r = refundInput(o, { at: '2026-02-01T00:00:00Z', cents: 800, lines: [{ oldItemId: '9', quantity: 5 }] }, { id: 'o', ...left });
+  assert.deepEqual(r.transactions.map((t) => [t.parentId, t.amount]), [['T1', '5.00'], ['T2', '3.00']]);
+  assert.deepEqual(r.refundLineItems, [{ lineItemId: 'L1', quantity: 2, restockType: 'NO_RESTOCK' }]);
+  assert.equal(r.notify, false);
+  applyRefund(left, r);
+  assert.equal(refundInput(o, { at: 'x', cents: 300, lines: [] }, { id: 'o', ...left }), null, 'only $2 left');
+});
+
+// --- Resume and real-API behaviour (review of PR #43)
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
+import { writeDump } from './sql.mjs';
+import { transformFile, writeOutputs } from './transform.mjs';
+import { load, stateStore } from './load.mjs';
+import { verify } from './verify.mjs';
+
+function setup(opts) {
+  const dir = mkdtempSync(join(tmpdir(), 'load-'));
+  writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
+  writeOutputs(transformFile(join(dir, 'sample.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] }), join(dir, 'clean'));
+  const fake = fakeShopify(opts);
+  const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
+  const run = () => load({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait, log: quiet });
+  const check = () => verify({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait });
+  return { dir, fake, api, run, check, done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('search lag: the rehearsal still passes, with no duplicates', async () => {
+  const fake = fakeShopify({ searchLag: 2 });
+  const lines = [];
+  const ok = await rehearse({ api: client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait }), log: (l) => lines.push(l), wait: noWait });
+  assert.equal(ok, true, lines.join('\n'));
+});
+
+for (const [kind, at] of [...['refundCreate(', 'orderCancel(', 'companyLocationTaxSettingsUpdate(', 'companyAssignCustomerAsContact(', 'customerAddressCreate(', 'storeCreditAccountCredit(', 'order(id: $id)'].map((a) => ['crashOnce', a]), ['crashAfter', 'refundCreate('], ['crashAfter', 'storeCreditAccountCredit('], ['crashAfter', 'orderCancel(']]) {
+  test(`a run that stops ${kind === 'crashAfter' ? 'just after' : 'at'} ${at} is finished by the next run, with nothing made twice`, async () => {
+    const t = setup({ [kind]: at });
+    try {
+      await assert.rejects(t.run(), /stopped here/);
+      await t.run();
+      const third = await t.run();
+      assert.ok(Object.keys(third).every((k) => k.includes('skipped')), JSON.stringify(third));
+      const v = await t.check();
+      assert.equal(v.ok, true, v.lines.join('\n'));
+      assert.equal(t.fake.S.orders.size, 52);
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === undefined).length, 0, 'every company location has its tax setting');
+    } finally { t.done(); }
+  });
+}
+
+test('an order created just before a stop (map says pending, search lags) is found, not made twice', async () => {
+  const t = setup({ searchLag: 3 });
+  try {
+    await t.run();
+    const ids = join(t.dir, 'state', 'ids.jsonl');
+    const lines = readFileSync(ids, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const k = lines.find((r) => r.k.startsWith('order:') && r.done).k;
+    writeFileSync(ids, lines.map((r) => JSON.stringify(r.k === k ? { k, pending: true } : r)).join('\n') + '\n');
+    const again = await t.run();
+    assert.equal(again['orders: matched existing'], 1);
+    assert.equal(t.fake.S.orders.size, 52);
+  } finally { t.done(); }
+});
+
+test('consent: never sent on update; a customer who unsubscribed in the old store is unsubscribed', async () => {
+  const t = setup();
+  try {
+    await t.run();
+    const p = join(t.dir, 'clean', 'customers.jsonl');
+    const cs = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const c = cs.find((x) => x.marketingSubscribed);
+    c.marketingSubscribed = false;
+    writeFileSync(p, cs.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const again = await t.run();
+    assert.equal(again['customers: updated'], 1, JSON.stringify(again));
+    const sc = [...t.fake.S.customers.values()].find((x) => x.email === c.email);
+    assert.equal(sc.emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
+  } finally { t.done(); }
+});
+
+test('two refunds on one order: the second takes only what the first left', async () => {
+  const t = setup();
+  try {
+    const p = join(t.dir, 'clean', 'orders-24m.jsonl');
+    const os = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const o = os.find((x) => x.financial === 'partially_refunded');
+    o.refunds.push({ at: '2026-08-01T00:00:00Z', cents: 2250, lines: [{ oldItemId: o.lines[0].oldItemId, quantity: 1 }] });
+    o.financial = 'partially_refunded';
+    writeFileSync(p, os.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const r = await t.run();
+    assert.equal(r['refunds: created'], 3, JSON.stringify(r));
+    assert.equal((await t.check()).ok, true);
+  } finally { t.done(); }
+});
+
+test('a customer already in Shopify keeps its tags and credit; old-store credit is only added', async () => {
+  const t = setup();
+  try {
+    const c = readFileSync(join(t.dir, 'clean', 'credit.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((x) => x.target === 'customer');
+    assert.ok(c, 'the sample has customer credit');
+    t.fake.S.customers.set('gid://shopify/Customer/900', { id: 'gid://shopify/Customer/900', email: c.customerKey, tags: ['vip'], addresses: [], credit: 500 });
+    await t.run();
+    await t.run();
+    const pre = t.fake.S.customers.get('gid://shopify/Customer/900');
+    assert.deepEqual(pre.tags, ['vip']);
+    assert.equal(pre.credit, 500 + c.cents);
+  } finally { t.done(); }
+});
+
+test('old-store credit for a customer already in Shopify is added once, even when a run stops just after the add', async () => {
+  const t = setup({ crashAfter: 'storeCreditAccountCredit(' });
+  try {
+    const c = readFileSync(join(t.dir, 'clean', 'credit.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((x) => x.target === 'customer');
+    t.fake.S.customers.set('gid://shopify/Customer/900', { id: 'gid://shopify/Customer/900', email: c.customerKey, tags: [], addresses: [], credit: 500 });
+    await assert.rejects(t.run(), /stopped here/);
+    await t.run();
+    await t.run();
+    assert.equal(t.fake.S.customers.get('gid://shopify/Customer/900').credit, 500 + c.cents);
+  } finally { t.done(); }
+});
+
+test('a company whose customer was already in Shopify is held, and the account is left as it was', async () => {
+  const t = setup();
+  try {
+    const co = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))[0];
+    t.fake.S.customers.set('gid://shopify/Customer/901', { id: 'gid://shopify/Customer/901', email: co.customerKey, tags: ['vip'], addresses: [] });
+    const r = await t.run();
+    assert.ok(r['companies: held (its customer was already in Shopify)'] >= 1, JSON.stringify(r));
+    assert.equal([...t.fake.S.companies.values()].some((x) => (x.contacts ?? []).includes('gid://shopify/Customer/901')), false);
+  } finally { t.done(); }
+});
