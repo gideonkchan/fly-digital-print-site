@@ -21,7 +21,7 @@ for (const dev of [false, true]) {
     const first = JSON.parse(lines.find((l) => l.startsWith('first load: ')).slice(12));
     assert.equal(first['customers: created'], 38);
     assert.equal(first['companies: created'], 2);
-    assert.equal(first['orders: created'], 52);
+    assert.equal(first['orders: created'], 54);
     assert.equal(first['refunds: created'], 2);
     if (!dev) assert.equal(first['credit: added'], 9);
     else assert.equal(first['credit: not run (store credit is not available here)'], 1);
@@ -106,7 +106,7 @@ for (const [kind, at] of [...['refundCreate(', 'orderCancel(', 'companyLocationT
       assert.ok(Object.keys(third).every((k) => k.includes('skipped')), JSON.stringify(third));
       const v = await t.check();
       assert.equal(v.ok, true, v.lines.join('\n'));
-      assert.equal(t.fake.S.orders.size, 52);
+      assert.equal(t.fake.S.orders.size, 54);
       const exemptCos = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((c) => c.taxExempt).length;
       assert.ok(exemptCos > 0, 'the sample has an exempt company');
       assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === true).length, exemptCos, 'exempt locations are made exempt');
@@ -125,7 +125,7 @@ test('an order created just before a stop (map says pending, search lags) is fou
     writeFileSync(ids, lines.map((r) => JSON.stringify(r.k === k ? { k, pending: true } : r)).join('\n') + '\n');
     const again = await t.run();
     assert.equal(again['orders: matched existing'], 1);
-    assert.equal(t.fake.S.orders.size, 52);
+    assert.equal(t.fake.S.orders.size, 54);
   } finally { t.done(); }
 });
 

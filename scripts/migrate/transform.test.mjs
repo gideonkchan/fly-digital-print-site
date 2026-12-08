@@ -93,10 +93,10 @@ test('store credit: checked against history, duplicates summed, cap and zero rul
 
 test('orders: 24-month window, totals rule, currency, guests, refunds, bundles', () => {
   const r = run();
-  assert.equal(r.report['orders: read (history file)'], 60);
-  assert.equal(r.history.orders.length, 60);
-  assert.equal(r.report['orders: in the last 24 months'], 57);
-  assert.equal(r.orders.length, 52);
+  assert.equal(r.report['orders: read (history file)'], 62);
+  assert.equal(r.history.orders.length, 62);
+  assert.equal(r.report['orders: in the last 24 months'], 59);
+  assert.equal(r.orders.length, 54);
   assert.ok(r.held.some((h) => h.reason === 'not in US dollars'));
   assert.ok(r.held.some((h) => h.reason === 'order total does not add up'));
   assert.equal(r.held.filter((h) => h.reason === 'its customer is held back').length, 3);
@@ -133,7 +133,7 @@ test('rule 1: report has counts only, and no sensitive field reaches any file', 
     const all = ['customers.jsonl', 'companies.jsonl', 'credit.jsonl', 'orders-24m.jsonl', 'held.jsonl', 'history/orders.csv', 'history/order-lines.csv', 'report.txt'].map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     assert.doesNotMatch(all, /SAMPLEHASH|SAMPLETOKEN|1980-01-01|cc_last4|0000,2030/);
     assert.doesNotMatch(readFileSync(join(dir, 'held.jsonl'), 'utf8'), /@/);
-    assert.equal(readFileSync(join(dir, 'history/orders.csv'), 'utf8').trim().split('\r\n').length, 61);
+    assert.equal(readFileSync(join(dir, 'history/orders.csv'), 'utf8').trim().split('\r\n').length, 63);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -375,4 +375,48 @@ test('report checks explain held totals and credit by counts and column names on
   assert.match(text, /check: newsletter rows with status 1/);
   assert.ok(KEEP('sales_flat_order', 'base_rush_fee') && !KEEP('sales_flat_order', 'customer_note'));
   assert.doesNotMatch(text, /@|example\.com|Sample/);
+});
+
+test('a total one cent off by rounding: the cent goes to shipping, else tax, else the discount; more is held', () => {
+  const first = (r) => r.orders.find((o) => o.oldId === '1');
+  const held = (r) => r.held.some((h) => h.kind === 'order' && h.oldIds.includes('1') && h.reason === 'order total does not add up');
+  // 22.50 + 25.00 + 4.13 - 2.25 = 49.38; the old total says 49.39.
+  const a = run((T) => { T.sales_flat_order[0].base_grand_total = '49.3900'; });
+  assert.equal(first(a).shipping.cents, 2501);
+  assert.equal(first(a).taxCents, 413);
+  assert.equal(a.report['orders: one cent of rounding put on shipping'], 2); // this one and the sample's own
+  // No shipping: tax takes it.
+  const b = run((T) => { Object.assign(T.sales_flat_order[0], { base_shipping_amount: '0.0000', base_grand_total: '24.3700' }); });
+  assert.equal(first(b).taxCents, 412);
+  // No shipping or tax: the discount takes it, while it stays a discount.
+  const c = run((T) => { Object.assign(T.sales_flat_order[0], { base_shipping_amount: '0.0000', base_tax_amount: '0.0000', base_grand_total: '20.2400' }); });
+  assert.equal(first(c).discountCents, 226);
+  const d = run((T) => { Object.assign(T.sales_flat_order[0], { base_shipping_amount: '0.0000', base_tax_amount: '0.0000', base_discount_amount: '0.0000', base_grand_total: '22.5100' }); });
+  assert.ok(held(d), 'a cent more than the parts, with nothing to put it on, is held');
+  // Two cents off is not rounding.
+  assert.ok(held(run((T) => { T.sales_flat_order[0].base_grand_total = '49.4000'; })));
+  // The history file keeps the old figures.
+  assert.equal(a.history.orders.find((h) => h.order === '#M100000001').shipping, '25.00');
+});
+
+test('the extra fee is part of the total, comes over as its own line, and is in the history file', async () => {
+  const { orderInput, FEE_TITLE } = await import('./load.mjs');
+  const r = run((T) => { Object.assign(T.sales_flat_order[0], { base_extra_fee_rule_amount: '7.5000', base_grand_total: '56.8800' }); });
+  const o = r.orders.find((x) => x.oldId === '1');
+  assert.equal(o.feeCents, 750);
+  const fee = orderInput(o, { customerId: 'gid://shopify/Customer/1', companyLocationId: null, locationId: null }).lineItems.find((l) => l.title === FEE_TITLE);
+  assert.deepEqual([fee.quantity, fee.priceSet.shopMoney.amount, fee.requiresShipping], [1, '7.50', false]);
+  assert.equal(r.history.orders.find((h) => h.order === '#M100000001').fee, '7.50');
+  // Without the fee column the order is held, as before.
+  assert.ok(run((T) => { T.sales_flat_order[0].base_grand_total = '56.8800'; }).held.some((h) => h.oldIds.includes('1')));
+  // A negative fee is held.
+  assert.ok(run((T) => { Object.assign(T.sales_flat_order[0], { base_extra_fee_rule_amount: '-7.5000', base_grand_total: '41.8800' }); }).held.some((h) => h.oldIds.includes('1')));
+});
+
+test('credit: changes that do not add up by rounding load when the balance and the latest ledger balance agree', () => {
+  const r = run((T) => { const h = T.credit_transaction.find((x) => x.customer_id === 3); h.amount_credit = (Number(h.amount_credit) + 0.01).toFixed(4); });
+  assert.equal(r.credit.find((c) => c.customerKey === 'sample3@example.com').cents, 3050);
+  assert.ok(!r.held.some((h) => h.kind === 'credit' && h.oldIds.includes('3')));
+  assert.ok(r.held.some((h) => h.kind === 'credit' && h.oldIds.includes('11')), 'a latest balance that disagrees is still held');
+  assert.ok(Object.keys(r.report).some((k) => k.startsWith("credit: changes don't add up to the balance by 1 cent")));
 });

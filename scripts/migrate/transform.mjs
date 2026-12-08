@@ -55,7 +55,8 @@ export const DEFAULT_CREDIT_MAP = {
   balance: { attribute: 'credit_value' },
   history: { table: 'credit_transaction', id: 'transaction_id', customer: 'customer_id', delta: 'amount_credit', end: 'end_balance' },
   // Columns on sales_flat_order: what credit, gift cards and reward points paid (positive). null when the store has none.
-  order: { credit: 'base_customercredit_discount', gift: null, points: 'rewardpoints_base_discount' },
+  // fee: an extra charge on the order (the live store's fee extension); a dump without the column reads as no fee.
+  order: { credit: 'base_customercredit_discount', gift: null, points: 'rewardpoints_base_discount', fee: 'base_extra_fee_rule_amount' },
 };
 
 // The tables design §2 names; every other table in the dump is skipped unread.
@@ -230,7 +231,8 @@ export function transform(tables, opts = {}) {
     const l = ledger.get(k);
     let held = null;
     if (amount < 0) held = 'negative credit balance';
-    else if (l && (l.sum !== amount || l.lastEnd !== amount)) {
+    else if (l && l.lastEnd === amount && l.sum !== amount) count(`credit: changes don't add up to the balance by ${band(l.sum - amount)} (rounding; the balance and the ledger's latest balance agree, loaded)`);
+    else if (l && l.lastEnd !== amount) {
       held = 'credit balance differs from its transactions';
       count(`check: credit held: latest ledger balance ${l.lastEnd === amount ? 'equals' : `differs by ${band(l.lastEnd - amount)} from`} the balance; sum of changes ${l.sum === amount ? 'equals' : `differs by ${band(l.sum - amount)} from`} it`);
     }
@@ -383,9 +385,10 @@ export function transform(tables, opts = {}) {
       lines.push({ oldItemId: String(i.item_id), title: i.name, sku: i.sku, quantity: even ? qty : 1, unitCents: even ? unit : row, rowCents: row, qtyOrdered: String(qty), properties: [...options, ...parts, ...(even ? [] : [{ label: 'Quantity ordered', value: String(qty) }])] });
     }
     const sub = lines.reduce((s, l) => s + l.rowCents, 0);
-    const ship = cents(o.base_shipping_amount);
-    const tax = cents(o.base_tax_amount);
-    const disc = cents(o.base_discount_amount); // negative in the old store
+    let ship = cents(o.base_shipping_amount);
+    let tax = cents(o.base_tax_amount);
+    const fee = creditMap.order.fee ? cents(o[creditMap.order.fee]) : 0; // an extra charge, shown as its own line
+    let disc = cents(o.base_discount_amount); // negative in the old store
     const credit = creditMap.order.credit != null ? cents(o[creditMap.order.credit]) : 0;
     const gift = creditMap.order.gift ? cents(o[creditMap.order.gift]) : 0;
     const points = creditMap.order.points ? cents(o[creditMap.order.points]) : 0; // reward points spent, as money (positive)
@@ -411,25 +414,39 @@ export function transform(tables, opts = {}) {
     const note = (comments.get(id) ?? []).map((c) => c.comment).filter(Boolean).join('\n') || null;
     const tracking = (tracks.get(id) ?? []).map((t) => ({ number: t.track_number, company: t.title || t.carrier_code }));
     historyOrders.push({ order: name, placed: o.created_at, status: o.status, email, first_name: o.customer_firstname ?? '', last_name: o.customer_lastname ?? '', company: billing?.company ?? '',
-      subtotal: (sub / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2), points_used: (points / 100).toFixed(2),
+      subtotal: (sub / 100).toFixed(2), fee: (fee / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2), points_used: (points / 100).toFixed(2),
       total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
     for (const l of lines) historyLines.push({ order: name, sku: l.sku, name: l.title, options: l.properties.map((p) => `${p.label}: ${p.value}`).join('; '), quantity: l.qtyOrdered, row_total: (l.rowCents / 100).toFixed(2) });
     count('orders: read (history file)');
     if (o.created_at < cutoff) return;
     count('orders: in the last 24 months');
     if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); return; }
-    if (credit < 0 || points < 0 || gift < 0) { held.push({ kind: 'order', reason: 'negative credit, points or gift card amount', oldIds: [id] }); return; }
+    if (credit < 0 || points < 0 || gift < 0 || fee < 0) { held.push({ kind: 'order', reason: 'negative credit, points or gift card amount', oldIds: [id] }); return; }
     // Credit and points are each either taken off after the discount or already inside it: the first way that adds up is used.
     // Inside the discount, credit is taken back out of it (it is a payment); points stay in it (they are a discount).
     let discountCents = null;
-    for (const [cIn, pIn, label] of [[false, false, 'after the discount'], [true, true, 'inside the discount'], [true, false, 'credit inside, points after'], [false, true, 'points inside, credit after']]) {
-      if ((cIn && !credit) || (pIn && !points)) continue;
-      if (sub + ship + tax + disc - gift - (cIn ? 0 : credit) - (pIn ? 0 : points) !== grand) continue;
+    let rounding = null; // the first placement that is off by exactly one cent: the old store rounded the total once, the parts each
+    const PLACES = [[false, false, 'after the discount'], [true, true, 'inside the discount'], [true, false, 'credit inside, points after'], [false, true, 'points inside, credit after']];
+    const settle = (cIn, pIn, label) => {
       discountCents = -disc + (pIn ? 0 : points) - (cIn ? credit : 0);
       if (credit || points) count(`orders: credit or points ${label}`);
-      break;
+    };
+    for (const [cIn, pIn, label] of PLACES) {
+      if ((cIn && !credit) || (pIn && !points)) continue;
+      const gap = sub + fee + ship + tax + disc - gift - (cIn ? 0 : credit) - (pIn ? 0 : points) - grand;
+      if (gap === 0) { settle(cIn, pIn, label); break; }
+      if (Math.abs(gap) === 1 && !rounding) rounding = { cIn, pIn, label, gap };
     }
-    if (discountCents === null) { gapChecks(o, sub + ship + tax + disc - gift - credit - points - grand, sub); held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
+    if (discountCents === null && rounding) {
+      // The cent goes to shipping, else tax, else the discount, so the order's total is the old total to the cent.
+      const fix = -rounding.gap;
+      let where = null;
+      if (ship > 0 && ship + fix >= 0) { ship += fix; where = 'shipping'; }
+      else if (tax > 0 && tax + fix >= 0) { tax += fix; where = 'tax'; }
+      else if (disc + fix <= 0) { disc += fix; where = 'discount'; }
+      if (where) { count(`orders: one cent of rounding put on ${where}`); settle(rounding.cIn, rounding.pIn, rounding.label); }
+    }
+    if (discountCents === null) { gapChecks(o, sub + fee + ship + tax + disc - gift - credit - points - grand, sub); held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
     if (discountCents < 0) { held.push({ kind: 'order', reason: 'credit counted inside a discount that does not hold it', oldIds: [id] }); return; }
     if (discountCents > sub) { held.push({ kind: 'order', reason: 'discount larger than the items (Shopify cannot take it off items)', oldIds: [id] }); return; }
     if (badOptions) count('orders: lines whose options could not be read (kept without options)');
@@ -450,7 +467,7 @@ export function transform(tables, opts = {}) {
     const customer = acct ?? null;
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
-      lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
+      lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), feeCents: fee, shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
       discountCents, discountCode: o.coupon_code || (discountCents ? (points && discountCents === points ? 'OLD-STORE-POINTS' : 'OLD-STORE-DISCOUNT') : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
       refunds, tracking, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
     });

@@ -141,7 +141,8 @@ export function buildSample() {
     const discount = o.discount ?? 0; // negative, as the old store keeps it
     const credit = o.credit ?? 0;
     const points = o.points ?? 0; // reward points spent, as money
-    const grand = o.grandOverride ?? Math.round((subtotal + ship + tax + discount - credit - points) * 100) / 100;
+    const fee = o.fee ?? 0; // the old store's extra fee on the order
+    const grand = o.grandOverride ?? Math.round((subtotal + fee + ship + tax + discount - credit - points + (o.roundCent ?? 0)) * 100) / 100;
     const inc = String(100000000 + orderId);
     orders.push({
       entity_id: orderId, increment_id: inc, state: o.state, status: o.status, customer_id: p ? p.id : null, customer_is_guest: o.guest ? 1 : 0,
@@ -149,7 +150,7 @@ export function buildSample() {
       customer_firstname: o.guest ? 'Guest' : p.first, customer_lastname: o.guest ? `Sample${orderId}` : p.last, customer_group_id: o.guest ? 0 : p.group,
       created_at: o.at, updated_at: o.at, base_currency_code: o.currency ?? 'USD', order_currency_code: o.currency ?? 'USD',
       base_subtotal: money(subtotal), base_shipping_amount: money(ship), base_tax_amount: money(tax), base_discount_amount: money(discount),
-      base_customercredit_discount: money(credit), rewardpoints_base_discount: money(points), base_hidden_tax_amount: money(0), base_grand_total: money(grand),
+      base_customercredit_discount: money(credit), rewardpoints_base_discount: money(points), base_hidden_tax_amount: money(0), base_extra_fee_rule_amount: money(fee), base_grand_total: money(grand),
       base_total_refunded: money(o.refund ?? 0), shipping_description: 'UPS Ground', coupon_code: discount ? 'SAMPLE10' : null,
     });
     for (const type of ['billing', 'shipping']) {
@@ -207,6 +208,9 @@ export function buildSample() {
   // Doesn't add up (held back), and one not in US dollars (held back).
   addOrder({ customer: 12, at: monthsAgo(7), state: 'complete', status: 'complete', lines: [banner(1, 22.5)], grandOverride: 99.99 });
   addOrder({ customer: 12, at: monthsAgo(7), state: 'complete', status: 'complete', lines: [banner(1, 22.5)], currency: 'EUR' });
+  // An extra fee on the order, and a total the old store rounded one cent above its parts (shipping takes the cent).
+  addOrder({ customer: 14, at: monthsAgo(3, 10), state: 'complete', status: 'complete', lines: [banner(1, 22.5)], fee: 7.5 });
+  addOrder({ customer: 15, at: monthsAgo(4, 10), state: 'complete', status: 'complete', lines: [banner(1, 22.5)], roundCent: 0.01 });
   // Older than 24 months: history file only. Customer 19 used a purchase order only back then (not a company).
   addOrder({ customer: 19, at: monthsAgo(26), state: 'complete', status: 'complete', lines: [banner(1, 22.5)], method: 'purchaseorder' });
   addOrder({ customer: 20, at: monthsAgo(29), state: 'complete', status: 'complete', lines: [banner(4, 22.5)] });
