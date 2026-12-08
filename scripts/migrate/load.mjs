@@ -329,6 +329,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
   return R;
 }
 
+export const FEE_TITLE = 'Extra fee (old store)';
+
 export function orderInput(o, { customerId, companyLocationId, locationId }) {
   const paid = o.status !== 'cancelled';
   const sale = (gateway, cents) => ({ kind: 'SALE', status: 'SUCCESS', gateway, amountSet: money(cents), processedAt: o.processedAt });
@@ -339,7 +341,11 @@ export function orderInput(o, { customerId, companyLocationId, locationId }) {
   const input = {
     name: o.name, email: o.email, processedAt: o.processedAt, currency: 'USD', presentmentCurrency: 'USD',
     customer: { toAssociate: { id: customerId } },
-    lineItems: o.lines.map((l) => ({ title: l.title, sku: l.sku, quantity: l.quantity, priceSet: money(l.unitCents), requiresShipping: true, taxable: false, properties: l.properties.map((p) => ({ name: p.label, value: p.value })) })),
+    lineItems: [
+      ...o.lines.map((l) => ({ title: l.title, sku: l.sku, quantity: l.quantity, priceSet: money(l.unitCents), requiresShipping: true, taxable: false, properties: l.properties.map((p) => ({ name: p.label, value: p.value })) })),
+      // The old store's extra charge on the order, as its own line so the total matches.
+      ...(o.feeCents > 0 ? [{ title: FEE_TITLE, quantity: 1, priceSet: money(o.feeCents), requiresShipping: false, taxable: false }] : []),
+    ],
     shippingLines: o.shipping.cents || o.shipping.title ? [{ title: o.shipping.title, priceSet: money(o.shipping.cents) }] : [],
     taxLines: o.taxCents ? [{ title: 'Sales tax', rate: o.taxRate, priceSet: money(o.taxCents) }] : [],
     billingAddress: addressInput(o.billing), shippingAddress: addressInput(o.shippingAddress),

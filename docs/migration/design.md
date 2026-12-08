@@ -114,7 +114,7 @@ It also writes a `report.txt` that holds only counts and totals.
 - **Where it goes:** on the customer for normal checkout. For a B2B company buyer it goes on the company location instead, because Shopify applies customer credit only in normal checkout.
 - **Limit:** Shopify caps one account at $15,000. The report counts any balance above that (§8 question 5).
 - **Balance:** the customer attribute `credit_value`, in US dollars (§2.1). This is the transform's default credit map.
-- **Check:** the balance must equal both the sum of that customer's `amount_credit` and the `end_balance` of their latest ledger row. Any customer where they differ, or who has a balance and no ledger, is counted in the report and held back for the owner. The total of all balances is reported to the cent.
+- **Check:** the balance must equal the `end_balance` of that customer's latest ledger row; a customer where they differ, or who has a balance and no ledger, is counted in the report and held back for the owner. Where the two agree but the sum of `amount_credit` is off (rounding: the first real transform, 8 Dec, found 18, 15 of them by one cent), the balance loads and the report counts them by size. Balances under half a cent count as zero. The total of all balances is reported to the cent.
 - Zero balances are skipped.
 
 **Orders (last 24 months, counted back from the export date)**
@@ -132,7 +132,10 @@ It also writes a `report.txt` that holds only counts and totals.
   - the discount as one fixed discount amount. The old store keeps discounts as negative numbers.
 - **Check, to the cent:**
 
-  `sum(base_row_total) + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit − points = base_grand_total`
+  `sum(base_row_total) + fee + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit − points = base_grand_total`
+
+  - The fee is `base_extra_fee_rule_amount`, the live store's extra charge on an order (found by the first real transform, 8 Dec: 39 orders). It comes over as its own line, "Extra fee (old store)", and has its own column in the history file.
+  - **Rounding:** the old store rounds the total once, from its unrounded parts; the transform rounds each part. An order exactly one cent off (247 in the first real transform) takes the cent on its shipping, or else its tax, or else its discount (while it stays a discount), so its total is the old total to the cent. The history file keeps the old figures. The report counts each kind. More than a cent off is still held back.
 
   - Credit is `base_customercredit_discount` and points are `rewardpoints_base_discount`, both positive (§2.1).
   - Some extensions fold credit or points (or both) into `base_discount_amount` instead. Each of the four combinations is tried, and the first that adds up is used; credit inside the discount is taken back out and recorded as a payment. The report counts orders of each kind, so the dry run shows which the store uses.
