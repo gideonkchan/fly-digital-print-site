@@ -154,7 +154,7 @@ export function transform(tables, opts = {}) {
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const band = (c) => { const a = Math.abs(c); return a === 0 ? '0' : a === 1 ? '1 cent' : a < 100 ? '2-99 cents' : a <= 2000 ? '$1-$20' : 'over $20'; };
   // Counts only: why an order's parts don't add up to its total (the gap's size and sign, and any amount column equal to it).
-  const USED = new Set(['base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total']);
+  const USED = new Set(['base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total', ...(creditMap.order.fee ? [creditMap.order.fee] : [])]);
   const gapChecks = (o, gap, sub) => {
     count(`check: order gap (parts minus total) ${gap > 0 ? 'positive' : 'negative'}, ${band(gap)}`);
     const num = (v) => v !== null && v !== undefined && /^\s*-?\d*\.?\d+\s*$/.test(String(v));
@@ -421,7 +421,8 @@ export function transform(tables, opts = {}) {
     if (o.created_at < cutoff) return;
     count('orders: in the last 24 months');
     if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); return; }
-    if (credit < 0 || points < 0 || gift < 0 || fee < 0) { held.push({ kind: 'order', reason: 'negative credit, points or gift card amount', oldIds: [id] }); return; }
+    if (fee < 0) { held.push({ kind: 'order', reason: 'negative extra fee', oldIds: [id] }); return; }
+    if (credit < 0 || points < 0 || gift < 0) { held.push({ kind: 'order', reason: 'negative credit, points or gift card amount', oldIds: [id] }); return; }
     // Credit and points are each either taken off after the discount or already inside it: the first way that adds up is used.
     // Inside the discount, credit is taken back out of it (it is a payment); points stay in it (they are a discount).
     let discountCents = null;
@@ -444,7 +445,8 @@ export function transform(tables, opts = {}) {
       if (ship > 0 && ship + fix >= 0) { ship += fix; where = 'shipping'; }
       else if (tax > 0 && tax + fix >= 0) { tax += fix; where = 'tax'; }
       else if (disc + fix <= 0) { disc += fix; where = 'discount'; }
-      if (where) { count(`orders: one cent of rounding put on ${where}`); settle(rounding.cIn, rounding.pIn, rounding.label); }
+      if (where) settle(rounding.cIn, rounding.pIn, rounding.label);
+      rounding.where = where;
     }
     if (discountCents === null) { gapChecks(o, sub + fee + ship + tax + disc - gift - credit - points - grand, sub); held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
     if (discountCents < 0) { held.push({ kind: 'order', reason: 'credit counted inside a discount that does not hold it', oldIds: [id] }); return; }
@@ -465,6 +467,7 @@ export function transform(tables, opts = {}) {
       count('orders: guest orders');
     } else { held.push({ kind: 'order', reason: 'guest order with an invalid email', oldIds: [id] }); return; }
     const customer = acct ?? null;
+    if (rounding?.where) count(`orders: one cent of rounding put on ${rounding.where}`);
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
       lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), feeCents: fee, shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
