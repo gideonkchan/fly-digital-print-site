@@ -32,7 +32,7 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
 | Store credit | the customer attribute `credit_value` (in `customer_entity_decimal`, in the Customers row above; the transform stops if it is missing while the ledger has rows) and its ledger `credit_transaction` (§2.1) | balance per customer, checked against the ledger |
-| Reward points | `rewardpoints_customer` (§2.1, §8 question 4) | only if the shop decides points move |
+| Reward points | not exported | points don't move (decided 8 Dec, §8 question 4) |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
 | Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
@@ -101,7 +101,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - `inactive-24m` for an account with no order in the last 24 months.
 
 **Companies** (owner decided 8 Dec: O12, §8)
-- **Every wholesale customer** keeps the company name on their account and addresses, the tag `wholesale`, and tax-exempt status only where the shop confirms it (Shopify's customer `taxExempt`; §8 question 3). The old store has no exempt tax class (§2.1).
+- **Every wholesale customer** keeps the company name on their account and addresses and the tag `wholesale`. The move doesn't change anyone's tax-exempt status: no customer is made exempt, and tax is set up by the shop's tax specialist (decided 8 Dec, §8 question 3).
 - **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and the same tax setting.
 - **Why not a company for all 2,704:** a buyer linked to a company checks out through B2B checkout. There:
   - the price app's cart price has only been proven in normal checkout (price check (i));
@@ -237,6 +237,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
    - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes.
 4. **At the switch, with his yes:**
+   - **a few weeks before:** customers holding reward points get notice that points end at the switch, with time to spend them (§8 question 4). It is written by the shop and sent with the owner's yes, since it reaches customers.
    - stop new orders on the old store;
    - export once more;
    - `transform` compares the full new export with the dry-run one, record by record, by the old ids:
@@ -254,25 +255,14 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 - Their account is there. They sign in with their email and a one-time code; no new password is needed.
 - Their company name, addresses and credit are there (and their B2B company, if they have one). Their last 24 months of orders are under "Orders".
 - They re-enter a card once (decided 8 Dec). The switch announcement says so.
+- Their reward points are gone; they were told a few weeks before and could spend them (decided 8 Dec).
 
 ## 8. Open questions (for the shop, through the owner)
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
-3. **Tax-exempt resellers (now important, 8 Dec):** the old store has no exempt tax class, yet in the last 24 months only 224 of 4,850 orders were taxed (§2.1). If the new store collects California sales tax (Shopify works it out from the address), any California customer left non-exempt will be charged tax they weren't charged before.
-   - Recommendation: on the owner's computer, the transform writes `tax-exempt-candidates.csv`: customers with a California shipping address whose orders there were all untaxed, with their type (wholesale, retail or guest). Not all are resellers, since some groups were never taxed at all. The shop confirms the exempt ones, and the transform is run again with those emails in a file given as `--exempt-emails`; it counts any line that matches no customer. The shop checks the list against its resale certificates, and only the customers it confirms are made exempt. Out-of-state customers aren't affected unless the shop collects tax in their state.
-   - The list stays on the owner's computer and goes to the shop privately, never through any repository or chat (rule 1).
-4. **Reward points (8 Dec, figures from O14):**
-   - 790 customers hold 2.4 million points, about $9,594 at the shop's 250-points-a-dollar rate; the largest is about $1,873.
-   - Earning seems to have stopped on 9 Oct 2026. Points were spent on 133 orders in the last 24 months.
-   - Shopify has no points of its own. Options:
-     - (a) turn each balance into store credit at 250 points a dollar. This nearly doubles what the shop owes in credit (from $10,941 to about $20,535), and earning ends at the switch. Converted points would be loaded as their own line, so the credit check still compares the ledger alone.
-     - (b) a loyalty app, with the balances imported, so earning goes on. It has a monthly cost.
-     - (c) points end at the switch. Customers get notice and the weeks before the switch to spend them.
-   - Recommendation: first ask the shop whether it turned earning off in October.
-     - If it did: (c), with notice and a window to spend.
-     - If it didn't: (b), so the programme carries on; (a) only if the shop wants to close the programme generously.
-   - The shop decides, since customers see it.
+3. **Tax-exempt status: decided (owner in chat, 8 Dec).** The move doesn't change anything about tax-exempt status. It was handled by the shop's tax specialist, and stays with them in Shopify. The transform marks nobody exempt, and no list of customers is made for it.
+4. **Reward points: decided (owner in chat, 8 Dec): (c), points end at the switch.** Customers get notice before the switch and a few weeks to spend their points (§6 step 4). No points move into Shopify. Points already spent on past orders still count in those orders' totals (§3).
 5. **Store credit above Shopify's cap:** settled by O14. No balance is above $15,000; the largest is $4,000.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 

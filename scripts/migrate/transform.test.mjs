@@ -308,18 +308,6 @@ test('reward points and credit on orders: taken off after the discount, or alrea
   assert.equal(o.creditPaidCents, 1000);
 });
 
-test('tax: California customers never taxed are listed for the shop; only emails it confirms become exempt', () => {
-  const r = run();
-  assert.ok(r.taxCandidates.length > 0, 'the sample ships to California');
-  const taxed = new Set(r.orders.filter((o) => o.taxCents > 0 && o.shippingAddress?.provinceCode === 'CA').map((o) => o.customerKey));
-  assert.ok(r.taxCandidates.every((c) => !taxed.has(c.email)), 'no one with a taxed California order is a candidate');
-  const before = r.customers.filter((c) => c.taxExempt).map((c) => c.email);
-  const pick = r.taxCandidates.find((c) => !before.includes(c.email)).email;
-  const r2 = run(undefined, { exemptEmails: [` ${pick.toUpperCase()} `] });
-  assert.deepEqual(r2.customers.filter((c) => c.taxExempt).map((c) => c.email).sort(), [...before, pick].sort());
-  assert.equal(r2.report['customers: tax-exempt confirmed by the shop (from --exempt-emails)'], 1);
-  assert.match(toCsv(r.taxCandidates).split('\r\n')[0], /email,first_name,last_name,company,type,california_orders,already_exempt/);
-});
 
 test('review fixes: missing balance table stops; partial credit-map overrides keep the other columns', () => {
   assert.throws(() => run((T) => { T.customer_entity_decimal = []; }), /STOP: the credit ledger has rows but no customer has a "credit_value"/);
@@ -356,15 +344,12 @@ test('review fixes: mixed credit/points placement, negative amounts, discount ab
   assert.ok(big.held.some((h) => h.reason.startsWith('discount larger than the items')));
 });
 
-test('review fixes: guests can be confirmed exempt; unmatched exempt lines are counted; held credit shows the larger figure', () => {
+test('review fixes: held credit shows the larger figure; nobody is made tax-exempt by the move', () => {
   const r = run();
-  const guest = r.taxCandidates.find((c) => c.type === 'guest');
-  assert.ok(guest, 'the sample has a guest candidate');
-  const r2 = run(undefined, { exemptEmails: [guest.email, 'nobody@example.com', 'email,first_name'] });
-  assert.equal(r2.customers.find((c) => c.email === guest.email).taxExempt, true);
-  assert.equal(r2.report['customers: --exempt-emails lines matching no customer loaded (check the file)'], 2);
   const h = run((T) => { T.customer_entity_decimal.find((x) => x.entity_id === 3 && x.attribute_id === 157).value = '0.0000'; });
   assert.ok(Number(h.report['credit: total held back ($)']) >= Number(r.report['credit: total held back ($)']) + 30.5);
+  const plain = run(undefined, { exemptTaxClasses: [] });
+  assert.equal(plain.customers.filter((c) => c.taxExempt).length, 0, 'tax status is left to the shop (owner, 8 Dec)');
 });
 
 test('fix check: credit counted inside a discount that does not hold it is held; negative balances stay negative in the report', () => {

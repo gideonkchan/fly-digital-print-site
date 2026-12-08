@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
 //   [--prefix mage_] [--po-methods purchaseorder] [--exempt-tax-classes "Resale Exempt"]
-//   [--wholesale-groups "wholesale"] [--credit-map credit-map.json] [--exempt-emails confirmed-exempt.txt]
+//   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
@@ -144,8 +144,6 @@ export function transform(tables, opts = {}) {
   const cutoff = minusMonths(asOf, 24);
   const poMethods = new Set(opts.poMethods ?? ['purchaseorder']);
   const exemptClasses = new Set((opts.exemptTaxClasses ?? []).map((s) => s.toLowerCase()));
-  // Customers the shop has confirmed as tax-exempt (resale certificate on file), by email: design §8 question 3.
-  const exemptEmails = new Set([...(opts.exemptEmails ?? [])].map(normEmail).filter(Boolean));
   const wholesaleRe = new RegExp(opts.wholesaleGroups ?? 'wholesale', 'i');
   const creditMap = creditMapFrom(opts.creditMap);
   const R = {}; // report: counts and totals only
@@ -291,7 +289,7 @@ export function transform(tables, opts = {}) {
     const subscribed = (tables.newsletter_subscriber ?? []).some((s) => String(s.subscriber_status) === '1' && (oldIds.includes(String(s.customer_id)) || normEmail(s.subscriber_email) === email));
     const record = {
       key: email, oldIds, email, firstName: attrs.firstname ?? '', lastName: attrs.lastname ?? '', phone, addresses, tags,
-      taxExempt: win.exempt || exemptEmails.has(email), marketingSubscribed: subscribed, createdAt: iso(facts.map((f) => f.c.created_at).sort()[0]),
+      taxExempt: win.exempt, marketingSubscribed: subscribed, createdAt: iso(facts.map((f) => f.c.created_at).sort()[0]),
       company: billing?.company ?? null, defaultShipping, isCompany: oldIds.some((id) => poIn24.has(id)), source: 'account',
     };
     customers.push(record);
@@ -425,7 +423,7 @@ export function transform(tables, opts = {}) {
       const existing = customerByKey.get(email);
       if (existing) customerKey = existing.key;
       else {
-        if (!guestCustomers.has(email)) guestCustomers.set(email, { key: email, oldIds: [], email, firstName: o.customer_firstname ?? '', lastName: o.customer_lastname ?? '', phone: null, addresses: billing ? [billing] : [], tags: ['magento-import', 'guest-order'], taxExempt: exemptEmails.has(email), marketingSubscribed: false, createdAt: iso(o.created_at), company: null, isCompany: false, source: 'guest' });
+        if (!guestCustomers.has(email)) guestCustomers.set(email, { key: email, oldIds: [], email, firstName: o.customer_firstname ?? '', lastName: o.customer_lastname ?? '', phone: null, addresses: billing ? [billing] : [], tags: ['magento-import', 'guest-order'], taxExempt: false, marketingSubscribed: false, createdAt: iso(o.created_at), company: null, isCompany: false, source: 'guest' });
         customerKey = email;
       }
       count('orders: guest orders');
@@ -459,27 +457,7 @@ export function transform(tables, opts = {}) {
   R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
   for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);
   for (const [name, n] of countBy([...groups.values()].map((g) => g.taxClass))) R[`tax class seen: "${name}" (groups)`] = n;
-  // Customers with a California shipping address on orders in the 24 months, none of them taxed: not all resellers
-  // (some groups were never taxed at all), so the shop checks each against its certificates (design §8 question 3).
-  // The list stays on the owner's computer.
-  const ca = new Map();
-  for (const o of out24) {
-    if (o.shippingAddress?.countryCode !== 'US' || o.shippingAddress?.provinceCode !== 'CA') continue;
-    const e = ca.get(o.customerKey) ?? { orders: 0, taxed: 0 };
-    e.orders++;
-    if (o.taxCents > 0) e.taxed++;
-    ca.set(o.customerKey, e);
-  }
-  const taxCandidates = [...ca].filter(([, e]) => !e.taxed).map(([key, e]) => {
-    const c = customerByKey.get(key) ?? guestCustomers.get(key);
-    return { email: key, first_name: c?.firstName ?? '', last_name: c?.lastName ?? '', company: c?.company ?? '', type: c?.tags?.includes('wholesale') ? 'wholesale' : c?.source === 'guest' ? 'guest' : 'retail', california_orders: e.orders, already_exempt: c?.taxExempt ? 'yes' : 'no' };
-  });
-  R['tax: customers with California orders, none taxed (candidates for the shop to check)'] = taxCandidates.length;
-  R['tax: customers with California orders, some taxed'] = [...ca.values()].filter((e) => e.taxed).length;
-  const loadedEmails = new Set([...customers, ...guests].map((c) => c.email));
-  R['customers: tax-exempt confirmed by the shop (from --exempt-emails)'] = [...customers, ...guests].filter((c) => exemptEmails.has(c.email)).length;
-  R['customers: --exempt-emails lines matching no customer loaded (check the file)'] = [...exemptEmails].filter((e) => !loadedEmails.has(e)).length;
-  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, taxCandidates, report: R, asOf, cutoff };
+  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
 }
 
 function countBy(list) {
@@ -515,7 +493,6 @@ export function writeOutputs(result, dir) {
   writeFileSync(join(dir, 'held.jsonl'), jsonl(result.held));
   writeFileSync(join(dir, 'history', 'orders.csv'), toCsv(result.history.orders));
   writeFileSync(join(dir, 'history', 'order-lines.csv'), toCsv(result.history.lines));
-  writeFileSync(join(dir, 'tax-exempt-candidates.csv'), toCsv(result.taxCandidates ?? []));
   writeFileSync(join(dir, 'report.txt'), reportText(result));
 }
 
@@ -531,7 +508,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const result = transformFile(dump, {
     prefix: arg('--prefix', ''),
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), exemptTaxClasses: (arg('--exempt-tax-classes', '') || '').split(',').filter(Boolean),
-    exemptEmails: arg('--exempt-emails') ? readFileSync(arg('--exempt-emails'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [],
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
   writeOutputs(result, dir);
