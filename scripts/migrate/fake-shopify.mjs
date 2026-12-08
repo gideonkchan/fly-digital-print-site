@@ -3,7 +3,7 @@
 // Options make it stricter, like the real API: searchLag (a new record is not found by search for that many searches),
 // crashOnce (throw once on the first call whose query contains that text, as if the run stopped there);
 // crashAfter (the same, but the call takes effect first, as if the run stopped before reading the answer).
-export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, crashAfter = null } = {}) {
+export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, crashAfter = null, cancelLag = 0 } = {}) {
   let n = 0;
   const gid = (type) => `gid://shopify/${type}/${++n}`;
   const S = { customers: new Map(), companies: new Map(), locations: new Map(), orders: new Map(), emails: [], calls: 0, dev };
@@ -102,8 +102,8 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       isNew(id);
       return { orderCreate: { order: { id, lineItems: { nodes: order.lineItems.map((l) => ({ id: l.id })) }, transactions: order.transactions.map(({ id: tid, gateway, amountSet }) => ({ id: tid, gateway, amountSet })) }, userErrors: [] } };
     }
-    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); S.orders.get(v.orderId ?? v.id).cancelled = true; return { orderCancel: { job: { id: 'j' }, orderCancelUserErrors: [] } }; }
-    if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id, quantity: l.quantity })) }, transactions: o.transactions, refunds: o.refunds } }; }
+    if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); { const o = S.orders.get(v.orderId ?? v.id); S.cancelCalls = (S.cancelCalls ?? 0) + 1; if (cancelLag) o.cancelIn = cancelLag; else o.cancelled = true; } return { orderCancel: { job: { id: 'j' }, orderCancelUserErrors: [] } }; }
+    if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); if (o.cancelIn && --o.cancelIn === 0) o.cancelled = true; return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id, quantity: l.quantity })) }, transactions: o.transactions, refunds: o.refunds } }; }
     if (query.includes('refundCreate(')) {
       // Required since 2026-04: the same key returns the first answer and makes nothing new.
       if (!/refundCreate\(input: \$input\) @idempotent\(key: \$key\)/.test(query) || !v.key) throw Object.assign(new Error('idempotency key required'), { gql: true });

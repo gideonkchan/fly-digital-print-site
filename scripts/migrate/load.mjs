@@ -153,7 +153,7 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       if (!cid) { count('companies: waiting for their customer'); continue; }
       if (!rec && state.get(`customer:${co.customerKey}`)?.preexisting) {
         // Making a company would change an account that was in Shopify before the move: left for the owner.
-        count('companies: held (its customer was already in Shopify)'); state.error('companies', [co.customerKey], 'customer was already in Shopify', null); continue;
+        count('companies: held (its customer was already in Shopify)'); if (!dryRun) state.error('companies', [co.customerKey], 'customer was already in Shopify', null); continue;
       }
       if (dryRun) { count(rec ? 'companies: would finish' : 'companies: would create'); continue; }
       const externalId = companyExternalId(co.customerKey);
@@ -201,30 +201,27 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       const crec = state.get(`customer:${key}`);
       if (crec?.preexisting) {
         // A customer who was in Shopify before the move: credit is only ever added (what was added is recorded), never taken away.
-        if (!want || want.target === 'companyLocation') { if (want) count('credit: pre-existing customer, credit goes to the company location'); }
+        // A balance before an unconfirmed add was written first: settle it before anything else, whatever is now due.
+        const balance = async () => { const n = (await api.gql(Q.creditBalance, { id: crec.gid })).node; const a = (n?.storeCreditAccounts?.nodes ?? []).find((x) => x.balance.currencyCode === 'USD'); return a ? Math.round(Number(a.balance.amount) * 100) : 0; };
+        let rec2 = crec;
+        if (rec2.creditPending && !dryRun) {
+          const now = await balance();
+          if (now === rec2.creditPending.before + rec2.creditPending.cents) rec2 = { ...rec2, creditAdded: (rec2.creditAdded ?? 0) + rec2.creditPending.cents, creditPending: null };
+          else if (now === rec2.creditPending.before) rec2 = { ...rec2, creditPending: null };
+          else { count('credit: held (balance changed while an add was unconfirmed; left for the owner)'); state.error('credit', want?.oldIds ?? [], 'unconfirmed add, balance moved', null); continue; }
+          state.set(`customer:${key}`, rec2);
+        }
+        const due = want && want.target !== 'companyLocation' ? want.cents : 0;
+        const add = due - (rec2.creditAdded ?? 0);
+        if (want?.target === 'companyLocation') count('credit: pre-existing customer, credit goes to the company location');
+        if (add < 0) { count('credit: pre-existing customer now due less than was added (left for the owner)'); if (!dryRun) state.error('credit', want?.oldIds ?? [], 'due less than added', null); }
+        else if (add === 0) { if (due) count('credit: skipped (already right)'); }
+        else if (dryRun) count('credit: would add');
         else {
-          const add = want.cents - (crec.creditAdded ?? 0);
-          if (add < 0) { count('credit: pre-existing customer now due less than was added (left for the owner)'); state.error('credit', want.oldIds, 'due less than added', null); }
-          else if (add === 0) count('credit: skipped (already right)');
-          else if (dryRun) count('credit: would add');
-          else {
-            // The balance before the add is written first, so a run that stops mid-call can tell from the balance whether it landed.
-            const balance = async () => { const n = (await api.gql(Q.creditBalance, { id: crec.gid })).node; const a = (n?.storeCreditAccounts?.nodes ?? []).find((x) => x.balance.currencyCode === 'USD'); return a ? Math.round(Number(a.balance.amount) * 100) : 0; };
-            let rec2 = crec;
-            if (rec2.creditPending) {
-              const now = await balance();
-              if (now === rec2.creditPending.before + rec2.creditPending.cents) { rec2 = { ...rec2, creditAdded: (rec2.creditAdded ?? 0) + rec2.creditPending.cents, creditPending: null }; state.set(`customer:${key}`, rec2); }
-              else if (now === rec2.creditPending.before) { rec2 = { ...rec2, creditPending: null }; state.set(`customer:${key}`, rec2); }
-              else { count('credit: held (balance changed while an add was unconfirmed; left for the owner)'); state.error('credit', want.oldIds, 'unconfirmed add, balance moved', null); continue; }
-            }
-            const add2 = want.cents - (rec2.creditAdded ?? 0);
-            if (add2 > 0) {
-              state.set(`customer:${key}`, { ...rec2, creditPending: { before: await balance(), cents: add2 } });
-              const r = (await api.gql(Q.credit, { id: crec.gid, input: { creditAmount: { amount: (add2 / 100).toFixed(2), currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit;
-              if (r.userErrors.length) { state.set(`customer:${key}`, rec2); fail('credit', want.oldIds, errorCodes(r.userErrors), r.userErrors); }
-              else { state.set(`customer:${key}`, { ...rec2, creditAdded: want.cents, creditPending: null }); count('credit: added'); }
-            } else count('credit: skipped (already right)');
-          }
+          state.set(`customer:${key}`, { ...rec2, creditPending: { before: await balance(), cents: add } });
+          const r = (await api.gql(Q.credit, { id: crec.gid, input: { creditAmount: { amount: (add / 100).toFixed(2), currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit;
+          if (r.userErrors.length) { state.set(`customer:${key}`, rec2); fail('credit', want.oldIds, errorCodes(r.userErrors), r.userErrors); }
+          else { state.set(`customer:${key}`, { ...rec2, creditAdded: due, creditPending: null }); count('credit: added'); }
         }
         if (!want || want.target !== 'companyLocation') continue;
       }
@@ -261,6 +258,10 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       if (rec?.done) { count('orders: skipped (exists)'); continue; }
       const cid = custId(o.customerKey);
       if (!cid) { count('orders: waiting for their customer'); continue; }
+      if (!rec?.gid && o.toCompany && !state.get(`company:${o.customerKey}`)?.done) {
+        // Made without its company location, an order can't be linked later: it waits (or is held with its company).
+        count(state.get(`customer:${o.customerKey}`)?.preexisting ? 'orders: held with their company' : 'orders: waiting for their company'); continue;
+      }
       if (dryRun) { count(rec ? 'orders: would finish' : 'orders: would create or match'); continue; }
       if (!rec?.gid) {
         // Written before the create, so a run that stops half-way looks the order up (waiting out the search lag) before making it again.
@@ -286,14 +287,16 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       // Finish what the order still needs, read from Shopify itself: the cancel, then any refund not yet there.
       const order = (await api.gql(Q.orderById, { id: rec.gid })).order;
       let ok = true;
-      if (o.status === 'cancelled' && !order.cancelledAt) {
+      // Accepted cancels run in the background; one accepted under an hour ago is waited for, not sent again.
+      if (o.status === 'cancelled' && !order.cancelledAt && rec.cancelRequested && Date.now() - rec.cancelRequested < 3600000) { ok = false; count('orders: cancel still running (checked again next run)'); }
+      else if (o.status === 'cancelled' && !order.cancelledAt) {
         const c = (await api.gql(Q.orderCancel, { orderId: rec.gid })).orderCancel;
         if (c.orderCancelUserErrors.length) { ok = false; fail('orders', [o.oldId], `cancel ${errorCodes(c.orderCancelUserErrors)}`, c.orderCancelUserErrors); }
         else {
           // The cancel runs in the background: the order is done only once Shopify shows it cancelled.
           let seen = false;
           for (let i = 0; i < 6 && !seen; i++) { if (i) await wait(5000); seen = Boolean((await api.gql(Q.orderById, { id: rec.gid })).order.cancelledAt); }
-          if (seen) count('orders: cancelled'); else { ok = false; count('orders: cancel not finished yet (checked again next run)'); }
+          if (seen) count('orders: cancelled'); else { ok = false; state.set(k, { ...rec, cancelRequested: Date.now() }); count('orders: cancel not finished yet (checked again next run)'); }
         }
       }
       if (o.status === 'cancelled') {

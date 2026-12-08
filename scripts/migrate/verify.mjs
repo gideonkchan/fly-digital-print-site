@@ -43,24 +43,39 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   })).length;
   check('customers: every one is in Shopify', missing === 0, `${customers.length - missing}/${customers.length}`);
   check('customers: no one has two accounts', dupes === 0, `${dupes} with more than one`);
-  const coMissing = (await settle(companies, async (co) => {
+  // A company whose customer was in Shopify before the move is held for the owner (load.mjs): named, not counted as missing.
+  const isHeld = (key) => Boolean(state.get(`customer:${key}`)?.preexisting) && !state.get(`company:${key}`)?.gid;
+  const held = companies.filter((co) => isHeld(co.customerKey));
+  const coMissing = (await settle(companies.filter((co) => !isHeld(co.customerKey)), async (co) => {
     const id = companyExternalId(co.customerKey);
     return !(await api.gql(Q.company, { q: `external_id:"${id}"` })).companies.nodes.some((x) => x.externalId === id);
   })).length;
-  check('companies: every one is in Shopify', coMissing === 0, `${companies.length - coMissing}/${companies.length}`);
+  check('companies: every one is in Shopify', coMissing === 0, `${companies.length - held.length - coMissing}/${companies.length - held.length}`);
+  check('companies: none held for the owner', held.length === 0, `${held.length} held (customer was already in Shopify)`);
 
   if (!skipCredit) {
     let wrong = 0;
     let total = 0;
+    let heldCredit = 0;
     for (const cr of credit) {
+      const crec = state.get(`customer:${cr.customerKey}`);
+      if (cr.target === 'companyLocation' && isHeld(cr.customerKey)) { heldCredit++; continue; }
+      if (crec?.preexisting && cr.target !== 'companyLocation') {
+        // Their balance includes what they had before; what the move added is what is checked.
+        const added = crec.creditPending ? null : (crec.creditAdded ?? 0);
+        total += added ?? 0;
+        if (added !== cr.cents) wrong++;
+        continue;
+      }
       const id = cr.target === 'companyLocation' ? state.get(`company:${cr.customerKey}`)?.locationId : state.get(`customer:${cr.customerKey}`)?.gid;
       const accts = id ? (await api.gql(Q.balance, { id })).node?.storeCreditAccounts?.nodes ?? [] : [];
       const have = c100(accts.find((a) => a.balance.currencyCode === 'USD')?.balance.amount ?? 0);
       total += have;
       if (have !== cr.cents) wrong++;
     }
-    const want = credit.reduce((s, c) => s + c.cents, 0);
-    check('credit: each balance to the cent', wrong === 0, `${credit.length - wrong}/${credit.length}`);
+    const want = credit.filter((c) => !(c.target === 'companyLocation' && isHeld(c.customerKey))).reduce((s, c) => s + c.cents, 0);
+    if (heldCredit) check('credit: none held with a company', false, `${heldCredit} held`);
+    check('credit: each balance to the cent', wrong === 0, `${credit.length - heldCredit - wrong}/${credit.length - heldCredit}`);
     check('credit: total to the cent', total === want, `${(total / 100).toFixed(2)} of ${(want / 100).toFixed(2)}`);
   } else lines.push('SKIP credit (store credit is not available here)');
 
