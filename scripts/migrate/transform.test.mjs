@@ -360,3 +360,19 @@ test('fix check: credit counted inside a discount that does not hold it is held;
   // A ledger whose every balance is now zero, with no attribute rows, does not stop the run.
   assert.doesNotThrow(() => run((T) => { T.customer_entity_decimal = T.customer_entity_decimal.filter((x) => x.attribute_id !== 157); for (const h of T.credit_transaction) { h.amount_credit = '0.0000'; h.end_balance = '0.0000'; } }));
 });
+
+test('report checks explain held totals and credit by counts and column names only', () => {
+  // An order whose total includes a fee the parts leave out: the gap equals that fee column.
+  const r = run((T) => {
+    for (const o of T.sales_flat_order) o.base_rush_fee = '0.0000';
+    const o = T.sales_flat_order[0];
+    o.base_rush_fee = '7.5000';
+    o.base_grand_total = (Number(o.base_grand_total) + 7.5).toFixed(4);
+  });
+  const text = reportText(r);
+  assert.match(text, /check: order gap equals minus base_rush_fee: 1/);
+  assert.match(text, /check: order gap \(parts minus total\) negative, \$1-\$20/);
+  assert.match(text, /check: newsletter rows with status 1/);
+  assert.ok(KEEP('sales_flat_order', 'base_rush_fee') && !KEEP('sales_flat_order', 'customer_note'));
+  assert.doesNotMatch(text, /@|example\.com|Sample/);
+});

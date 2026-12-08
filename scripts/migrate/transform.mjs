@@ -45,7 +45,8 @@ export function keepColumns(creditMap = DEFAULT_CREDIT_MAP) {
   const cols = Object.fromEntries(Object.entries(COLUMNS).map(([t, c]) => [t, new Set(c)]));
   cols.sales_flat_order = new Set([...cols.sales_flat_order, ...Object.values(creditMap.order).filter(Boolean)]);
   cols[creditMap.history.table] = new Set(Object.values({ ...creditMap.history, table: undefined }).filter(Boolean));
-  return (t, c) => !cols[t] || cols[t].has(c);
+  // Every base_* amount on an order is kept too: the report names which one explains an order whose total doesn't add up.
+  return (t, c) => !cols[t] || cols[t].has(c) || (t === 'sales_flat_order' && /^base_/.test(c));
 }
 
 // The live store's credit extension (checked read-only, 8 Dec; design §2.1): each customer's balance is the customer
@@ -150,6 +151,19 @@ export function transform(tables, opts = {}) {
   const R = {}; // report: counts and totals only
   const custAttrsFor = (code) => customerDecimal(tables, code);
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
+  const band = (c) => { const a = Math.abs(c); return a === 0 ? '0' : a === 1 ? '1 cent' : a < 100 ? '2-99 cents' : a <= 2000 ? '$1-$20' : 'over $20'; };
+  // Counts only: why an order's parts don't add up to its total (the gap's size and sign, and any amount column equal to it).
+  const USED = new Set(['base_shipping_amount', 'base_tax_amount', 'base_discount_amount', 'base_grand_total']);
+  const gapChecks = (o, gap, sub) => {
+    count(`check: order gap (parts minus total) ${gap > 0 ? 'positive' : 'negative'}, ${band(gap)}`);
+    const num = (v) => v !== null && v !== undefined && /^\s*-?\d*\.?\d+\s*$/.test(String(v));
+    if (num(o.base_subtotal) && cents(o.base_subtotal) !== sub) count(`check: order lines differ from base_subtotal by ${band(cents(o.base_subtotal) - sub)}`);
+    for (const [c, v] of Object.entries(o)) {
+      if (!/^base_/.test(c) || /_rate$|qty/.test(c) || USED.has(c) || !num(v)) continue; // amounts only, not rates or quantities
+      const x = cents(v);
+      if (x && Math.abs(x) === Math.abs(gap)) count(`check: order gap equals ${x === gap ? '' : 'minus '}${c}`);
+    }
+  };
 
   // --- Groups and tax classes
   const taxClass = new Map((tables.tax_class ?? []).map((t) => [String(t.class_id), t.class_name]));
@@ -212,10 +226,14 @@ export function transform(tables, opts = {}) {
   if ([...ledger.values()].some((l) => l.lastEnd !== 0) && !creditAttr.size) throw new Error(`STOP: the credit ledger has rows but no customer has a "${creditMap.balance.attribute}" value (customer_entity_decimal missing from the export, or another attribute name). Nothing written.`);
   for (const k of new Set([...creditAttr.keys(), ...ledger.keys()])) {
     const amount = creditAttr.has(k) ? amt(creditAttr.get(k), 'customer_entity_decimal', k) : 0;
+    if (creditAttr.has(k) && amount === 0 && Number(creditAttr.get(k)) !== 0) count('check: credit balances under half a cent (count as zero)');
     const l = ledger.get(k);
     let held = null;
     if (amount < 0) held = 'negative credit balance';
-    else if (l && (l.sum !== amount || l.lastEnd !== amount)) held = 'credit balance differs from its transactions';
+    else if (l && (l.sum !== amount || l.lastEnd !== amount)) {
+      held = 'credit balance differs from its transactions';
+      count(`check: credit held: latest ledger balance ${l.lastEnd === amount ? 'equals' : `differs by ${band(l.lastEnd - amount)} from`} the balance; sum of changes ${l.sum === amount ? 'equals' : `differs by ${band(l.sum - amount)} from`} it`);
+    }
     else if (!l && amount !== 0) held = 'credit balance has no transactions';
     if (amount === 0 && !held) { count('credit: zero balances skipped'); continue; }
     // Held: the larger of the two figures is what is at stake for the owner.
@@ -411,7 +429,7 @@ export function transform(tables, opts = {}) {
       if (credit || points) count(`orders: credit or points ${label}`);
       break;
     }
-    if (discountCents === null) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
+    if (discountCents === null) { gapChecks(o, sub + ship + tax + disc - gift - credit - points - grand, sub); held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
     if (discountCents < 0) { held.push({ kind: 'order', reason: 'credit counted inside a discount that does not hold it', oldIds: [id] }); return; }
     if (discountCents > sub) { held.push({ kind: 'order', reason: 'discount larger than the items (Shopify cannot take it off items)', oldIds: [id] }); return; }
     if (badOptions) count('orders: lines whose options could not be read (kept without options)');
@@ -449,6 +467,7 @@ export function transform(tables, opts = {}) {
   R['customers: tax-exempt'] = customers.filter((c) => c.taxExempt).length;
   R['customers: inactive-24m'] = customers.filter((c) => c.tags.includes('inactive-24m')).length;
   R['customers: subscribed to emails'] = customers.filter((c) => c.marketingSubscribed).length;
+  for (const n of tables.newsletter_subscriber ?? []) count(`check: newsletter rows with status ${/^\d{1,2}$/.test(String(n.subscriber_status)) ? String(n.subscriber_status) : 'other'}${String(n.customer_id ?? '0') === '0' ? ', no customer id' : ''}`);
   R['companies: to load (purchase-order customers)'] = companies.length;
   R['credit: customers with a balance to load'] = credit.length;
   R['credit: total to load ($)'] = (credit.reduce((s, c) => s + c.cents, 0) / 100).toFixed(2);
