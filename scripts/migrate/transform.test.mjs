@@ -366,3 +366,13 @@ test('review fixes: guests can be confirmed exempt; unmatched exempt lines are c
   const h = run((T) => { T.customer_entity_decimal.find((x) => x.entity_id === 3 && x.attribute_id === 157).value = '0.0000'; });
   assert.ok(Number(h.report['credit: total held back ($)']) >= Number(r.report['credit: total held back ($)']) + 30.5);
 });
+
+test('fix check: credit counted inside a discount that does not hold it is held; negative balances stay negative in the report', () => {
+  const r = run((T) => { const o = T.sales_flat_order.find((x) => Number(x.base_customercredit_discount) > 0); o.base_grand_total = (Number(o.base_grand_total) + Number(o.base_customercredit_discount)).toFixed(4); });
+  assert.ok(r.held.some((h) => h.reason === 'credit counted inside a discount that does not hold it'));
+  assert.equal(r.orders.filter((o) => o.discountCents < 0).length, 0);
+  const n = run((T) => { T.customer_entity_decimal.find((x) => x.entity_id === 3 && x.attribute_id === 157).value = '-5.0000'; });
+  assert.equal(n.report['credit: negative balances held back ($)'], '-5.00');
+  // A ledger whose every balance is now zero, with no attribute rows, does not stop the run.
+  assert.doesNotThrow(() => run((T) => { T.customer_entity_decimal = T.customer_entity_decimal.filter((x) => x.attribute_id !== 157); for (const h of T.credit_transaction) { h.amount_credit = '0.0000'; h.end_balance = '0.0000'; } }));
+});

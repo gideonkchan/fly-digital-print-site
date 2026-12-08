@@ -210,7 +210,7 @@ export function transform(tables, opts = {}) {
     ledger.set(k, e);
   }
   const creditAttr = custAttrsFor(creditMap.balance.attribute);
-  if (ledger.size && !creditAttr.size) throw new Error(`STOP: the credit ledger has rows but no customer has a "${creditMap.balance.attribute}" value (customer_entity_decimal missing from the export, or another attribute name). Nothing written.`);
+  if ([...ledger.values()].some((l) => l.lastEnd !== 0) && !creditAttr.size) throw new Error(`STOP: the credit ledger has rows but no customer has a "${creditMap.balance.attribute}" value (customer_entity_decimal missing from the export, or another attribute name). Nothing written.`);
   for (const k of new Set([...creditAttr.keys(), ...ledger.keys()])) {
     const amount = creditAttr.has(k) ? amt(creditAttr.get(k), 'customer_entity_decimal', k) : 0;
     const l = ledger.get(k);
@@ -220,7 +220,7 @@ export function transform(tables, opts = {}) {
     else if (!l && amount !== 0) held = 'credit balance has no transactions';
     if (amount === 0 && !held) { count('credit: zero balances skipped'); continue; }
     // Held: the larger of the two figures is what is at stake for the owner.
-    creditByAccount.set(k, { cents: held && l ? Math.max(amount, l.lastEnd) : amount, held });
+    creditByAccount.set(k, { cents: held && l && amount >= 0 ? Math.max(amount, l.lastEnd) : amount, held });
   }
 
   // --- Customers: one per email, merged by the rule in design §3
@@ -413,6 +413,7 @@ export function transform(tables, opts = {}) {
       break;
     }
     if (discountCents === null) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
+    if (discountCents < 0) { held.push({ kind: 'order', reason: 'credit counted inside a discount that does not hold it', oldIds: [id] }); return; }
     if (discountCents > sub) { held.push({ kind: 'order', reason: 'discount larger than the items (Shopify cannot take it off items)', oldIds: [id] }); return; }
     if (badOptions) count('orders: lines whose options could not be read (kept without options)');
     let customerKey = null;
@@ -433,7 +434,7 @@ export function transform(tables, opts = {}) {
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
       lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
-      discountCents, discountCode: o.coupon_code || (discountCents ? (points && !disc ? 'OLD-STORE-POINTS' : 'OLD-STORE-DISCOUNT') : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
+      discountCents, discountCode: o.coupon_code || (discountCents ? (points && discountCents === points ? 'OLD-STORE-POINTS' : 'OLD-STORE-DISCOUNT') : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
       refunds, tracking, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
     });
     count(`orders: ${status}`);
