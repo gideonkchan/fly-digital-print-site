@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { writeDump } from './sql.mjs';
 import { serialize } from './php.mjs';
+import { pathToFileURL } from 'node:url';
 
 export const SAMPLE_AS_OF = '2026-12-01 00:00:00';
 
@@ -213,7 +214,8 @@ export function buildSample() {
   return T;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as URLs so it also holds on Windows (backslashes, drive letter).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = process.argv[2];
   if (!out) { console.error('usage: sample-export.mjs <out.sql>'); process.exit(2); }
   writeFileSync(out, writeDump(buildSample()));

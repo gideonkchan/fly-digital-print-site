@@ -5,6 +5,7 @@ import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { errorCodes, money } from './shopify.mjs';
+import { pathToFileURL } from 'node:url';
 
 export const TEST_STORE = 'midas-print-test';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -407,7 +408,8 @@ function arg(name, def) {
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
 // Token: SHOPIFY_ADMIN_TOKEN, or SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET. A store other than the test store
 // needs --confirm-store with its name typed again (and, by design §1, the owner's yes for that run).
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as URLs so it also holds on Windows (backslashes, drive letter).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const store = arg('--store');
   const clean = arg('--clean');
   const stateDir = arg('--state');
