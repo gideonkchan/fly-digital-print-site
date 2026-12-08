@@ -103,11 +103,10 @@ It also writes a `report.txt` that holds only counts and totals.
   - the discount as one fixed discount amount. The old store keeps discounts as negative numbers.
 - **Check, to the cent:**
 
-  `sum(line row_total) + shipping_amount + tax_amount + discount_amount (negative) − credit or gift card amounts used = grand_total`
+  `sum(base_row_total) + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit or gift card amounts used = base_grand_total`
 
-  - The credit or gift card amounts are `customer_balance_amount` and `gift_cards_amount`, where those columns exist, or the credit extension's own column.
-  - If the store's prices include tax (a line's `base_price_incl_tax` differs from `base_price` plus its tax), the transform stops before writing anything.
-  - All amounts in the formula are the `base_` columns (`base_row_total`, `base_shipping_amount` and so on).
+  - The credit or gift card amounts are `base_customer_balance_amount` and `base_gift_cards_amount`, where those columns exist, or the credit extension's own column.
+  - If the store's prices include tax (a non-zero `base_hidden_tax_amount` on an order or line, or a line whose `base_original_price` equals `base_price_incl_tax` rather than `base_price`), the transform stops before writing anything.
   - An order that doesn't add up is held back and counted.
 - **Payment:** the part paid by credit is recorded as its own payment, "Store credit (old store)"; the rest as "Card or purchase order (old store)".
 - **Refunds:** each credit memo becomes a refund on the Shopify order (no email), so the shop's net sales by month match the old store. Magento's "closed" means fully refunded.
@@ -140,7 +139,7 @@ It also writes a `report.txt` that holds only counts and totals.
    - A second run finds no difference and changes nothing.
    - It goes on the customer, or on the company location for a B2B buyer.
 4. **Orders:** `orderCreate`:
-   - the original date (`processedAt`), with the order marked paid, fulfilled and closed (or cancelled), then its refunds (`refundCreate`, `notify: false`, `processedAt` set to the credit memo's date, `restockType: NO_RESTOCK`), so they fall in the right month;
+   - the original date (`processedAt`), with the order marked paid, fulfilled and closed (or cancelled), then its refunds (`refundCreate`, `notify: false`, `processedAt` set to the credit memo's date, and `restockType: NO_RESTOCK` on each refund line), so they fall in the right month;
    - `sendReceipt: false` and `sendFulfillmentReceipt: false`;
    - stock left alone (`inventoryBehaviour: BYPASS`);
    - linked to the customer and, where it has one, the company location;
@@ -211,7 +210,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
      - every customer that changed (email, address, group, tax class, opt-out) is updated;
      - every new customer and order is added;
      - every credit balance is brought to its final value (step 3 of §4);
-     - orders whose status changed since the dry run are updated: a cancel becomes `orderCancel` (no email), a new shipment becomes a fulfilment, and a new credit memo becomes a refund, as in §4;
+     - orders whose status changed since the dry run are updated: a cancel becomes `orderCancel` (`notifyCustomer: false`, `restock: false`, no refund, since any refund comes from its credit memo), a new shipment becomes a fulfilment, and a new credit memo becomes a refund, as in §4;
      - a customer or order deleted on the old store since the dry run is only counted in the report and left in Shopify, for the owner to decide;
    - **orders still being worked on** come in as open orders tagged `in-progress-at-switch`, with what was already paid. The shop finishes them in Shopify, and ShipRush is connected to Shopify at the same time (G15). The old admin stays open, read only, for reference.
    - `verify` again.
