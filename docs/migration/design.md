@@ -28,14 +28,15 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 
 | Area | Tables | Needed for |
 |---|---|---|
-| Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
+| Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
 | Store credit | the credit extension's balance and transaction tables (names not yet known: step O10) | balance per customer, with a check against its transactions |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
+| Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
 
-**Not exported:** `sales_flat_order_payment` (card details), anything for Authorize.Net or saved cards, `sales_flat_quote*` (abandoned carts), `admin_*`, `api_*`, `core_config_data`, logs and sessions.
+**Not exported:** the rest of `sales_flat_order_payment` (card details; if the whole table is exported by mistake, the transform drops every other column as it reads the file), anything for Authorize.Net or saved cards, `sales_flat_quote*` (abandoned carts), `admin_*`, `api_*`, `core_config_data`, logs and sessions.
 
 **Dropped at once by the transform:** the password hash, reset tokens and date of birth (stored with the other customer fields in `customer_entity_varchar` and `_datetime`). Exporting with a query that leaves them out is also possible, but would make the owner's step harder.
 

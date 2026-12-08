@@ -1,0 +1,269 @@
+// node --test scripts/migrate/transform.test.mjs (made-up data only; no network)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseDump, writeDump } from './sql.mjs';
+import { serialize, unserialize, lineOptions } from './php.mjs';
+import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
+import { transform, writeOutputs, reportText, normPhone, toCsv, keepColumns } from './transform.mjs';
+
+const KEEP = keepColumns();
+const run = (mutate) => {
+  const T = buildSample();
+  mutate?.(T);
+  const tables = parseDump(writeDump(T), { keep: KEEP });
+  return transform(tables, { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+};
+
+test('sql: values with quotes, escapes, NULL and hex round-trip', () => {
+  const rows = [{ a: "O'Brien \\ \"x\"\nline2", b: null, c: 'José' }];
+  const back = parseDump(writeDump({ t: rows }));
+  assert.deepEqual(back.t, rows);
+  const t2 = parseDump("INSERT INTO `mage_t` (`a`,`b`) VALUES (0x6869, 'it''s'),(2,NULL);", { prefix: 'mage_' });
+  assert.deepEqual(t2.t, [{ a: 'hi', b: "it's" }, { a: '2', b: null }]);
+});
+
+test('php: unserialize reads byte lengths, lists and maps; options come out as label/value', () => {
+  const v = { options: [{ label: 'Größe', value: '36x72', print_value: '36 x 72' }], n: 1, ok: true, x: null };
+  assert.deepEqual(unserialize(serialize(v)), v);
+  assert.deepEqual(lineOptions(serialize(v)).options, [{ label: 'Größe', value: '36 x 72' }]);
+  assert.equal(lineOptions('a:1:{broken').bad, true);
+});
+
+test('phone: US numbers to +1, anything else refused', () => {
+  assert.equal(normPhone('(626) 555-1007'), '+16265551007');
+  assert.equal(normPhone('1-626-555-1007'), '+16265551007');
+  assert.equal(normPhone('555-12'), null);
+});
+
+test('customers: merge, hold-back and tag rules (design §3)', () => {
+  const r = run();
+  const by = Object.fromEntries(r.customers.map((c) => [c.key, c]));
+  assert.equal(r.report['customers: accounts read'], 40);
+  assert.equal(r.report['customers: to load (accounts)'], 36);
+  assert.equal(r.report['customers: to load (from guest orders)'], 2);
+  assert.ok(r.held.some((h) => h.reason === 'invalid email'));
+  assert.ok(r.held.some((h) => h.reason.startsWith('duplicate email') && h.oldIds.includes('6') && h.oldIds.includes('40')));
+  assert.deepEqual(by['sample5@example.com'].oldIds.sort(), ['39', '5']);
+  assert.equal(r.report['customers: wholesale'], 28);
+  assert.equal(r.report['customers: tax-exempt'], 1);
+  assert.equal(by['sample30@example.com'].taxExempt, true);
+  assert.equal(by['sample7@example.com'].phone, '+16265551007');
+  assert.equal(by['sample8@example.com'].phone, null, 'shared phone stays on the address only');
+  assert.equal(by['sample8@example.com'].addresses[0].phone, '+16265551007');
+  assert.equal(by['sample10@example.com'].phone, null);
+  assert.ok(by['sample25@example.com'].tags.includes('inactive-24m'));
+  assert.ok(!by['sample1@example.com'].tags.includes('inactive-24m'));
+  assert.equal(by['sample3@example.com'].lastName, "O'Sample");
+  assert.equal(by['sample4@example.com'].firstName, 'José');
+  assert.equal(by['sample4@example.com'].marketingSubscribed, true);
+  assert.equal(by['sample2@example.com'].marketingSubscribed, false, 'unsubscribed stays off');
+  assert.deepEqual(by['sample1@example.com'].addresses[0].address2, 'Unit B');
+  assert.equal(by['sample1@example.com'].addresses[0].provinceCode, 'CA');
+});
+
+test('companies only for purchase-order customers in 24 months (O12)', () => {
+  const r = run();
+  assert.deepEqual(r.companies.map((c) => c.customerKey).sort(), ['sample1@example.com', 'sample2@example.com']);
+  assert.equal(r.companies[0].name, 'Sample Sign Co 1');
+});
+
+test('store credit: checked against history, duplicates summed, cap and zero rules', () => {
+  const r = run();
+  const by = Object.fromEntries(r.credit.map((c) => [c.customerKey, c]));
+  assert.equal(by['sample5@example.com'].cents, 5050 + 39050);
+  assert.equal(by['sample11@example.com'], undefined);
+  assert.ok(r.held.some((h) => h.kind === 'credit' && h.reason === 'credit balance differs from its transactions'));
+  assert.equal(by['sample13@example.com'], undefined, 'zero balance skipped');
+  assert.equal(by['sample1@example.com'].target, 'companyLocation');
+  assert.equal(by['sample3@example.com'].target, 'customer');
+  assert.equal(r.report['credit: total to load ($)'], '915.00');
+  const capped = run((T) => { T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '15000.0100'; T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-25.0000' : '15025.0100'; }); });
+  assert.ok(capped.held.some((h) => h.reason.includes('$15,000')));
+});
+
+test('orders: 24-month window, totals rule, currency, guests, refunds, bundles', () => {
+  const r = run();
+  assert.equal(r.report['orders: read (history file)'], 60);
+  assert.equal(r.history.orders.length, 60);
+  assert.equal(r.report['orders: in the last 24 months'], 57);
+  assert.equal(r.orders.length, 52);
+  assert.ok(r.held.some((h) => h.reason === 'not in US dollars'));
+  assert.ok(r.held.some((h) => h.reason === 'order total does not add up'));
+  assert.equal(r.held.filter((h) => h.reason === 'its customer is held back').length, 3);
+  assert.equal(r.report['orders: guest orders'], 2);
+  assert.equal(r.report['orders: in-progress'], 2);
+  assert.equal(r.report['orders: cancelled'], 1);
+  const multi = r.orders.find((o) => o.lines.length === 2);
+  assert.deepEqual(multi.lines.map((l) => [l.sku, l.quantity, l.unitCents]), [['CORO-4MM', 2, 1580], ['KIT-1', 1, 7500]]);
+  assert.match(multi.lines[1].properties.find((p) => p.label === 'Includes').value, /Kit banner/);
+  const closed = r.orders.find((o) => o.financial === 'refunded');
+  assert.equal(closed.refunds[0].cents, 7000);
+  assert.match(closed.refunds[0].at, /^2026-07-20T/);
+  assert.equal(r.orders.filter((o) => o.financial === 'partially_refunded').length, 1);
+  assert.ok(r.orders.some((o) => o.creditPaidCents === 1000));
+  assert.ok(r.orders.some((o) => o.lines[0].properties.some((p) => p.label === 'Pole pockets')));
+  assert.ok(r.orders.every((o) => o.name.startsWith('#M1000')));
+  assert.ok(r.orders.filter((o) => o.toCompany).length > 0);
+  assert.ok(r.orders.find((o) => o.status === 'in-progress').tags.includes('in-progress-at-switch'));
+});
+
+test('tax-inclusive prices stop the run before anything is written', () => {
+  assert.throws(() => run((T) => { T.sales_flat_order[0].base_hidden_tax_amount = '0.5000'; }), /STOP/);
+});
+
+test('rule 1: report has counts only, and no sensitive field reaches any file', () => {
+  const r = run();
+  const text = reportText(r);
+  assert.doesNotMatch(text, /@|example\.com|Sample\d|Siobhan|José|Street|\+1626/);
+  const dir = mkdtempSync(join(tmpdir(), 'mig-'));
+  try {
+    writeOutputs(r, dir);
+    const all = ['customers.jsonl', 'companies.jsonl', 'credit.jsonl', 'orders-24m.jsonl', 'held.jsonl', 'history/orders.csv', 'history/order-lines.csv', 'report.txt'].map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+    assert.doesNotMatch(all, /SAMPLEHASH|SAMPLETOKEN|1980-01-01|cc_last4|0000,2030/);
+    assert.doesNotMatch(readFileSync(join(dir, 'held.jsonl'), 'utf8'), /@/);
+    assert.equal(readFileSync(join(dir, 'history/orders.csv'), 'utf8').trim().split('\r\n').length, 61);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('csv: quotes and commas are escaped', () => {
+  assert.equal(toCsv([{ a: 'x,"y"', b: 1 }]), '﻿a,b\r\n"x,""y""",1\r\n');
+});
+
+// --- Review fixes (PR #42)
+import { writeFileSync } from 'node:fs';
+import { parseDumpFile } from './sql.mjs';
+import { cents, transformFile } from './transform.mjs';
+
+test('sql: a file is read in chunks; comments with quotes or semicolons, _binary values and huge INSERTs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dump-'));
+  try {
+    const big = Array.from({ length: 160000 }, (_, k) => `(${k},'v${k}')`).join(',');
+    const text = "-- it's a comment; with a quote\n/* block; 'x */\n/*!40101 SET NAMES utf8 */;\n" +
+      "CREATE TABLE `mage_a` (\n  `id` int(10) NOT NULL,\n  `v` varchar(9) DEFAULT NULL\n) ENGINE=InnoDB;\n" +
+      "INSERT INTO `mage_a` VALUES (1,_binary 'x,y'),(2,'a;b');\n# hash comment\nINSERT INTO `mage_big` (`id`,`v`) VALUES " + big + ";\nINSERT INTO `mage_skip` (`id`) VALUES (1);\n";
+    writeFileSync(join(dir, 'd.sql'), text);
+    const t = parseDumpFile(join(dir, 'd.sql'), { prefix: 'mage_', tables: new Set(['a', 'big']) });
+    assert.deepEqual(t.a, [{ id: '1', v: 'x,y' }, { id: '2', v: 'a;b' }]);
+    assert.equal(t.big.length, 160000);
+    assert.equal(t.skip, undefined);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cents: from the decimal text, half away from zero', () => {
+  assert.equal(cents('1.0050'), 101);
+  assert.equal(cents('-2.5050'), -251);
+  assert.equal(cents('22.5000'), 2250);
+  assert.equal(cents('0.0049'), 0);
+  assert.equal(cents(null), 0);
+});
+
+test('a guest order by a held-back customer\'s email is held too', () => {
+  const r = run((T) => { T.sales_flat_order.find((o) => o.customer_is_guest === 1).customer_email = 'sample6@example.com'; });
+  assert.equal(r.customers.filter((c) => c.key === 'sample6@example.com').length, 0);
+  assert.equal(r.held.filter((h) => h.reason === 'its customer is held back').length, 4);
+});
+
+test('refunds: cancelled credit memos are left out, child lines map to their parent', () => {
+  const r = run((T) => {
+    const closed = T.sales_flat_order.find((o) => o.state === 'closed');
+    T.sales_flat_creditmemo.push({ entity_id: 99, order_id: closed.entity_id, created_at: closed.created_at, base_grand_total: '5.0000', base_adjustment: '0.0000', state: 3 });
+    const multi = T.sales_flat_order_item.find((i) => i.sku === 'KIT-1-BANNER');
+    T.sales_flat_creditmemo.push({ entity_id: 98, order_id: multi.order_id, created_at: '2026-11-01 00:00:00', base_grand_total: '40.0000', base_adjustment: '0.0000', state: 2 });
+    T.sales_flat_creditmemo_item.push({ entity_id: 98, parent_id: 98, order_item_id: multi.parent_item_id, qty: '1.0000', base_row_total: '40.0000' }, { entity_id: 97, parent_id: 98, order_item_id: multi.item_id, qty: '1.0000', base_row_total: '40.0000' });
+  });
+  const closed = r.orders.find((o) => o.financial === 'refunded');
+  assert.equal(closed.refunds.length, 1);
+  const multi = r.orders.find((o) => o.lines.length === 2);
+  assert.deepEqual(multi.refunds[0].lines, [{ oldItemId: multi.lines[1].oldItemId, quantity: 1 }]);
+});
+
+test('credit: a negative balance is held, held credit is totalled', () => {
+  const r = run((T) => {
+    T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '-5.0000';
+    T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-10.0000' : '5.0000'; });
+  });
+  assert.ok(r.held.some((h) => h.reason === 'negative credit balance'));
+  assert.equal(r.report['credit: total held back ($)'], '171.00'); // 11's 110.50 + 6's 60.50 (its customer is held)
+  assert.equal(r.report['credit: negative balances held back ($)'], '-5.00');
+});
+
+test('file options keep only the file name, never the download link', () => {
+  const po = serialize({ options: [{ label: 'Artwork', option_type: 'file', value: 'x', print_value: '<a href="https://shop.example.com/sales/download/downloadCustomOption/id/9/key/SECRETKEY/" target="_blank">banner.pdf</a> 1200 x 800 px.' }] });
+  const { options } = lineOptions(po);
+  assert.deepEqual(options, [{ label: 'Artwork', value: 'banner.pdf 1200 x 800 px.' }]);
+});
+
+test('csv: customer text that a spreadsheet would run is made plain; numbers are not', () => {
+  assert.equal(toCsv([{ a: '=HYPERLINK("x")', b: '-2.25', c: '@x' }]), '\ufeffa,b,c\r\n"\'=HYPERLINK(""x"")",-2.25,\'@x\r\n');
+});
+
+test('stops: missing eav_entity_type or credit column; export date from the dump', () => {
+  assert.throws(() => run((T) => { T.eav_entity_type = []; }), /STOP: eav_entity_type/);
+  assert.throws(() => run((T) => { for (const o of T.sales_flat_order) delete o.base_customer_balance_amount; }), /STOP: sales_flat_order has no/);
+  const T = buildSample();
+  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { exemptTaxClasses: ['Resale Exempt'] });
+  assert.equal(r.asOf, T.sales_flat_order.map((o) => o.created_at).sort().pop());
+});
+
+test('an address keeps a number Shopify would refuse on the account', () => {
+  const r = run();
+  const c10 = r.customers.find((c) => c.key === 'sample10@example.com');
+  assert.equal(c10.phone, null);
+  assert.equal(c10.addresses[0].phone, '555-12');
+});
+
+test('the file path (as the command line runs it) reads the credit tables too', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cli-'));
+  try {
+    writeFileSync(join(dir, 'd.sql'), writeDump(buildSample()));
+    const r = transformFile(join(dir, 'd.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+    assert.equal(r.report['credit: total to load ($)'], '915.00');
+    assert.deepEqual(r.report, run().report);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+import { splitStatements } from './sql.mjs';
+
+test('sql: the same statements whatever the chunk boundaries (every cut position)', () => {
+  const text = "--\n-- Dumping data for table `a`\n--\n\nINSERT INTO `a` (`id`,`v`) VALUES (1,'x;y'),(2,'it\\'s -- no');\n/*!40000 ALTER TABLE `a` ENABLE KEYS */;\n# c\nSET x=1; -- it's a trailing comment\nINSERT INTO `a` (`id`,`v`) VALUES (3,'z');\n";
+  const whole = [...splitStatements([text])];
+  assert.equal(whole.length, 3);
+  for (let i = 0; i <= text.length; i++) for (let j = i; j <= text.length; j += 7) {
+    assert.deepEqual([...splitStatements([text.slice(0, i), text.slice(i, j), text.slice(j)])], whole, `cut at ${i},${j}`);
+  }
+  assert.deepEqual(parseDump(text).a.map((r) => r.v), ['x;y', "it's -- no", 'z']);
+});
+
+test('sql: a row statement it cannot read stops the run', () => {
+  assert.throws(() => parseDump("INSERT a VALUES (1);"), /could not be read/);
+});
+
+test('cents: text with no digit is refused; an unreadable amount names the order, never the value', () => {
+  assert.throws(() => cents('-'), /not an amount/);
+  assert.throws(() => cents('.'), /not an amount/);
+  assert.throws(() => run((T) => { T.sales_flat_order[0].base_grand_total = 'abc'; }), /STOP: an amount on old order id 1 /);
+});
+
+test('credit map: no credit column on orders when set to none', () => {
+  const T = buildSample();
+  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
+  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { credit: null, gift: null } } });
+  assert.equal(r.report['credit paid on orders: no column (set to none in the credit map)'], 1);
+});
+
+test('a guest order with no email is labelled as such', () => {
+  const r = run((T) => { T.sales_flat_order.find((o) => o.customer_is_guest === 1).customer_email = ''; });
+  assert.equal(r.held.filter((h) => h.reason === 'guest order with an invalid email').length, 1);
+});
+
+test('fix check 2: comments anywhere, block comments keep words apart, unreadable credit names its table', () => {
+  assert.deepEqual(parseDump("INSERT/*c*/INTO `a` (`v`) VALUES ('x'); # it's\nINSERT INTO `a` (`v`) VALUES ('y');").a.map((r) => r.v), ['x', 'y']);
+  assert.throws(() => run((T) => { T.enterprise_customerbalance[0].amount = 'x'; }), /STOP: an amount in enterprise_customerbalance \(old id 1\)/);
+  assert.throws(() => run((T) => { T.sales_flat_order_item[0].base_price = '?'; }), /STOP: an amount (in|on old order)/);
+  const T = buildSample();
+  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
+  assert.doesNotThrow(() => transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { gift: null } } }));
+});
