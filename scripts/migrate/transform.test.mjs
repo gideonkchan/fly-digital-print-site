@@ -258,3 +258,12 @@ test('a guest order with no email is labelled as such', () => {
   const r = run((T) => { T.sales_flat_order.find((o) => o.customer_is_guest === 1).customer_email = ''; });
   assert.equal(r.held.filter((h) => h.reason === 'guest order with an invalid email').length, 1);
 });
+
+test('fix check 2: comments anywhere, block comments keep words apart, unreadable credit names its table', () => {
+  assert.deepEqual(parseDump("INSERT/*c*/INTO `a` (`v`) VALUES ('x'); # it's\nINSERT INTO `a` (`v`) VALUES ('y');").a.map((r) => r.v), ['x', 'y']);
+  assert.throws(() => run((T) => { T.enterprise_customerbalance[0].amount = 'x'; }), /STOP: an amount in enterprise_customerbalance \(old id 1\)/);
+  assert.throws(() => run((T) => { T.sales_flat_order_item[0].base_price = '?'; }), /STOP: an amount (in|on old order)/);
+  const T = buildSample();
+  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
+  assert.doesNotThrow(() => transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { gift: null } } }));
+});

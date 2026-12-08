@@ -77,9 +77,9 @@ export function* splitStatements(chunks) {
       else if (c === q) q = null;
       return;
     }
-    // MySQL comments: '#' at a line start, '-- ' (two dashes then a space or line end) anywhere, '/* ... */'.
-    if ((lineStart && c === '#') || (c === '-' && n1 === '-' && (lineStart || n2 === undefined || /\s/.test(n2)))) { comment = 'line'; return; }
-    if (c === '/' && n1 === '*') { comment = 'block'; prevStar = false; skip = 1; return; }
+    // MySQL comments: '#' anywhere, '-- ' (two dashes then a space or line end) anywhere, '/* ... */'.
+    if (c === '#' || (c === '-' && n1 === '-' && (lineStart || n2 === undefined || /\s/.test(n2)))) { comment = 'line'; return; }
+    if (c === '/' && n1 === '*') { comment = 'block'; prevStar = false; skip = 1; buf += ' '; return; }
     lineStart = c === '\n' || (lineStart && (c === ' ' || c === '\t' || c === '\r'));
     if (c === "'" || c === '"' || c === '`') { q = c; buf += c; return; }
     if (c === ';') { if (buf.trim()) out.push(buf.trim() + ';'); buf = ''; return; }

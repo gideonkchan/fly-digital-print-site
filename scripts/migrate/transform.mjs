@@ -137,8 +137,11 @@ export function transform(tables, opts = {}) {
   const regions = new Map((tables.directory_country_region ?? []).map((r) => [String(r.region_id), r.code]));
 
   // --- Tax-inclusive prices stop the run (design §3)
-  const hidden = (tables.sales_flat_order ?? []).some((o) => cents(o.base_hidden_tax_amount) !== 0) || (tables.sales_flat_order_item ?? []).some((i) => cents(i.base_hidden_tax_amount) !== 0);
-  const inclLine = (tables.sales_flat_order_item ?? []).some((i) => cents(i.base_tax_amount) !== 0 && cents(i.base_original_price) === cents(i.base_price_incl_tax) && cents(i.base_price) !== cents(i.base_price_incl_tax));
+  // An unreadable amount stops the run, naming the table and the old id, never the value.
+  const amt = (v, table, id) => { try { return cents(v); } catch { throw new Error(`STOP: an amount in ${table} (old id ${id}) could not be read. Nothing written.`); } };
+  const hidden = (tables.sales_flat_order ?? []).some((o) => amt(o.base_hidden_tax_amount, 'sales_flat_order', o.entity_id) !== 0) || (tables.sales_flat_order_item ?? []).some((i) => amt(i.base_hidden_tax_amount, 'sales_flat_order_item', i.item_id) !== 0);
+  const L = (i, col) => amt(i[col], 'sales_flat_order_item', i.item_id);
+  const inclLine = (tables.sales_flat_order_item ?? []).some((i) => L(i, 'base_tax_amount') !== 0 && L(i, 'base_original_price') === L(i, 'base_price_incl_tax') && L(i, 'base_price') !== L(i, 'base_price_incl_tax'));
   if (hidden || inclLine) throw new Error('STOP: the old store looks like it priced with tax included; the totals rule in design §3 does not hold. Nothing written.');
 
   // --- Addresses
@@ -177,10 +180,10 @@ export function transform(tables, opts = {}) {
   const historySum = new Map();
   for (const h of tables[creditMap.history.table] ?? []) {
     const k = String(h[creditMap.history.balance]);
-    historySum.set(k, (historySum.get(k) ?? 0) + cents(h[creditMap.history.delta]));
+    historySum.set(k, (historySum.get(k) ?? 0) + amt(h[creditMap.history.delta], creditMap.history.table, k));
   }
   for (const b of tables[creditMap.balance.table] ?? []) {
-    const amount = cents(b[creditMap.balance.amount]);
+    const amount = amt(b[creditMap.balance.amount], creditMap.balance.table, b[creditMap.balance.id]);
     let held = null;
     if (amount === 0) { count('credit: zero balances skipped'); continue; }
     if (amount < 0) held = 'negative credit balance';
@@ -282,7 +285,7 @@ export function transform(tables, opts = {}) {
   // --- Orders
   if (orders.length) {
     const cols = new Set(Object.keys(orders[0]));
-    if (creditMap.order.credit === null) count('credit paid on orders: no column (set to none in the credit map)');
+    if (creditMap.order.credit == null) count('credit paid on orders: no column (set to none in the credit map)');
     else if (!cols.has(creditMap.order.credit)) throw new Error(`STOP: sales_flat_order has no "${creditMap.order.credit}" column for credit paid on an order; name the credit extension's column in --credit-map. Nothing written.`);
     if (creditMap.order.gift && !cols.has(creditMap.order.gift)) creditMap.order = { ...creditMap.order, gift: null };
   }
@@ -338,7 +341,7 @@ export function transform(tables, opts = {}) {
     const ship = cents(o.base_shipping_amount);
     const tax = cents(o.base_tax_amount);
     const disc = cents(o.base_discount_amount); // negative in the old store
-    const credit = creditMap.order.credit ? cents(o[creditMap.order.credit]) : 0;
+    const credit = creditMap.order.credit != null ? cents(o[creditMap.order.credit]) : 0;
     const gift = creditMap.order.gift ? cents(o[creditMap.order.gift]) : 0;
     const grand = cents(o.base_grand_total);
     const email = normEmail(o.customer_email);
