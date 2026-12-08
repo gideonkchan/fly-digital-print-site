@@ -3,7 +3,7 @@
 //
 // Runs where SHOPIFY_DEV_CLIENT_ID / SHOPIFY_DEV_CLIENT_SECRET are set (the store-check workflow, choice
 // migrate-rehearsal), or with SHOPIFY_ADMIN_TOKEN for the test store.
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
@@ -60,6 +60,12 @@ export async function cleanup(api, { passes = 3, wait = (ms) => new Promise((r) 
   throw new Error(`cleanup left records behind after ${passes} passes: ${JSON.stringify(left)} (removed ${JSON.stringify(removed)})`);
 }
 
+// One line per error: kind, made-up record ids, and Shopify's field and message (each cut to 200 characters).
+export function errorDetail({ kind, old, detail }) {
+  const parts = Array.isArray(detail) ? detail.map((e) => `${(e.field ?? []).join('.') || '-'}: ${String(e.message ?? e.code ?? '').slice(0, 200)}`) : [String(detail ?? '').slice(0, 200)];
+  return `${kind} ${JSON.stringify(old ?? [])} ${parts.join('; ')}`;
+}
+
 export async function rehearse({ api, log = console.log, wait, extra }) {
   if (api.store !== TEST_STORE) throw new Error('the rehearsal runs on the test store only');
   const dev = (await api.gql(CLEANUP.plan)).shop.plan.partnerDevelopment;
@@ -83,6 +89,9 @@ export async function rehearse({ api, log = console.log, wait, extra }) {
     const fails = Object.keys(first).filter((k) => k.includes('failed'));
     const notSkipped = Object.keys(again).filter((k) => !k.includes('skipped') && !k.includes('not run'));
     pass = v.ok && !fails.length && !notSkipped.length;
+    // The data here is made up (the sample), so the error details the live loader keeps beside the data can be shown.
+    const errFile = join(dir, 'state', 'errors.jsonl');
+    if (existsSync(errFile)) for (const line of readFileSync(errFile, 'utf8').split('\n').filter(Boolean)) log(`error detail (made-up data): ${errorDetail(JSON.parse(line))}`);
     log(`${pass ? 'PASS' : 'FAIL'}: rehearsal${fails.length ? `; failures: ${fails.join(', ')}` : ''}${notSkipped.length ? `; second run changed: ${notSkipped.join(', ')}` : ''}`);
   } finally {
     try { log(`removed: ${JSON.stringify(await cleanup(api, { wait }))}`); } catch (e) { log(`FAIL: ${e.message}`); cleanFailed = true; }
