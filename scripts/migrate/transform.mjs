@@ -507,7 +507,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!arg('--as-of')) { console.error('--as-of "YYYY-MM-DD HH:MM:SS" (the export time) is required'); process.exit(2); }
   const result = transformFile(dump, {
     prefix: arg('--prefix', ''),
-    asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), 
+    asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','),
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
   writeOutputs(result, dir);

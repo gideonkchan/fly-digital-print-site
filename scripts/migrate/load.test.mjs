@@ -102,7 +102,10 @@ for (const [kind, at] of [...['refundCreate(', 'orderCancel(', 'companyLocationT
       const v = await t.check();
       assert.equal(v.ok, true, v.lines.join('\n'));
       assert.equal(t.fake.S.orders.size, 52);
-      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === undefined).length, 0, 'every company location has its tax setting');
+      const exemptCos = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((c) => c.taxExempt).length;
+      assert.ok(exemptCos > 0, 'the sample has an exempt company');
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === true).length, exemptCos, 'exempt locations are made exempt');
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === false).length, 0, 'no location is ever set to not exempt');
     } finally { t.done(); }
   });
 }

@@ -18,7 +18,7 @@ These hold at every step, in rehearsal and for real.
 3. **The database export is read only.** Nothing is ever written to the old store.
 4. **Only the tables in §2 are exported.** Card data, password hashes, admin users, configuration and API keys are not needed, so they are not taken. Where a needed table also holds something sensitive, the transform drops it at once (§3).
 5. **The move itself emails nobody.** Imported customers get no invitation, and imported orders send no receipt or shipping email (§4). The only messages to customers are the notices in rule 6, written by the shop.
-6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, any notice to customers (the reward points notice and the switch announcement, §6 and §7), and deleting the export at the end.
+6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, any notice to customers (the reward points notice, §6 step 4, and the switch announcement, §7), and deleting the export at the end.
 
 ## 2. Source: a read-only export of the old store's database
 
@@ -102,7 +102,7 @@ It also writes a `report.txt` that holds only counts and totals.
 
 **Companies** (owner decided 8 Dec: O12, §8)
 - **Every wholesale customer** keeps the company name on their account and addresses and the tag `wholesale`. The move doesn't change anyone's tax-exempt status (owner, 8 Dec: "don't change anything about tax-exempt status. These were handled by tax specialist"; §8 question 3). No customer is made exempt, and no update ever clears an exemption set in Shopify.
-- **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and the same tax setting.
+- **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and no tax setting of its own (tax-exempt status is left as it is, §8 question 3).
 - **Why not a company for all 2,704:** a buyer linked to a company checks out through B2B checkout. There:
   - the price app's cart price has only been proven in normal checkout (price check (i));
   - store credit on a customer doesn't apply;
@@ -164,7 +164,7 @@ It also writes a `report.txt` that holds only counts and totals.
    - `emailMarketingConsent`, only for opted-in subscribers.
 
    No invitation is sent.
-2. **Companies (net-terms customers only):** `companyCreate` with the customer as the main contact, then the location's tax settings (`companyLocationTaxSettingsUpdate`, as the store check already does) and payment terms.
+2. **Companies (net-terms customers only):** `companyCreate` with the customer as the main contact, then, only for a location to be made exempt (never in the real run, §3), its tax settings (`companyLocationTaxSettingsUpdate`, as the store check already does) and payment terms.
 3. **Store credit:** Shopify can only add credit or take it away; there is no way to set a balance.
    - So for each customer, `load` reads the balance in Shopify first. It adds the difference with `storeCreditAccountCredit`, or takes it away with `storeCreditAccountDebit`.
    - The credit runs with `notify: false` and no expiry. A debit has no notify option; the dry run checks that it sends nothing too (§6 step 3).
@@ -234,7 +234,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
-   - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes.
+   - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes. It also removes anything set on those customers in Shopify since, tax exemptions included, so it is done before the shop sets any there.
 4. **Points notice, a few weeks before the switch, with his yes (rule 6):** customers holding reward points are told that points end at the switch and have time to spend them (§8 question 4). The shop writes it and picks who gets it from its own old admin; the export is never opened for it (rule 2).
 5. **At the switch, with his yes:**
    - stop new orders on the old store;
@@ -260,7 +260,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
-3. **Tax-exempt status: decided (owner in chat, 8 Dec):** "don't change anything about tax-exempt status. These were handled by tax specialist." The transform marks nobody exempt and makes no list of customers for it. The loader never sends tax-exempt status on an update (§4), so an exemption set in Shopify is kept at the switch. The undo in §6 step 3 removes customers it made, with anything set on them, so it is done before anyone sets exemptions there.
+3. **Tax-exempt status: decided (owner in chat, 8 Dec):** "don't change anything about tax-exempt status. These were handled by tax specialist." The transform marks nobody exempt and makes no list of customers for it. The loader never sends tax-exempt status on an update (§4), so an exemption set in Shopify is kept at the switch.
 4. **Reward points: decided (owner in chat, 8 Dec): (c), points end at the switch.** Customers get notice before the switch and a few weeks to spend their points (§6 step 4). No points move into Shopify. Points already spent on past orders still count in those orders' totals (§3).
 5. **Store credit above Shopify's cap:** settled by O14. No balance is above $15,000; the largest is $4,000.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.

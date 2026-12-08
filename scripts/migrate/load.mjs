@@ -188,7 +188,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       const ok = [
         await step('main', async () => (await api.gql(Q.mainContact, { companyId: rec.gid, companyContactId: rec.contactId })).companyAssignMainContact),
         role ? await step('role', async () => (await api.gql(Q.assignRole, { companyContactId: rec.contactId, companyContactRoleId: role.id, companyLocationId: rec.locationId })).companyContactAssignRole) : true,
-        await step('tax', async () => (await api.gql(Q.locationTax, { id: rec.locationId, exempt: Boolean(co.taxExempt) })).companyLocationTaxSettingsUpdate),
+        // Only ever makes a location exempt, never clears it: an exemption set in Shopify is kept (owner, 8 Dec).
+        co.taxExempt ? await step('tax', async () => (await api.gql(Q.locationTax, { id: rec.locationId, exempt: true })).companyLocationTaxSettingsUpdate) : true,
       ].every(Boolean);
       if (ok) save({ done: true });
     }
