@@ -77,6 +77,11 @@ function setup(opts) {
   const dir = mkdtempSync(join(tmpdir(), 'load-'));
   writeFileSync(join(dir, 'sample.sql'), writeDump(buildSample()));
   writeOutputs(transformFile(join(dir, 'sample.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] }), join(dir, 'clean'));
+  // Made-up data only: one company made exempt, so the location tax step (which only ever makes a location exempt) runs.
+  const cp = join(dir, 'clean', 'companies.jsonl');
+  const cos = readFileSync(cp, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  cos[0].taxExempt = true;
+  writeFileSync(cp, cos.map((c) => JSON.stringify(c)).join('\n') + '\n');
   const fake = fakeShopify(opts);
   const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
   const run = () => load({ api, clean: join(dir, 'clean'), state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait, log: quiet });
@@ -102,7 +107,10 @@ for (const [kind, at] of [...['refundCreate(', 'orderCancel(', 'companyLocationT
       const v = await t.check();
       assert.equal(v.ok, true, v.lines.join('\n'));
       assert.equal(t.fake.S.orders.size, 52);
-      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === undefined).length, 0, 'every company location has its tax setting');
+      const exemptCos = readFileSync(join(t.dir, 'clean', 'companies.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((c) => c.taxExempt).length;
+      assert.ok(exemptCos > 0, 'the sample has an exempt company');
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === true).length, exemptCos, 'exempt locations are made exempt');
+      assert.equal([...t.fake.S.locations.values()].filter((l) => l.taxExempt === false).length, 0, 'no location is ever set to not exempt');
     } finally { t.done(); }
   });
 }
@@ -219,5 +227,19 @@ test('a dry run writes no error lines', async () => {
     const before = readFileSync(errs, 'utf8');
     await load({ api: t.api, clean: join(t.dir, 'clean'), state: stateStore(join(t.dir, 'state')), includeInProgress: true, dryRun: true, wait: async () => {}, log: () => {} });
     assert.equal(readFileSync(errs, 'utf8'), before);
+  } finally { t.done(); }
+});
+
+test('an update never sends tax-exempt status, so an exemption set in Shopify is kept', async () => {
+  const t = setup();
+  try {
+    await t.run();
+    const p = join(t.dir, 'clean', 'customers.jsonl');
+    const cs = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    for (const c of cs) { c.lastName = `${c.lastName}x`; c.taxExempt = true; }
+    writeFileSync(p, cs.map((c) => JSON.stringify(c)).join('\n') + '\n');
+    const r = await t.run();
+    assert.ok(r['customers: updated'] > 0, JSON.stringify(r));
+    assert.equal(t.fake.S.taxExemptOnUpdate ?? 0, 0);
   } finally { t.done(); }
 });

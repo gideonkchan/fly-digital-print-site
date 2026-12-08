@@ -56,7 +56,8 @@ const addrKey = (a) => [a.address1, a.address2 ?? '', a.city, a.zip, a.countryCo
 
 function customerInput(c) {
   const input = {
-    email: c.email, firstName: c.firstName || null, lastName: c.lastName || null, phone: c.phone, tags: c.tags, taxExempt: c.taxExempt,
+    // Tax-exempt status is left as it is (owner, 8 Dec): only ever sent to make a new customer exempt, never to clear it.
+    email: c.email, firstName: c.firstName || null, lastName: c.lastName || null, phone: c.phone, tags: c.tags, ...(c.taxExempt ? { taxExempt: true } : {}),
     metafields: [
       { namespace: 'migration', key: 'old_ids', type: 'single_line_text_field', value: c.oldIds.join(',') || 'guest' },
       ...(c.createdAt ? [{ namespace: 'migration', key: 'created_at', type: 'date_time', value: c.createdAt }] : []),
@@ -115,7 +116,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
           count('customers: created');
         }
       } else {
-        const { emailMarketingConsent, ...input } = customerInput(c);
+        // An update never touches tax-exempt status: the shop's tax specialist may have set it in Shopify.
+        const { emailMarketingConsent, taxExempt, ...input } = customerInput(c);
         const r = (await api.gql(Q.customerUpdate, { input: { ...input, id: gid, email: undefined } })).customerUpdate;
         if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
         // Consent changes go through their own mutation, and only ever from subscribed to unsubscribed.
@@ -186,7 +188,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       const ok = [
         await step('main', async () => (await api.gql(Q.mainContact, { companyId: rec.gid, companyContactId: rec.contactId })).companyAssignMainContact),
         role ? await step('role', async () => (await api.gql(Q.assignRole, { companyContactId: rec.contactId, companyContactRoleId: role.id, companyLocationId: rec.locationId })).companyContactAssignRole) : true,
-        await step('tax', async () => (await api.gql(Q.locationTax, { id: rec.locationId, exempt: Boolean(co.taxExempt) })).companyLocationTaxSettingsUpdate),
+        // Only ever makes a location exempt, never clears it: an exemption set in Shopify is kept (owner, 8 Dec).
+        co.taxExempt ? await step('tax', async () => (await api.gql(Q.locationTax, { id: rec.locationId, exempt: true })).companyLocationTaxSettingsUpdate) : true,
       ].every(Boolean);
       if (ok) save({ done: true });
     }

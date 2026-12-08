@@ -39,6 +39,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       return { customerCreate: { customer: { id }, userErrors: [] } };
     }
     if (query.includes('customerUpdate(')) {
+      if ('taxExempt' in (v.input ?? {})) S.taxExemptOnUpdate = (S.taxExemptOnUpdate ?? 0) + 1; // the loader must never send it on an update
       if (v.input.emailMarketingConsent) return { customerUpdate: { customer: null, userErrors: err('emailMarketingConsent', 'use customerEmailMarketingConsentUpdate') } };
       const c = S.customers.get(v.input.id); Object.assign(c, { ...v.input, email: c.email }); return { customerUpdate: { customer: { id: c.id }, userErrors: [] } };
     }
