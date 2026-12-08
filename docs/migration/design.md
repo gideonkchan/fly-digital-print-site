@@ -28,10 +28,10 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 
 | Area | Tables | Needed for |
 |---|---|---|
-| Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
+| Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `customer_entity_decimal` (store credit), `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
-| Store credit | the customer attribute `credit_value` (in `customer_entity_decimal`, already in the list above) and its ledger `credit_transaction` (§2.1) | balance per customer, checked against the ledger |
+| Store credit | the customer attribute `credit_value` (in `customer_entity_decimal`, in the Customers row above; the transform stops if it is missing while the ledger has rows) and its ledger `credit_transaction` (§2.1) | balance per customer, checked against the ledger |
 | Reward points | `rewardpoints_customer` (§2.1, §8 question 4) | only if the shop decides points move |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
@@ -54,7 +54,7 @@ A read-only look in phpMyAdmin (owner step O10) found the following.
   - Purchase order: 1,074 orders in all, none in the last 24 months.
 - **Store credit** (O14, 8 Dec):
   - Each customer's balance is the customer attribute `credit_value`: 97 customers above zero, 10,941.37 in all, the largest 4,000.00, so none is near Shopify's $15,000 cap.
-  - `credit_transaction` is its ledger: 3,241 rows for 332 customers. Each customer's latest row (highest `transaction_id`, which is also the newest by time for every customer) holds the same total, and for all 332 the latest `end_balance` equals the sum of their `amount_credit`. The 100,299 seen in O10 was a past balance, not a current one.
+  - `credit_transaction` is its ledger: 3,241 rows for 332 customers. Each customer's latest row (highest `transaction_id`, which is also the newest by time for every customer) holds the same total, and for all 332 the latest `end_balance` equals the sum of their `amount_credit`. The 100,299 seen in O10 is then presumably a past balance (inferred: the latest balances add up to the attribute total; not checked row by row).
   - Orders record credit spent in `base_customercredit_discount`: 66 orders in the last 24 months, 4,779.68 in all.
   - `credit_code` is empty. There are no gift cards.
 - **Reward points** (O14, 8 Dec):
@@ -136,7 +136,8 @@ It also writes a `report.txt` that holds only counts and totals.
   `sum(base_row_total) + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit − points = base_grand_total`
 
   - Credit is `base_customercredit_discount` and points are `rewardpoints_base_discount`, both positive (§2.1).
-  - Some extensions fold credit and points into `base_discount_amount` instead. If an order with credit or points adds up only that way, the credit is taken back out of the discount and recorded as a payment. The report counts orders of each kind, so the dry run shows which one the store uses.
+  - Some extensions fold credit or points (or both) into `base_discount_amount` instead. Each of the four combinations is tried, and the first that adds up is used; credit inside the discount is taken back out and recorded as a payment. The report counts orders of each kind, so the dry run shows which the store uses.
+  - Held as well: a negative credit, points or gift card amount, and a discount larger than the items, which Shopify can't take off the lines.
   - Points spent become part of the order's discount in Shopify (code `OLD-STORE-POINTS` when there's no coupon), because points were a discount, not a payment.
   - If the store's prices include tax (a non-zero `base_hidden_tax_amount` on an order or line, or a line whose `base_original_price` equals `base_price_incl_tax` rather than `base_price`), the transform stops before writing anything.
   - An order that doesn't add up is held back and counted.
@@ -258,8 +259,8 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
-3. **Tax-exempt resellers (now important, 8 Dec):** the old store has no exempt tax class, yet in the last 24 months only 224 of 4,850 orders were taxed (§2.1). Shopify works tax out from the address, so any California customer left non-exempt will be charged tax they weren't charged before.
-   - Recommendation: on the owner's computer, the transform lists customers with a California shipping address whose orders there were all untaxed. The shop checks the list against its resale certificates, and only the customers it confirms are made exempt. Out-of-state customers aren't affected unless the shop collects tax in their state.
+3. **Tax-exempt resellers (now important, 8 Dec):** the old store has no exempt tax class, yet in the last 24 months only 224 of 4,850 orders were taxed (§2.1). If the new store collects California sales tax (Shopify works it out from the address), any California customer left non-exempt will be charged tax they weren't charged before.
+   - Recommendation: on the owner's computer, the transform writes `tax-exempt-candidates.csv`: customers with a California shipping address whose orders there were all untaxed, with their type (wholesale, retail or guest). Not all are resellers, since some groups were never taxed at all. The shop confirms the exempt ones, and the transform is run again with those emails in a file given as `--exempt-emails`; it counts any line that matches no customer. The shop checks the list against its resale certificates, and only the customers it confirms are made exempt. Out-of-state customers aren't affected unless the shop collects tax in their state.
    - The list stays on the owner's computer and goes to the shop privately, never through any repository or chat (rule 1).
 4. **Reward points (8 Dec, figures from O14):**
    - 790 customers hold 2.4 million points, about $9,594 at the shop's 250-points-a-dollar rate; the largest is about $1,873.

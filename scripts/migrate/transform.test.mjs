@@ -194,7 +194,7 @@ test('credit: a negative balance is held, held credit is totalled', () => {
     setCredit(T, 12, '-5.0000', ['5.0000', '-10.0000']);
   });
   assert.ok(r.held.some((h) => h.reason === 'negative credit balance'));
-  assert.equal(r.report['credit: total held back ($)'], '171.00'); // 11's 110.50 + 6's 60.50 (its customer is held)
+  assert.equal(r.report['credit: total held back ($)'], '180.50'); // 11's ledger 120.00 (larger than its 110.50 balance) + 6's 60.50 (its customer is held)
   assert.equal(r.report['credit: negative balances held back ($)'], '-5.00');
 });
 
@@ -296,13 +296,13 @@ test('reward points and credit on orders: taken off after the discount, or alrea
   const pts = r.orders.find((o) => o.discountCode === 'OLD-STORE-POINTS');
   assert.ok(pts, 'the sample order paid partly with points');
   assert.equal(pts.discountCents, 200);
-  assert.equal(r.report['orders: credit or points taken off after the discount'], 2);
+  assert.equal(r.report['orders: credit or points after the discount'], 2);
   // A store that folds credit and points into the discount amount: the credit is moved back out as a payment.
   const inside = run((T) => {
     const o = T.sales_flat_order.find((x) => Number(x.base_customercredit_discount) > 0);
     o.base_discount_amount = (Number(o.base_discount_amount) - Number(o.base_customercredit_discount)).toFixed(4);
   });
-  assert.equal(inside.report['orders: credit or points inside the discount'], 1);
+  assert.equal(inside.report['orders: credit or points credit inside, points after'], 1);
   const o = inside.orders.find((x) => x.creditPaidCents > 0);
   assert.equal(o.discountCents, 0);
   assert.equal(o.creditPaidCents, 1000);
@@ -318,5 +318,51 @@ test('tax: California customers never taxed are listed for the shop; only emails
   const r2 = run(undefined, { exemptEmails: [` ${pick.toUpperCase()} `] });
   assert.deepEqual(r2.customers.filter((c) => c.taxExempt).map((c) => c.email).sort(), [...before, pick].sort());
   assert.equal(r2.report['customers: tax-exempt confirmed by the shop (from --exempt-emails)'], 1);
-  assert.match(toCsv(r.taxCandidates).split('\r\n')[0], /email,first_name,last_name,company,california_orders,already_exempt/);
+  assert.match(toCsv(r.taxCandidates).split('\r\n')[0], /email,first_name,last_name,company,type,california_orders,already_exempt/);
+});
+
+test('review fixes: missing balance table stops; partial credit-map overrides keep the other columns', () => {
+  assert.throws(() => run((T) => { T.customer_entity_decimal = []; }), /STOP: the credit ledger has rows but no customer has a "credit_value"/);
+  const dir = mkdtempSync(join(tmpdir(), 'tf-'));
+  try {
+    writeFileSync(join(dir, 'd.sql'), writeDump(buildSample()));
+    const base = transformFile(join(dir, 'd.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+    for (const creditMap of [{ order: { points: 'rewardpoints_base_discount' } }, { order: { credit: 'base_customercredit_discount' } }, { history: { table: 'credit_transaction' } }]) {
+      const r = transformFile(join(dir, 'd.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'], creditMap });
+      assert.equal(r.held.length, base.held.length, JSON.stringify(creditMap));
+      assert.equal(r.report['credit: total to load ($)'], base.report['credit: total to load ($)']);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('review fixes: mixed credit/points placement, negative amounts, discount above items', () => {
+  const pointsInside = run((T) => {
+    const o = T.sales_flat_order.find((x) => Number(x.rewardpoints_base_discount) > 0);
+    o.base_customercredit_discount = '1.0000';
+    o.base_grand_total = (Number(o.base_grand_total) - 1).toFixed(4);
+    o.base_discount_amount = (Number(o.base_discount_amount) - Number(o.rewardpoints_base_discount)).toFixed(4);
+  });
+  assert.equal(pointsInside.report['orders: credit or points points inside, credit after'], 1);
+  const o = pointsInside.orders.find((x) => x.creditPaidCents === 100);
+  assert.equal(o.discountCents, 200);
+  const neg = run((T) => { T.sales_flat_order.find((x) => Number(x.base_customercredit_discount) > 0).base_customercredit_discount = '-10.0000'; });
+  assert.ok(neg.held.some((h) => h.reason === 'negative credit, points or gift card amount'));
+  const big = run((T) => {
+    const x = T.sales_flat_order.find((y) => Number(y.rewardpoints_base_discount) > 0);
+    const extra = Number(x.base_subtotal) + 1;
+    x.rewardpoints_base_discount = (Number(x.rewardpoints_base_discount) + extra).toFixed(4);
+    x.base_grand_total = (Number(x.base_grand_total) - extra).toFixed(4);
+  });
+  assert.ok(big.held.some((h) => h.reason.startsWith('discount larger than the items')));
+});
+
+test('review fixes: guests can be confirmed exempt; unmatched exempt lines are counted; held credit shows the larger figure', () => {
+  const r = run();
+  const guest = r.taxCandidates.find((c) => c.type === 'guest');
+  assert.ok(guest, 'the sample has a guest candidate');
+  const r2 = run(undefined, { exemptEmails: [guest.email, 'nobody@example.com', 'email,first_name'] });
+  assert.equal(r2.customers.find((c) => c.email === guest.email).taxExempt, true);
+  assert.equal(r2.report['customers: --exempt-emails lines matching no customer loaded (check the file)'], 2);
+  const h = run((T) => { T.customer_entity_decimal.find((x) => x.entity_id === 3 && x.attribute_id === 157).value = '0.0000'; });
+  assert.ok(Number(h.report['credit: total held back ($)']) >= Number(r.report['credit: total held back ($)']) + 30.5);
 });
