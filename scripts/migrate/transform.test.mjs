@@ -10,11 +10,18 @@ import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
 import { transform, writeOutputs, reportText, normPhone, toCsv, keepColumns } from './transform.mjs';
 
 const KEEP = keepColumns();
-const run = (mutate) => {
+const run = (mutate, extra = {}) => {
   const T = buildSample();
   mutate?.(T);
   const tables = parseDump(writeDump(T), { keep: KEEP });
-  return transform(tables, { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+  return transform(tables, { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'], ...extra });
+};
+
+// Sets a sample customer's credit, as the live store keeps it: the credit_value attribute and the ledger rows' changes.
+const setCredit = (T, id, balance, deltas) => {
+  T.customer_entity_decimal.find((r) => r.entity_id === id && r.attribute_id === 157).value = balance;
+  let run = 0;
+  T.credit_transaction.filter((h) => h.customer_id === id).forEach((h, i) => { h.begin_balance = run.toFixed(4); run += Number(deltas[i]); h.amount_credit = deltas[i]; h.end_balance = run.toFixed(4); });
 };
 
 test('sql: values with quotes, escapes, NULL and hex round-trip', () => {
@@ -80,7 +87,7 @@ test('store credit: checked against history, duplicates summed, cap and zero rul
   assert.equal(by['sample1@example.com'].target, 'companyLocation');
   assert.equal(by['sample3@example.com'].target, 'customer');
   assert.equal(r.report['credit: total to load ($)'], '915.00');
-  const capped = run((T) => { T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '15000.0100'; T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-25.0000' : '15025.0100'; }); });
+  const capped = run((T) => setCredit(T, 12, '15000.0100', ['15025.0100', '-25.0000']));
   assert.ok(capped.held.some((h) => h.reason.includes('$15,000')));
 });
 
@@ -184,8 +191,7 @@ test('refunds: cancelled credit memos are left out, child lines map to their par
 
 test('credit: a negative balance is held, held credit is totalled', () => {
   const r = run((T) => {
-    T.enterprise_customerbalance.find((b) => b.customer_id === 12).amount = '-5.0000';
-    T.enterprise_customerbalance_history.filter((h) => h.balance_id === 12).forEach((h, i) => { h.balance_delta = i ? '-10.0000' : '5.0000'; });
+    setCredit(T, 12, '-5.0000', ['5.0000', '-10.0000']);
   });
   assert.ok(r.held.some((h) => h.reason === 'negative credit balance'));
   assert.equal(r.report['credit: total held back ($)'], '171.00'); // 11's 110.50 + 6's 60.50 (its customer is held)
@@ -204,7 +210,7 @@ test('csv: customer text that a spreadsheet would run is made plain; numbers are
 
 test('stops: missing eav_entity_type or credit column; export date from the dump', () => {
   assert.throws(() => run((T) => { T.eav_entity_type = []; }), /STOP: eav_entity_type/);
-  assert.throws(() => run((T) => { for (const o of T.sales_flat_order) delete o.base_customer_balance_amount; }), /STOP: sales_flat_order has no/);
+  assert.throws(() => run((T) => { for (const o of T.sales_flat_order) delete o.base_customercredit_discount; }), /STOP: sales_flat_order has no/);
   const T = buildSample();
   const r = transform(parseDump(writeDump(T), { keep: KEEP }), { exemptTaxClasses: ['Resale Exempt'] });
   assert.equal(r.asOf, T.sales_flat_order.map((o) => o.created_at).sort().pop());
@@ -251,8 +257,8 @@ test('cents: text with no digit is refused; an unreadable amount names the order
 
 test('credit map: no credit column on orders when set to none', () => {
   const T = buildSample();
-  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
-  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { credit: null, gift: null } } });
+  for (const o of T.sales_flat_order) delete o.base_customercredit_discount;
+  const r = transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { credit: null } } });
   assert.equal(r.report['credit paid on orders: no column (set to none in the credit map)'], 1);
 });
 
@@ -263,9 +269,54 @@ test('a guest order with no email is labelled as such', () => {
 
 test('fix check 2: comments anywhere, block comments keep words apart, unreadable credit names its table', () => {
   assert.deepEqual(parseDump("INSERT/*c*/INTO `a` (`v`) VALUES ('x'); # it's\nINSERT INTO `a` (`v`) VALUES ('y');").a.map((r) => r.v), ['x', 'y']);
-  assert.throws(() => run((T) => { T.enterprise_customerbalance[0].amount = 'x'; }), /STOP: an amount in enterprise_customerbalance \(old id 1\)/);
+  assert.throws(() => run((T) => { T.credit_transaction[0].amount_credit = 'x'; }), /STOP: an amount in credit_transaction \(old id 1\)/);
+  assert.throws(() => run((T) => { T.customer_entity_decimal[0].value = 'x'; }), /STOP: an amount in customer_entity_decimal \(old id 1\)/);
   assert.throws(() => run((T) => { T.sales_flat_order_item[0].base_price = '?'; }), /STOP: an amount (in|on old order)/);
   const T = buildSample();
-  for (const o of T.sales_flat_order) delete o.base_customer_balance_amount;
-  assert.doesNotThrow(() => transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF, creditMap: { order: { gift: null } } }));
+  for (const o of T.sales_flat_order) delete o.rewardpoints_base_discount;
+  assert.doesNotThrow(() => transform(parseDump(writeDump(T), { keep: KEEP }), { asOf: SAMPLE_AS_OF }), 'a store without points columns still reads');
+});
+
+test('live credit shape: balance attribute checked against the ledger sum and its latest balance', () => {
+  const ok = run();
+  assert.equal(ok.credit.find((c) => c.customerKey === 'sample3@example.com').cents, 3050);
+  // The ledger adds up but its latest row disagrees with the attribute: held.
+  const r = run((T) => { T.customer_entity_decimal.find((x) => x.entity_id === 3 && x.attribute_id === 157).value = '31.5000'; });
+  assert.ok(r.held.some((h) => h.kind === 'credit' && h.reason === 'credit balance differs from its transactions'));
+  // A balance with no ledger at all: held.
+  const r2 = run((T) => { T.credit_transaction = T.credit_transaction.filter((h) => h.customer_id !== 4); });
+  assert.ok(r2.held.some((h) => h.reason === 'credit balance has no transactions'));
+  // The latest row is the highest id, not the last in the file.
+  const r3 = run((T) => { T.credit_transaction.reverse(); });
+  assert.equal(r3.credit.find((c) => c.customerKey === 'sample3@example.com').cents, 3050);
+});
+
+test('reward points and credit on orders: taken off after the discount, or already inside it', () => {
+  const r = run();
+  const pts = r.orders.find((o) => o.discountCode === 'OLD-STORE-POINTS');
+  assert.ok(pts, 'the sample order paid partly with points');
+  assert.equal(pts.discountCents, 200);
+  assert.equal(r.report['orders: credit or points taken off after the discount'], 2);
+  // A store that folds credit and points into the discount amount: the credit is moved back out as a payment.
+  const inside = run((T) => {
+    const o = T.sales_flat_order.find((x) => Number(x.base_customercredit_discount) > 0);
+    o.base_discount_amount = (Number(o.base_discount_amount) - Number(o.base_customercredit_discount)).toFixed(4);
+  });
+  assert.equal(inside.report['orders: credit or points inside the discount'], 1);
+  const o = inside.orders.find((x) => x.creditPaidCents > 0);
+  assert.equal(o.discountCents, 0);
+  assert.equal(o.creditPaidCents, 1000);
+});
+
+test('tax: California customers never taxed are listed for the shop; only emails it confirms become exempt', () => {
+  const r = run();
+  assert.ok(r.taxCandidates.length > 0, 'the sample ships to California');
+  const taxed = new Set(r.orders.filter((o) => o.taxCents > 0 && o.shippingAddress?.provinceCode === 'CA').map((o) => o.customerKey));
+  assert.ok(r.taxCandidates.every((c) => !taxed.has(c.email)), 'no one with a taxed California order is a candidate');
+  const before = r.customers.filter((c) => c.taxExempt).map((c) => c.email);
+  const pick = r.taxCandidates.find((c) => !before.includes(c.email)).email;
+  const r2 = run(undefined, { exemptEmails: [` ${pick.toUpperCase()} `] });
+  assert.deepEqual(r2.customers.filter((c) => c.taxExempt).map((c) => c.email).sort(), [...before, pick].sort());
+  assert.equal(r2.report['customers: tax-exempt confirmed by the shop (from --exempt-emails)'], 1);
+  assert.match(toCsv(r.taxCandidates).split('\r\n')[0], /email,first_name,last_name,company,california_orders,already_exempt/);
 });

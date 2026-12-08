@@ -31,8 +31,8 @@ The admin's own exports can't be used: they have no order lines and no credit ba
 | Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
-| Store credit | `credit_transaction` (found 8 Dec, §2.1); where the balance itself is kept is checked by O14 | balance per customer |
-| Reward points | the `rewardpoints_*` and `m_rewards_*` tables (§2.1, §8 question 4) | only if the shop decides points move |
+| Store credit | the customer attribute `credit_value` (in `customer_entity_decimal`, already in the list above) and its ledger `credit_transaction` (§2.1) | balance per customer, checked against the ledger |
+| Reward points | `rewardpoints_customer` (§2.1, §8 question 4) | only if the shop decides points move |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
 | Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
@@ -52,14 +52,17 @@ A read-only look in phpMyAdmin (owner step O10) found the following.
 - **Payment methods:**
   - Last 24 months: `authnetcim` 3,041, `authorizenet` 1,795 and `free` 14.
   - Purchase order: 1,074 orders in all, none in the last 24 months.
-- **Store credit:**
-  - `sales_flat_order` has `customercredit_*` hidden-tax columns. Whether it has a column for the credit paid on each order is checked by O14.
-  - `credit_transaction` has 3,241 rows for 332 customers, all completed. Its `amount_credit` values add up to 10,941.37, but its largest `end_balance` is 100,299, far more than that total. So what `end_balance` means, and where the extension keeps each customer's balance, are not yet known (O14).
-  - `credit_code` is empty. There is no `customerbalance` or gift card table.
-- **Reward points:** two sets of tables.
-  - `rewardpoints_customer`: 790 of its 1,629 rows have a balance above 0, about 2.4 million points in all, the largest 468,344. `rewardpoints_rate` has 2 rows.
-  - `m_rewards_*`: only 2 transactions, but `m_rewards_purchase` has 29,053 rows.
-  - Which one is live, and the money value of the points, are checked by O14. `sales_flat_order` also has `rewardpoints_*` amount columns, which may need to be in the to-the-cent check (§3).
+- **Store credit** (O14, 8 Dec):
+  - Each customer's balance is the customer attribute `credit_value`: 97 customers above zero, 10,941.37 in all, the largest 4,000.00, so none is near Shopify's $15,000 cap.
+  - `credit_transaction` is its ledger: 3,241 rows for 332 customers. Each customer's latest row (highest `transaction_id`, which is also the newest by time for every customer) holds the same total, and for all 332 the latest `end_balance` equals the sum of their `amount_credit`. The 100,299 seen in O10 was a past balance, not a current one.
+  - Orders record credit spent in `base_customercredit_discount`: 66 orders in the last 24 months, 4,779.68 in all.
+  - `credit_code` is empty. There are no gift cards.
+- **Reward points** (O14, 8 Dec):
+  - The live system is `rewardpoints_*`. 790 of the 1,629 rows in `rewardpoints_customer` hold points, 2,398,456 points in all, the largest 468,344.
+  - The shop's two rates in `rewardpoints_rate`: 250 points = $1.00 and $1.00 = 1 point. That these are the spending and earning rates is read from the extension's usual meaning of `direction`, not checked. At 250 points a dollar, all points together are worth about $9,594 and the largest balance about $1,873.
+  - Last 24 months: points were earned on 4,556 of 4,850 orders, and spent on 133 orders, 2,167.77 off in all (`rewardpoints_base_discount`). The newest order that earned points is from 9 Oct 2026, so earning seems to have stopped two months ago.
+  - The `m_rewards_*` tables are a second extension: 2 transactions, and a purchase row for almost every order since 2014. Nothing in them is a balance.
+- **Tax** (O14): the customer tax classes are just "Retail" and "Wholesale", so the old store has no exempt class. In the last 24 months, 210 of the Wholesale group's 3,310 orders and 14 of group 6's 183 were taxed; every other group paid no tax. No order or line has hidden tax. The tables are `utf8_general_ci`.
 - **Settings:** prices and shipping exclude tax, base currency USD, default country US.
 
 **Not exported:** the rest of `sales_flat_order_payment` (card details; if the whole table is exported by mistake, the transform drops every other column as it reads the file), anything for Authorize.Net or saved cards, `sales_flat_quote*` (abandoned carts), `admin_*`, `api_*`, `core_config_data`, logs and sessions.
@@ -98,7 +101,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - `inactive-24m` for an account with no order in the last 24 months.
 
 **Companies** (owner decided 8 Dec: O12, §8)
-- **Every wholesale customer** keeps the company name on their account and addresses, the tag `wholesale`, and tax-exempt status where the old store's tax class says exempt (Shopify's customer `taxExempt`).
+- **Every wholesale customer** keeps the company name on their account and addresses, the tag `wholesale`, and tax-exempt status only where the shop confirms it (Shopify's customer `taxExempt`; §8 question 3). The old store has no exempt tax class (§2.1).
 - **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and the same tax setting.
 - **Why not a company for all 2,704:** a buyer linked to a company checks out through B2B checkout. There:
   - the price app's cart price has only been proven in normal checkout (price check (i));
@@ -111,8 +114,8 @@ It also writes a `report.txt` that holds only counts and totals.
 **Store credit**
 - **Where it goes:** on the customer for normal checkout. For a B2B company buyer it goes on the company location instead, because Shopify applies customer credit only in normal checkout.
 - **Limit:** Shopify caps one account at $15,000. The report counts any balance above that (§8 question 5).
-- **Balance:** the balance the extension stores, in US dollars. The live store's extension is not the one the transform's default credit map names; the map is changed once O14 shows where the balance is kept (§2.1).
-- **Check:** the balance must equal the sum of that customer's transactions. Any customer where they differ is counted in the report and held back for the owner. The total of all balances is reported to the cent.
+- **Balance:** the customer attribute `credit_value`, in US dollars (§2.1). This is the transform's default credit map.
+- **Check:** the balance must equal both the sum of that customer's `amount_credit` and the `end_balance` of their latest ledger row. Any customer where they differ, or who has a balance and no ledger, is counted in the report and held back for the owner. The total of all balances is reported to the cent.
 - Zero balances are skipped.
 
 **Orders (last 24 months, counted back from the export date)**
@@ -130,9 +133,11 @@ It also writes a `report.txt` that holds only counts and totals.
   - the discount as one fixed discount amount. The old store keeps discounts as negative numbers.
 - **Check, to the cent:**
 
-  `sum(base_row_total) + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit or gift card amounts used = base_grand_total`
+  `sum(base_row_total) + base_shipping_amount + base_tax_amount + base_discount_amount (negative) − credit − points = base_grand_total`
 
-  - The credit or gift card amounts are `base_customer_balance_amount` and `base_gift_cards_amount`, where those columns exist, or the credit extension's own column.
+  - Credit is `base_customercredit_discount` and points are `rewardpoints_base_discount`, both positive (§2.1).
+  - Some extensions fold credit and points into `base_discount_amount` instead. If an order with credit or points adds up only that way, the credit is taken back out of the discount and recorded as a payment. The report counts orders of each kind, so the dry run shows which one the store uses.
+  - Points spent become part of the order's discount in Shopify (code `OLD-STORE-POINTS` when there's no coupon), because points were a discount, not a payment.
   - If the store's prices include tax (a non-zero `base_hidden_tax_amount` on an order or line, or a line whose `base_original_price` equals `base_price_incl_tax` rather than `base_price`), the transform stops before writing anything.
   - An order that doesn't add up is held back and counted.
 - **Payment:** the part paid by credit is recorded as its own payment, "Store credit (old store)"; the rest as "Card or purchase order (old store)".
@@ -223,7 +228,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 ## 6. Real dry run, then the switch
 
-1. **O10, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
+1. **O10 and O14, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session; done):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
 3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
@@ -253,20 +258,21 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
-3. **Resale certificates:** where are they kept today? Which wholesale customers are tax-exempt in California?
-4. **Reward points (new, 8 Dec):** 790 customers hold points (§2.1). Shopify has no points of its own. Options:
-   - (a) turn each balance into store credit at the shop's current rate, kept within Shopify's $15,000 cap per account;
-   - (b) a loyalty app, with the balances imported;
-   - (c) points end at the switch, with notice to customers.
-
-   First, O14 shows whether points are still earned (Q4b), which tables hold the live balances, and their money value at the shop's rate.
-   - If points are no longer earned or spent: (c) with notice, or (a) as a goodwill gesture.
-   - If they are in use: (a) or (b).
-
-   With (a), earning stops at the switch, and the shop now owes the converted points as credit customers can spend like money. Converted points are loaded as their own line in the clean files, so the credit check (§3) still compares the ledger alone.
-
-   Recommendation: (a) if the total is small enough for the shop to carry as credit. $5,000 is suggested, about half of the sum of the credit ledger's `amount_credit` values (10,941.37; its unit is confirmed by O14). Otherwise (b). The shop decides, since customers see it.
-5. **Store credit above Shopify's cap (new, 8 Dec):** only if O14 shows real balances above $15,000. The shop then decides how to hold the rest, for example a note on the account and the remainder given by hand.
+3. **Tax-exempt resellers (now important, 8 Dec):** the old store has no exempt tax class, yet in the last 24 months only 224 of 4,850 orders were taxed (§2.1). Shopify works tax out from the address, so any California customer left non-exempt will be charged tax they weren't charged before.
+   - Recommendation: on the owner's computer, the transform lists customers with a California shipping address whose orders there were all untaxed. The shop checks the list against its resale certificates, and only the customers it confirms are made exempt. Out-of-state customers aren't affected unless the shop collects tax in their state.
+   - The list stays on the owner's computer and goes to the shop privately, never through any repository or chat (rule 1).
+4. **Reward points (8 Dec, figures from O14):**
+   - 790 customers hold 2.4 million points, about $9,594 at the shop's 250-points-a-dollar rate; the largest is about $1,873.
+   - Earning seems to have stopped on 9 Oct 2026. Points were spent on 133 orders in the last 24 months.
+   - Shopify has no points of its own. Options:
+     - (a) turn each balance into store credit at 250 points a dollar. This nearly doubles what the shop owes in credit (from $10,941 to about $20,535), and earning ends at the switch. Converted points would be loaded as their own line, so the credit check still compares the ledger alone.
+     - (b) a loyalty app, with the balances imported, so earning goes on. It has a monthly cost.
+     - (c) points end at the switch. Customers get notice and the weeks before the switch to spend them.
+   - Recommendation: first ask the shop whether it turned earning off in October.
+     - If it did: (c), with notice and a window to spend.
+     - If it didn't: (b), so the programme carries on; (a) only if the shop wants to close the programme generously.
+   - The shop decides, since customers see it.
+5. **Store credit above Shopify's cap:** settled by O14. No balance is above $15,000; the largest is $4,000.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 
 ## 9. Facts to confirm on the test store

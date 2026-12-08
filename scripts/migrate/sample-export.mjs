@@ -16,7 +16,7 @@ function monthsAgo(m, day = 10) {
 }
 
 const ATTR = {
-  customer: { firstname: 5, lastname: 7, password_hash: 12, rp_token: 13, dob: 11, default_billing: 14, default_shipping: 15 },
+  customer: { firstname: 5, lastname: 7, password_hash: 12, rp_token: 13, dob: 11, default_billing: 14, default_shipping: 15, credit_value: 157 },
   address: { firstname: 20, lastname: 22, company: 24, street: 25, city: 26, country_id: 27, region: 28, region_id: 29, postcode: 30, telephone: 31 },
 };
 
@@ -47,8 +47,8 @@ export function buildSample() {
     customer_address_entity_int: [],
     directory_country_region: [{ region_id: 12, country_id: 'US', code: 'CA', default_name: 'California' }],
     newsletter_subscriber: [],
-    enterprise_customerbalance: [],
-    enterprise_customerbalance_history: [],
+    customer_entity_decimal: [],
+    credit_transaction: [],
     sales_flat_order: [],
     sales_flat_order_item: [],
     sales_flat_order_address: [],
@@ -103,16 +103,20 @@ export function buildSample() {
     if (id === 2) T.newsletter_subscriber.push({ subscriber_id: 2, customer_id: 2, subscriber_email: email, subscriber_status: 3 }); // unsubscribed
   }
 
-  // Store credit: customers 1-12 (and 39, the duplicate of 5). Customer 11's history doesn't add up.
+  // Store credit, as the live store keeps it: the balance in the customer attribute credit_value, and a ledger in
+  // credit_transaction (one row per change, with the balance before and after). Customers 1-12 (and 39, the duplicate
+  // of 5); 13 spent all of theirs; customer 11's ledger doesn't add up to its balance.
   let hist = 1;
   for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 39]) {
     const amount = id === 13 ? 0 : id * 10 + 0.5;
-    T.enterprise_customerbalance.push({ balance_id: id, customer_id: id, website_id: 1, amount: money(amount), base_currency_code: 'USD' });
+    V('customer_entity_decimal', id, ATTR.customer.credit_value, money(amount));
     const parts = id === 11 ? [100, 20] : [amount + 25, -25];
     let run = 0;
-    for (const delta of parts) {
+    for (const [n, delta] of parts.entries()) {
+      T.credit_transaction.push({ transaction_id: hist++, customer_id: id, type_transaction_id: delta > 0 ? 5 : 6, detail_transaction: 'sample', order_increment_id: null,
+        amount_credit: money(delta), begin_balance: money(run), end_balance: money(run + delta), transaction_time: monthsAgo(3 - n), status: 'Completed',
+        spent_credit: money(delta < 0 ? -delta : 0), received_credit: money(delta > 0 ? delta : 0) });
       run += delta;
-      T.enterprise_customerbalance_history.push({ history_id: hist++, balance_id: id, updated_at: monthsAgo(3), action: delta > 0 ? 1 : 3, balance_amount: money(run), balance_delta: money(delta) });
     }
   }
 
@@ -135,7 +139,8 @@ export function buildSample() {
     const tax = o.tax ?? 0;
     const discount = o.discount ?? 0; // negative, as the old store keeps it
     const credit = o.credit ?? 0;
-    const grand = o.grandOverride ?? Math.round((subtotal + ship + tax + discount - credit) * 100) / 100;
+    const points = o.points ?? 0; // reward points spent, as money
+    const grand = o.grandOverride ?? Math.round((subtotal + ship + tax + discount - credit - points) * 100) / 100;
     const inc = String(100000000 + orderId);
     orders.push({
       entity_id: orderId, increment_id: inc, state: o.state, status: o.status, customer_id: p ? p.id : null, customer_is_guest: o.guest ? 1 : 0,
@@ -143,7 +148,7 @@ export function buildSample() {
       customer_firstname: o.guest ? 'Guest' : p.first, customer_lastname: o.guest ? `Sample${orderId}` : p.last, customer_group_id: o.guest ? 0 : p.group,
       created_at: o.at, updated_at: o.at, base_currency_code: o.currency ?? 'USD', order_currency_code: o.currency ?? 'USD',
       base_subtotal: money(subtotal), base_shipping_amount: money(ship), base_tax_amount: money(tax), base_discount_amount: money(discount),
-      base_customer_balance_amount: money(credit), base_gift_cards_amount: money(0), base_hidden_tax_amount: money(0), base_grand_total: money(grand),
+      base_customercredit_discount: money(credit), rewardpoints_base_discount: money(points), base_hidden_tax_amount: money(0), base_grand_total: money(grand),
       base_total_refunded: money(o.refund ?? 0), shipping_description: 'UPS Ground', coupon_code: discount ? 'SAMPLE10' : null,
     });
     for (const type of ['billing', 'shipping']) {
@@ -178,7 +183,7 @@ export function buildSample() {
   for (let k = 0; k < 47; k++) {
     const customer = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18][k % 15];
     addOrder({ customer, at: monthsAgo((k % 22) + 1), state: 'complete', status: 'complete', lines: [banner(1 + (k % 3), 22.5, k % 5 === 0 ? [['Pole pockets', 'Top and bottom']] : [])],
-      method: customer === 1 || customer === 2 ? 'purchaseorder' : 'authorizenet', tax: k % 7 === 0 ? 4.13 : 0, discount: k % 9 === 0 ? -2.25 : 0, credit: k === 3 ? 10 : 0 });
+      method: customer === 1 || customer === 2 ? 'purchaseorder' : 'authorizenet', tax: k % 7 === 0 ? 4.13 : 0, discount: k % 9 === 0 ? -2.25 : 0, credit: k === 3 ? 10 : 0, points: k === 4 ? 2 : 0 });
   }
   // Multi-line order with a configurable product (parent + child row) and a bundle priced from its parts.
   addOrder({ customer: 14, at: monthsAgo(2), state: 'complete', status: 'complete', lines: [

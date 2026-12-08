@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
 //   [--prefix mage_] [--po-methods purchaseorder] [--exempt-tax-classes "Resale Exempt"]
-//   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
+//   [--wholesale-groups "wholesale"] [--credit-map credit-map.json] [--exempt-emails confirmed-exempt.txt]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
@@ -43,16 +43,17 @@ for (const t of ['customer_entity', 'customer_address_entity']) for (const sfx o
 export function keepColumns(creditMap = DEFAULT_CREDIT_MAP) {
   const cols = Object.fromEntries(Object.entries(COLUMNS).map(([t, c]) => [t, new Set(c)]));
   cols.sales_flat_order = new Set([...cols.sales_flat_order, ...Object.values(creditMap.order).filter(Boolean)]);
-  cols[creditMap.balance.table] = new Set(Object.values({ ...creditMap.balance, table: undefined }).filter(Boolean));
   cols[creditMap.history.table] = new Set(Object.values({ ...creditMap.history, table: undefined }).filter(Boolean));
   return (t, c) => !cols[t] || cols[t].has(c);
 }
 
+// The live store's credit extension (checked read-only, 8 Dec; design §2.1): each customer's balance is the customer
+// attribute `credit_value`, and `credit_transaction` is its ledger, one row per change with the balance after it.
 export const DEFAULT_CREDIT_MAP = {
-  balance: { table: 'enterprise_customerbalance', id: 'balance_id', customer: 'customer_id', amount: 'amount', currency: 'base_currency_code' },
-  history: { table: 'enterprise_customerbalance_history', balance: 'balance_id', delta: 'balance_delta' },
-  // Columns on sales_flat_order holding what credit and gift cards paid; `gift` may be null when the store has none.
-  order: { credit: 'base_customer_balance_amount', gift: 'base_gift_cards_amount' },
+  balance: { attribute: 'credit_value' },
+  history: { table: 'credit_transaction', id: 'transaction_id', customer: 'customer_id', delta: 'amount_credit', end: 'end_balance' },
+  // Columns on sales_flat_order: what credit, gift cards and reward points paid (positive). null when the store has none.
+  order: { credit: 'base_customercredit_discount', gift: null, points: 'rewardpoints_base_discount' },
 };
 
 // The tables design §2 names; every other table in the dump is skipped unread.
@@ -60,8 +61,8 @@ export const SOURCE_TABLES = new Set(['customer_entity', 'customer_entity_varcha
   'eav_attribute', 'eav_entity_type', 'customer_group', 'tax_class', 'customer_address_entity', 'customer_address_entity_varchar', 'customer_address_entity_int', 'customer_address_entity_text',
   'customer_address_entity_decimal', 'customer_address_entity_datetime', 'directory_country_region', 'newsletter_subscriber', 'sales_flat_order', 'sales_flat_order_item', 'sales_flat_order_address',
   'sales_flat_order_payment', 'sales_flat_order_status_history', 'sales_flat_shipment_track', 'sales_flat_creditmemo', 'sales_flat_creditmemo_item']);
-// The tables to read: design §2's, plus the credit extension's two tables named in the credit map.
-export const sourceTables = (creditMap = DEFAULT_CREDIT_MAP) => new Set([...SOURCE_TABLES, creditMap.balance.table, creditMap.history.table]);
+// The tables to read: design §2's, plus the credit extension's ledger named in the credit map.
+export const sourceTables = (creditMap = DEFAULT_CREDIT_MAP) => new Set([...SOURCE_TABLES, creditMap.history.table]);
 
 // Reads a dump file and runs the transform (what the command line does).
 export function transformFile(path, opts = {}) {
@@ -119,6 +120,16 @@ function eavReader(tables, entityCode, allowed) {
   return out;
 }
 
+// One customer attribute's values (customer id -> value), read from customer_entity_decimal.
+function customerDecimal(tables, code) {
+  const typeId = (tables.eav_entity_type ?? []).find((t) => t.entity_type_code === 'customer')?.entity_type_id;
+  const id = (tables.eav_attribute ?? []).find((a) => String(a.entity_type_id) === String(typeId) && a.attribute_code === code)?.attribute_id;
+  const out = new Map();
+  if (id === undefined) return out;
+  for (const r of tables.customer_entity_decimal ?? []) if (String(r.attribute_id) === String(id)) out.set(String(r.entity_id), r.value);
+  return out;
+}
+
 export function transform(tables, opts = {}) {
   // Counted back from the export, never from the clock: by default, the newest order in the dump.
   const asOf = opts.asOf ?? (tables.sales_flat_order ?? []).reduce((m, o) => (o.created_at > m ? o.created_at : m), '');
@@ -126,9 +137,13 @@ export function transform(tables, opts = {}) {
   const cutoff = minusMonths(asOf, 24);
   const poMethods = new Set(opts.poMethods ?? ['purchaseorder']);
   const exemptClasses = new Set((opts.exemptTaxClasses ?? []).map((s) => s.toLowerCase()));
+  // Customers the shop has confirmed as tax-exempt (resale certificate on file), by email: design §8 question 3.
+  const exemptEmails = new Set([...(opts.exemptEmails ?? [])].map(normEmail).filter(Boolean));
   const wholesaleRe = new RegExp(opts.wholesaleGroups ?? 'wholesale', 'i');
   const creditMap = { ...DEFAULT_CREDIT_MAP, ...(opts.creditMap ?? {}) };
+  creditMap.order = { ...DEFAULT_CREDIT_MAP.order, ...(opts.creditMap?.order ?? {}) };
   const R = {}; // report: counts and totals only
+  const custAttrsFor = (code) => customerDecimal(tables, code);
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
 
   // --- Groups and tax classes
@@ -177,25 +192,27 @@ export function transform(tables, opts = {}) {
   }
   for (const m of new Set(payMethod.values())) count(`payment method "${m}" (orders)`, [...payMethod.values()].filter((x) => x === m).length);
 
-  // --- Store credit per account (checked against its history)
+  // --- Store credit per account: the balance attribute, checked against its ledger (sum of changes and the latest balance)
   const creditByAccount = new Map();
-  const historySum = new Map();
-  for (const h of tables[creditMap.history.table] ?? []) {
-    const k = String(h[creditMap.history.balance]);
-    historySum.set(k, (historySum.get(k) ?? 0) + amt(h[creditMap.history.delta], creditMap.history.table, k));
+  const ledger = new Map(); // customer id -> { sum, lastId, lastEnd }
+  const H = creditMap.history;
+  for (const h of tables[H.table] ?? []) {
+    const k = String(h[H.customer]);
+    const e = ledger.get(k) ?? { sum: 0, lastId: -Infinity, lastEnd: 0 };
+    e.sum += amt(h[H.delta], H.table, k);
+    if (Number(h[H.id]) > e.lastId) { e.lastId = Number(h[H.id]); e.lastEnd = amt(h[H.end], H.table, k); }
+    ledger.set(k, e);
   }
-  for (const b of tables[creditMap.balance.table] ?? []) {
-    const amount = amt(b[creditMap.balance.amount], creditMap.balance.table, b[creditMap.balance.id]);
+  const creditAttr = custAttrsFor(creditMap.balance.attribute);
+  for (const k of new Set([...creditAttr.keys(), ...ledger.keys()])) {
+    const amount = creditAttr.has(k) ? amt(creditAttr.get(k), 'customer_entity_decimal', k) : 0;
+    const l = ledger.get(k);
     let held = null;
-    if (amount === 0) { count('credit: zero balances skipped'); continue; }
     if (amount < 0) held = 'negative credit balance';
-    const cur = creditMap.balance.currency ? b[creditMap.balance.currency] : 'USD';
-    const k = String(b[creditMap.balance.customer]);
-    const hs = historySum.get(String(b[creditMap.balance.id]));
-    if (cur && cur !== 'USD') held = held ?? 'credit not in US dollars';
-    else if (hs !== amount) held = held ?? 'credit balance differs from its transactions';
-    const prev = creditByAccount.get(k) ?? { cents: 0, held: null };
-    creditByAccount.set(k, { cents: prev.cents + amount, held: prev.held ?? held });
+    else if (l && (l.sum !== amount || l.lastEnd !== amount)) held = 'credit balance differs from its transactions';
+    else if (!l && amount !== 0) held = 'credit balance has no transactions';
+    if (amount === 0 && !held) { count('credit: zero balances skipped'); continue; }
+    creditByAccount.set(k, { cents: amount, held });
   }
 
   // --- Customers: one per email, merged by the rule in design §3
@@ -266,7 +283,7 @@ export function transform(tables, opts = {}) {
     const subscribed = (tables.newsletter_subscriber ?? []).some((s) => String(s.subscriber_status) === '1' && (oldIds.includes(String(s.customer_id)) || normEmail(s.subscriber_email) === email));
     const record = {
       key: email, oldIds, email, firstName: attrs.firstname ?? '', lastName: attrs.lastname ?? '', phone, addresses, tags,
-      taxExempt: win.exempt, marketingSubscribed: subscribed, createdAt: iso(facts.map((f) => f.c.created_at).sort()[0]),
+      taxExempt: win.exempt || exemptEmails.has(email), marketingSubscribed: subscribed, createdAt: iso(facts.map((f) => f.c.created_at).sort()[0]),
       company: billing?.company ?? null, defaultShipping, isCompany: oldIds.some((id) => poIn24.has(id)), source: 'account',
     };
     customers.push(record);
@@ -290,6 +307,7 @@ export function transform(tables, opts = {}) {
     if (creditMap.order.credit == null) count('credit paid on orders: no column (set to none in the credit map)');
     else if (!cols.has(creditMap.order.credit)) throw new Error(`STOP: sales_flat_order has no "${creditMap.order.credit}" column for credit paid on an order; name the credit extension's column in --credit-map. Nothing written.`);
     if (creditMap.order.gift && !cols.has(creditMap.order.gift)) creditMap.order = { ...creditMap.order, gift: null };
+    if (creditMap.order.points && !cols.has(creditMap.order.points)) creditMap.order = { ...creditMap.order, points: null };
   }
   const itemsByOrder = new Map();
   for (const i of tables.sales_flat_order_item ?? []) {
@@ -345,6 +363,7 @@ export function transform(tables, opts = {}) {
     const disc = cents(o.base_discount_amount); // negative in the old store
     const credit = creditMap.order.credit != null ? cents(o[creditMap.order.credit]) : 0;
     const gift = creditMap.order.gift ? cents(o[creditMap.order.gift]) : 0;
+    const points = creditMap.order.points ? cents(o[creditMap.order.points]) : 0; // reward points spent, as money (positive)
     const grand = cents(o.base_grand_total);
     const email = normEmail(o.customer_email);
     const topOf = new Map(items.map((i) => [String(i.item_id), i.parent_item_id ? String(i.parent_item_id) : String(i.item_id)]));
@@ -367,14 +386,18 @@ export function transform(tables, opts = {}) {
     const note = (comments.get(id) ?? []).map((c) => c.comment).filter(Boolean).join('\n') || null;
     const tracking = (tracks.get(id) ?? []).map((t) => ({ number: t.track_number, company: t.title || t.carrier_code }));
     historyOrders.push({ order: name, placed: o.created_at, status: o.status, email, first_name: o.customer_firstname ?? '', last_name: o.customer_lastname ?? '', company: billing?.company ?? '',
-      subtotal: (sub / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2),
+      subtotal: (sub / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2), points_used: (points / 100).toFixed(2),
       total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
     for (const l of lines) historyLines.push({ order: name, sku: l.sku, name: l.title, options: l.properties.map((p) => `${p.label}: ${p.value}`).join('; '), quantity: l.qtyOrdered, row_total: (l.rowCents / 100).toFixed(2) });
     count('orders: read (history file)');
     if (o.created_at < cutoff) return;
     count('orders: in the last 24 months');
     if (o.base_currency_code !== 'USD' || (o.order_currency_code && o.order_currency_code !== 'USD')) { held.push({ kind: 'order', reason: 'not in US dollars', oldIds: [id] }); return; }
-    if (sub + ship + tax + disc - credit - gift !== grand) { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
+    // Credit and points are either taken off after the discount, or already inside it: whichever adds up is used.
+    let discountCents;
+    if (sub + ship + tax + disc - credit - gift - points === grand) { discountCents = -disc + points; if (credit || points) count('orders: credit or points taken off after the discount'); }
+    else if ((credit || points) && sub + ship + tax + disc - gift === grand) { discountCents = -disc - credit; count('orders: credit or points inside the discount'); }
+    else { held.push({ kind: 'order', reason: 'order total does not add up', oldIds: [id] }); return; }
     if (badOptions) count('orders: lines whose options could not be read (kept without options)');
     let customerKey = null;
     const acct = o.customer_id ? customerByAccount.get(String(o.customer_id)) : null;
@@ -393,8 +416,8 @@ export function transform(tables, opts = {}) {
     const customer = acct ?? null;
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
-      lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub + disc > 0 ? Math.round((tax / (sub + disc)) * 1e6) / 1e6 : 0,
-      discountCents: -disc, discountCode: o.coupon_code || (disc ? 'OLD-STORE-DISCOUNT' : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
+      lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
+      discountCents, discountCode: o.coupon_code || (discountCents ? (points && !disc ? 'OLD-STORE-POINTS' : 'OLD-STORE-DISCOUNT') : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
       refunds, tracking, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
     });
     count(`orders: ${status}`);
@@ -419,7 +442,24 @@ export function transform(tables, opts = {}) {
   R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
   for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);
   for (const [name, n] of countBy([...groups.values()].map((g) => g.taxClass))) R[`tax class seen: "${name}" (groups)`] = n;
-  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
+  // Likely resellers with a certificate: a California shipping address on orders in the 24 months, none of them taxed.
+  // A list for the shop to check against its certificates (design §8 question 3); it stays on the owner's computer.
+  const ca = new Map();
+  for (const o of out24) {
+    if (o.shippingAddress?.countryCode !== 'US' || o.shippingAddress?.provinceCode !== 'CA') continue;
+    const e = ca.get(o.customerKey) ?? { orders: 0, taxed: 0 };
+    e.orders++;
+    if (o.taxCents > 0) e.taxed++;
+    ca.set(o.customerKey, e);
+  }
+  const taxCandidates = [...ca].filter(([, e]) => !e.taxed).map(([key, e]) => {
+    const c = customerByKey.get(key) ?? guestCustomers.get(key);
+    return { email: key, first_name: c?.firstName ?? '', last_name: c?.lastName ?? '', company: c?.company ?? '', california_orders: e.orders, already_exempt: c?.taxExempt ? 'yes' : 'no' };
+  });
+  R['tax: customers with California orders, none taxed (candidates for the shop to check)'] = taxCandidates.length;
+  R['tax: customers with California orders, some taxed'] = [...ca.values()].filter((e) => e.taxed).length;
+  R['customers: tax-exempt confirmed by the shop (from --exempt-emails)'] = [...customers].filter((c) => exemptEmails.has(c.email)).length;
+  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, taxCandidates, report: R, asOf, cutoff };
 }
 
 function countBy(list) {
@@ -455,6 +495,7 @@ export function writeOutputs(result, dir) {
   writeFileSync(join(dir, 'held.jsonl'), jsonl(result.held));
   writeFileSync(join(dir, 'history', 'orders.csv'), toCsv(result.history.orders));
   writeFileSync(join(dir, 'history', 'order-lines.csv'), toCsv(result.history.lines));
+  writeFileSync(join(dir, 'tax-exempt-candidates.csv'), toCsv(result.taxCandidates ?? []));
   writeFileSync(join(dir, 'report.txt'), reportText(result));
 }
 
@@ -470,6 +511,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const result = transformFile(dump, {
     prefix: arg('--prefix', ''),
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), exemptTaxClasses: (arg('--exempt-tax-classes', '') || '').split(',').filter(Boolean),
+    exemptEmails: arg('--exempt-emails') ? readFileSync(arg('--exempt-emails'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [],
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
   writeOutputs(result, dir);
