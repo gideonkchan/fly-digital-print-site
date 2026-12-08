@@ -1,10 +1,10 @@
 # Moving customers, credit and orders from the old store to Shopify
 
-Status: design, 8 Dec 2026. Nothing here has run yet, on real or made-up data. The scripts it names are the next step.
+Status: design, 8 Dec 2026. The scripts it names are in `scripts/migrate/` and pass their tests on made-up data against a simulated store; nothing has run on real data or on a real Shopify store yet.
 
 What moves was decided on 8 Dec:
-- **Into Shopify:** every customer (about 2,733, 2,703 of them wholesale; customers made from guest orders come on top, §3), their companies, every store-credit balance, and the last 24 months of orders as history.
-- **As a file the shop keeps:** the full order history since 10 Sep 2014 (about 54,261 orders).
+- **Into Shopify:** every customer (2,734, 2,704 of them in the Wholesale group; §2.1), their company names, every store-credit balance, and the last 24 months of orders as history.
+- **As a file the shop keeps:** the full order history since 10 Sep 2014 (54,300 orders on 8 Dec, §2.1).
 - **Not moving:** saved cards (each reseller re-enters a card once) and passwords (nobody can move these; customers sign in with a one-time code sent to their email).
 
 ## 1. Rules for the data
@@ -24,17 +24,43 @@ These hold at every step, in rehearsal and for real.
 
 The admin's own exports can't be used: they have no order lines and no credit balances (read 7 Dec). The source is the store's MySQL database, exported with the hosting control panel's phpMyAdmin. That's a read-only download.
 
-**Tables (Magento 1 names; the prefix may differ):**
+**Tables (Magento 1 names; the live store has no table prefix, §2.1):**
 
 | Area | Tables | Needed for |
 |---|---|---|
 | Customers | `customer_entity`, `customer_entity_varchar`, `customer_entity_int`, `customer_entity_datetime`, `customer_entity_text`, `eav_attribute`, `eav_entity_type`, `customer_group`, `tax_class` | name, email, group (wholesale or retail), tax class, created date |
 | Addresses | `customer_address_entity` and its `_varchar`, `_int`, `_text` tables, `directory_country_region` | company name, addresses, phone |
 | Marketing consent | `newsletter_subscriber` | only those who opted in are marked as subscribed |
-| Store credit | the credit extension's balance and transaction tables (names not yet known: step O10) | balance per customer, with a check against its transactions |
+| Store credit | `credit_transaction` (found 8 Dec, §2.1); where the balance itself is kept is checked by O14 | balance per customer |
+| Reward points | the `rewardpoints_*` and `m_rewards_*` tables (§2.1, §8 question 4) | only if the shop decides points move |
 | Orders | `sales_flat_order`, `sales_flat_order_item`, `sales_flat_order_address`, `sales_flat_order_status_history`, `sales_flat_shipment_track` | the history file and the 24 months in Shopify |
 | Refunds | `sales_flat_creditmemo`, `sales_flat_creditmemo_item` | full and partial refunds on old orders |
 | Payment method | `sales_flat_order_payment`, **only the columns `parent_id` and `method`**, exported as the result of `SELECT parent_id, method FROM sales_flat_order_payment` | which customers paid by purchase order (§3, companies) |
+
+### 2.1 What the live store has (read-only check, 8 Dec; counts only)
+
+A read-only look in phpMyAdmin (owner step O10) found the following.
+- **The database:** one live store database, Magento 1 with the `sales_flat_*` tables and no table prefix. MariaDB 10.1, server charset latin1, 421 tables, about 1.9 GB. Every order is in USD. The other databases on the account have no orders after 2020, or none at all, and are not part of this move.
+- **Customers:**
+  - 2,734 customers with 3,496 addresses, and no duplicate emails.
+  - 582 newsletter rows.
+  - 14 customer groups. 2,704 customers are in "Wholesale" (tax class Wholesale), 10 in "Retailer", and 20 in the other 12 groups.
+- **Orders:**
+  - 54,300 orders in all, 4,850 of them in the last 24 months, and no guest orders in that window.
+  - The order states are Magento's own (canceled, closed, complete, holded, new, processing). The statuses include the shop's own, such as printing, pre-press review and ready for pickup. The transform maps orders by state (§3), so these statuses need nothing extra.
+  - Refunds: 1,182 credit memos with 1,758 lines.
+- **Payment methods:**
+  - Last 24 months: `authnetcim` 3,041, `authorizenet` 1,795 and `free` 14.
+  - Purchase order: 1,074 orders in all, none in the last 24 months.
+- **Store credit:**
+  - `sales_flat_order` has `customercredit_*` hidden-tax columns. Whether it has a column for the credit paid on each order is checked by O14.
+  - `credit_transaction` has 3,241 rows for 332 customers, all completed. Its `amount_credit` values add up to 10,941.37, but its largest `end_balance` is 100,299, far more than that total. So what `end_balance` means, and where the extension keeps each customer's balance, are not yet known (O14).
+  - `credit_code` is empty. There is no `customerbalance` or gift card table.
+- **Reward points:** two sets of tables.
+  - `rewardpoints_customer`: 790 of its 1,629 rows have a balance above 0, about 2.4 million points in all, the largest 468,344. `rewardpoints_rate` has 2 rows.
+  - `m_rewards_*`: only 2 transactions, but `m_rewards_purchase` has 29,053 rows.
+  - Which one is live, and the money value of the points, are checked by O14. `sales_flat_order` also has `rewardpoints_*` amount columns, which may need to be in the to-the-cent check (§3).
+- **Settings:** prices and shipping exclude tax, base currency USD, default country US.
 
 **Not exported:** the rest of `sales_flat_order_payment` (card details; if the whole table is exported by mistake, the transform drops every other column as it reads the file), anything for Authorize.Net or saved cards, `sales_flat_quote*` (abandoned carts), `admin_*`, `api_*`, `core_config_data`, logs and sessions.
 
@@ -71,10 +97,10 @@ It also writes a `report.txt` that holds only counts and totals.
   - `wholesale` or `retail`, from the group;
   - `inactive-24m` for an account with no order in the last 24 months.
 
-**Companies** (recommended split, owner to confirm: O12, §8)
+**Companies** (owner decided 8 Dec: O12, §8)
 - **Every wholesale customer** keeps the company name on their account and addresses, the tag `wholesale`, and tax-exempt status where the old store's tax class says exempt (Shopify's customer `taxExempt`).
 - **A Shopify B2B company is made only for customers who used "Pre-Authorized Order" (purchase order) in the last 24 months.** It gets one location (the default shipping address; billing from the default billing address), the payment terms the shop chooses (§8), and the same tax setting.
-- **Why not a company for all 2,703:** a buyer linked to a company checks out through B2B checkout. There:
+- **Why not a company for all 2,704:** a buyer linked to a company checks out through B2B checkout. There:
   - the price app's cart price has only been proven in normal checkout (price check (i));
   - store credit on a customer doesn't apply;
   - Basic allows at most 3 B2B catalogs.
@@ -84,8 +110,8 @@ It also writes a `report.txt` that holds only counts and totals.
 
 **Store credit**
 - **Where it goes:** on the customer for normal checkout. For a B2B company buyer it goes on the company location instead, because Shopify applies customer credit only in normal checkout.
-- **Limit:** Shopify caps one account at $15,000. The report counts any balance above that; there should be none.
-- **Balance:** the balance the extension stores, in US dollars.
+- **Limit:** Shopify caps one account at $15,000. The report counts any balance above that (§8 question 5).
+- **Balance:** the balance the extension stores, in US dollars. The live store's extension is not the one the transform's default credit map names; the map is changed once O14 shows where the balance is kept (§2.1).
 - **Check:** the balance must equal the sum of that customer's transactions. Any customer where they differ is counted in the report and held back for the owner. The total of all balances is reported to the cent.
 - Zero balances are skipped.
 
@@ -111,12 +137,12 @@ It also writes a `report.txt` that holds only counts and totals.
   - An order that doesn't add up is held back and counted.
 - **Payment:** the part paid by credit is recorded as its own payment, "Store credit (old store)"; the rest as "Card or purchase order (old store)".
 - **Refunds:** each credit memo becomes a refund on the Shopify order (no email), so the shop's net sales by month match the old store. Magento's "closed" means fully refunded.
-- **Guest orders** (`customer_is_guest = 1`, no account):
+- **Guest orders** (`customer_is_guest = 1`, no account; none in the live store's last 24 months, §2.1):
   - they go into Shopify linked to a customer found or created by their email, tagged `guest-order`;
   - these customers are counted on their own line in the report, so they aren't mistaken for duplicates.
 - **Status:**
   - complete, closed and canceled orders come in as finished;
-  - orders still being worked on (pending, processing, on hold) are handled at the switch (§6 step 4).
+  - orders still being worked on (states new, processing and holded) are handled at the switch (§6 step 4).
 - **Also kept:** tracking numbers as a fulfilment on the order, the billing and shipping addresses, and the status comments as one order note.
 - **Not kept:** payment details beyond the method name.
 
@@ -159,7 +185,7 @@ It also writes a `report.txt` that holds only counts and totals.
 **Pace:**
 - Basic's limit is 100 API points a second; the script waits when Shopify asks it to.
 - The real rate is measured during the dry run (§6 step 3), before any time is promised for the switch.
-- **Development and trial stores create at most 5 orders a minute.** That is 12 minutes for the rehearsal's 60 orders. For the real 24 months (estimate: 5,000–9,000 orders, inference from 54,261 since 2014 and falling sales) it would be 17–30 hours. So the real load runs once the shop's store is on its paid Basic plan, where Shopify documents no such limit. If one appears there, the load simply runs longer, in the background, with the store still closed.
+- **Development and trial stores create at most 5 orders a minute.** That is 12 minutes for the rehearsal's 60 orders. For the real 24 months (4,850 orders, §2.1) it would be about 16 hours. So the real load runs once the shop's store is on its paid Basic plan, where Shopify documents no such limit. If one appears there, the load simply runs longer, in the background, with the store still closed.
 - Shopify's staff "new order" emails are switched off on the store during the load.
 
 **After the load, `scripts/migrate/verify.mjs` reads Shopify back and checks against the clean files:**
@@ -197,13 +223,13 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 ## 6. Real dry run, then the switch
 
-1. **O10 (owner, read only, about 10 minutes):** in phpMyAdmin, list the table names that contain "credit" or "balance", and the row counts of the §2 tables. Nothing is downloaded. That fixes the credit table names in the transform.
+1. **O10, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (for example `customer_entity_decimal` and the points tables, if the balances live there), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
 3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
-   - **Undo:** if anything about the dry run must change (O12, the transform), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes.
+   - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes.
 4. **At the switch, with his yes:**
    - stop new orders on the old store;
    - export once more;
@@ -220,15 +246,28 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 ## 7. What a customer sees on day one
 
 - Their account is there. They sign in with their email and a one-time code; no new password is needed.
-- Their company, addresses and credit are there. Their last 24 months of orders are under "Orders".
+- Their company name, addresses and credit are there (and their B2B company, if they have one). Their last 24 months of orders are under "Orders".
 - They re-enter a card once (decided 8 Dec). The switch announcement says so.
 
 ## 8. Open questions (for the shop, through the owner)
 
-1. **O12 (owner, a yes or no, 1 minute): companies only for net-terms customers**, as recommended in §3. All the others stay plain customers with their company name and tax status.
+1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
 3. **Resale certificates:** where are they kept today? Which wholesale customers are tax-exempt in California?
-4. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
+4. **Reward points (new, 8 Dec):** 790 customers hold points (§2.1). Shopify has no points of its own. Options:
+   - (a) turn each balance into store credit at the shop's current rate, kept within Shopify's $15,000 cap per account;
+   - (b) a loyalty app, with the balances imported;
+   - (c) points end at the switch, with notice to customers.
+
+   First, O14 shows whether points are still earned (Q4b), which tables hold the live balances, and their money value at the shop's rate.
+   - If points are no longer earned or spent: (c) with notice, or (a) as a goodwill gesture.
+   - If they are in use: (a) or (b).
+
+   With (a), earning stops at the switch, and the shop now owes the converted points as credit customers can spend like money. Converted points are loaded as their own line in the clean files, so the credit check (§3) still compares the ledger alone.
+
+   Recommendation: (a) if the total is small enough for the shop to carry as credit. $5,000 is suggested, about half of the sum of the credit ledger's `amount_credit` values (10,941.37; its unit is confirmed by O14). Otherwise (b). The shop decides, since customers see it.
+5. **Store credit above Shopify's cap (new, 8 Dec):** only if O14 shows real balances above $15,000. The shop then decides how to hold the rest, for example a note on the account and the remainder given by hand.
+6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 
 ## 9. Facts to confirm on the test store
 
