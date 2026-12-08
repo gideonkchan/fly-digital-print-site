@@ -26,7 +26,8 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
 
   function handle1(query, v) {
     S.calls++;
-    if (/\bjobId\b/.test(query)) throw Object.assign(new Error('undefinedField'), { gql: true }); // fields the real payload doesn't have
+    // Field names the real 2026-10 schema doesn't have (each found on the real test store or in its reference).
+    if (/\bjobId\b/.test(query) || /\broleAssignment\b/.test(query)) throw Object.assign(new Error('undefinedField'), { gql: true });
     if (!crashed && query.includes(crashOnce)) { crashed = true; throw Object.assign(new Error('the run stopped here'), { crash: true }); }
     if (query.includes('shop { plan')) return { shop: { plan: { partnerDevelopment: dev } } };
     if (query.includes('customerCreate(')) {
@@ -66,7 +67,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
     }
     if (query.includes('companyAssignCustomerAsContact(')) { S.companies.get(v.companyId).contacts.push(v.customerId); return { companyAssignCustomerAsContact: { companyContact: { id: gid('CompanyContact') }, userErrors: [] } }; }
     if (query.includes('companyAssignMainContact(')) return { companyAssignMainContact: { company: { id: v.companyId }, userErrors: [] } };
-    if (query.includes('companyContactAssignRole(')) return { companyContactAssignRole: { roleAssignment: { id: gid('Role') }, userErrors: [] } };
+    if (query.includes('companyContactAssignRole(')) return { companyContactAssignRole: { companyContactRoleAssignment: { id: gid('Role') }, userErrors: [] } };
     if (query.includes('companyLocationTaxSettingsUpdate(')) { S.locations.get(v.id).taxExempt = v.exempt; return { companyLocationTaxSettingsUpdate: { companyLocation: { id: v.id }, userErrors: [] } }; }
     if (query.includes('companies(first: 100')) return { companies: { nodes: [...S.companies.values()].map((c) => ({ id: c.id, externalId: c.externalId })), pageInfo: { hasNextPage: false, endCursor: null } } };
     if (query.includes('companies(first: 5')) {

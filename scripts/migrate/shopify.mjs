@@ -32,7 +32,10 @@ export function client({ store, token, fetchImpl = fetch, wait = sleep, log = ()
       await wait(secs * 1000);
       return gql(query, variables, { retryServerErrors }, attempt + 1);
     }
-    if (body.errors?.length) throw new Error(`Admin API: ${body.errors.map((e) => e.extensions?.code ?? 'error').join('; ')}`);
+    // Schema errors (a field or argument the API doesn't have) name only schema items, never a customer value, so their
+    // message is printed; any other error prints its code only.
+    const SCHEMA = new Set(['undefinedField', 'argumentNotAccepted', 'missingRequiredArguments', 'undefinedType', 'variableMismatch', 'selectionMismatch']);
+    if (body.errors?.length) throw new Error(`Admin API: ${body.errors.map((e) => (SCHEMA.has(e.extensions?.code) ? `${e.extensions.code}: ${String(e.message).slice(0, 200)}` : e.extensions?.code ?? 'error')).join('; ')}`);
     return body.data;
   }
   return { gql, store };
