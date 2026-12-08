@@ -249,3 +249,18 @@ test('rehearsal error lines show field and message, cut to 200 characters', asyn
   assert.equal(errorDetail({ kind: 'orders', old: ['7'], detail: [{ field: ['order', 'lineItems'], message: 'is invalid', code: 'INVALID' }, { field: null, code: 'INVALID' }] }), 'orders ["7"] order.lineItems: is invalid; -: INVALID');
   assert.equal(errorDetail({ kind: 'credit', old: null, detail: 'x'.repeat(300) }).length, 'credit [] '.length + 200);
 });
+
+test('the scripts run when started from a folder whose path needs URL escaping (as on Windows)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { cpSync } = await import('node:fs');
+  const here = new URL('.', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'with space '));
+  try {
+    cpSync(here, dir, { recursive: true });
+    let code = 0;
+    try { execFileSync(process.execPath, [join(dir, 'transform.mjs')], { stdio: 'pipe' }); } catch (e) { code = e.status; }
+    assert.equal(code, 2, 'transform must reach its usage check, not exit silently');
+    execFileSync(process.execPath, [join(dir, 'sample-export.mjs'), join(dir, 'out.sql')], { stdio: 'pipe' });
+    assert.ok(readFileSync(join(dir, 'out.sql'), 'utf8').includes('INSERT INTO'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

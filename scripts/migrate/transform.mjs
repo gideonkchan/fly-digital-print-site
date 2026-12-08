@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
 import { lineOptions } from './php.mjs';
+import { pathToFileURL } from 'node:url';
 
 export const CREDIT_CAP_CENTS = 1_500_000; // Shopify: $15,000 per store-credit account
 const IN_PROGRESS = new Set(['new', 'pending', 'processing', 'holded', 'payment_review', 'pending_payment']);
@@ -501,7 +502,8 @@ function arg(name, def) {
   return i > 0 ? process.argv[i + 1] : def;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as URLs so it also holds on Windows (backslashes, drive letter).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dump, dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
   if (!dump || !dir) { console.error('usage: transform.mjs <dump.sql> <out-dir> [options]'); process.exit(2); }
   if (!arg('--as-of')) { console.error('--as-of "YYYY-MM-DD HH:MM:SS" (the export time) is required'); process.exit(2); }

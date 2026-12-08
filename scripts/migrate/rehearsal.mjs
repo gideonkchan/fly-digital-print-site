@@ -12,6 +12,7 @@ import { transformFile, writeOutputs, reportText } from './transform.mjs';
 import { client } from './shopify.mjs';
 import { load, stateStore, TEST_STORE } from './load.mjs';
 import { verify } from './verify.mjs';
+import { pathToFileURL } from 'node:url';
 
 const CLEANUP = {
   orders: `query { orders(first: 100, query: "tag:magento-import") { nodes { id cancelledAt } } }`,
@@ -100,7 +101,8 @@ export async function rehearse({ api, log = console.log, wait, extra }) {
   return pass && !cleanFailed;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as URLs so it also holds on Windows (backslashes, drive letter).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const store = process.env.SHOPIFY_STORE;
   if (store !== TEST_STORE) { console.error('SHOPIFY_STORE must be the test store'); process.exit(2); }
   let token = process.env.SHOPIFY_ADMIN_TOKEN;
