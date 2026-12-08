@@ -135,7 +135,7 @@ test('csv: quotes and commas are escaped', () => {
 // --- Review fixes (PR #42)
 import { writeFileSync } from 'node:fs';
 import { parseDumpFile } from './sql.mjs';
-import { cents } from './transform.mjs';
+import { cents, transformFile } from './transform.mjs';
 
 test('sql: a file is read in chunks; comments with quotes or semicolons, _binary values and huge INSERTs', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dump-'));
@@ -212,4 +212,14 @@ test('an address keeps a number Shopify would refuse on the account', () => {
   const c10 = r.customers.find((c) => c.key === 'sample10@example.com');
   assert.equal(c10.phone, null);
   assert.equal(c10.addresses[0].phone, '555-12');
+});
+
+test('the file path (as the command line runs it) reads the credit tables too', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cli-'));
+  try {
+    writeFileSync(join(dir, 'd.sql'), writeDump(buildSample()));
+    const r = transformFile(join(dir, 'd.sql'), { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] });
+    assert.equal(r.report['credit: total to load ($)'], '915.00');
+    assert.deepEqual(r.report, run().report);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

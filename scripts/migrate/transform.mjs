@@ -29,6 +29,15 @@ export const SOURCE_TABLES = new Set(['customer_entity', 'customer_entity_varcha
   'eav_attribute', 'eav_entity_type', 'customer_group', 'tax_class', 'customer_address_entity', 'customer_address_entity_varchar', 'customer_address_entity_int', 'customer_address_entity_text',
   'customer_address_entity_decimal', 'customer_address_entity_datetime', 'directory_country_region', 'newsletter_subscriber', 'sales_flat_order', 'sales_flat_order_item', 'sales_flat_order_address',
   'sales_flat_order_payment', 'sales_flat_order_status_history', 'sales_flat_shipment_track', 'sales_flat_creditmemo', 'sales_flat_creditmemo_item']);
+// The tables to read: design §2's, plus the credit extension's two tables named in the credit map.
+export const sourceTables = (creditMap = DEFAULT_CREDIT_MAP) => new Set([...SOURCE_TABLES, creditMap.balance.table, creditMap.history.table]);
+
+// Reads a dump file and runs the transform (what the command line does).
+export function transformFile(path, opts = {}) {
+  const creditMap = { ...DEFAULT_CREDIT_MAP, ...(opts.creditMap ?? {}) };
+  const tables = parseDumpFile(path, { prefix: opts.prefix ?? '', tables: sourceTables(creditMap), keep: (t, c) => t !== 'sales_flat_order_payment' || PAYMENT_COLS.has(c) });
+  return transform(tables, { ...opts, creditMap });
+}
 
 // Money to whole cents from the decimal text itself (no float), rounding half away from zero.
 export function cents(v) {
@@ -411,9 +420,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dump, dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
   if (!dump || !dir) { console.error('usage: transform.mjs <dump.sql> <out-dir> [options]'); process.exit(2); }
   if (!arg('--as-of')) { console.error('--as-of "YYYY-MM-DD HH:MM:SS" (the export time) is required'); process.exit(2); }
-  const prefix = arg('--prefix', '');
-  const tables = parseDumpFile(dump, { prefix, tables: SOURCE_TABLES, keep: (t, c) => t !== 'sales_flat_order_payment' || PAYMENT_COLS.has(c) });
-  const result = transform(tables, {
+  const result = transformFile(dump, {
+    prefix: arg('--prefix', ''),
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','), exemptTaxClasses: (arg('--exempt-tax-classes', '') || '').split(',').filter(Boolean),
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
