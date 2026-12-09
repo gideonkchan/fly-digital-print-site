@@ -235,6 +235,8 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
 3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
+     - `scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> --email-base <his address>` makes the 3 customers (tagged `credit-proof`, addresses `<him>+fly-credit-proof-N@…`, so any email would reach only him), adds $1.00 with `notify: false`, takes it away, and deletes them. It prints PASS/FAIL only, never an address, and stops without a change if another customer already uses one of those addresses.
+     - Pass: every line PASS, and nothing in his inbox for those addresses the next day.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
    - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes. It also removes anything set on those customers in Shopify since, tax exemptions included, so it is done before the shop sets any there.
