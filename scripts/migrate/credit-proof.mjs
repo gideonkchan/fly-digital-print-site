@@ -47,17 +47,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the search shows (a create whose answer was lost). Up to 3 passes, waiting between them because Shopify's search
 // lags behind new records. Known ids are checked by id, not by search. A lost create the search still can't see is
 // never reported as removed.
-async function removeProof(api, emails, made, { lostCreates = 0, wait = sleep } = {}) {
-  const ids = new Set(made);
+async function removeProof(api, emails, made, { lostEmails = [], preIds = [], wait = sleep } = {}) {
+  const ids = new Set([...made, ...preIds]);
+  const known = new Set(ids);
+  const found = new Set();
   let removed = 0;
   let deleteFailed = 0;
   let lookupFailed = 0;
-  let sweptExtra = 0;
   const gone = async (id) => { try { return !(await api.gql(Q.exists, { id })).node; } catch { lookupFailed++; return false; } };
   for (let pass = 0; pass < 3; pass++) {
-    if (pass) await wait(5000 * pass);
+    if (pass) await wait(pass === 1 ? 10000 : 30000);
     for (const email of emails) {
-      try { for (const c of (await find(api, email)).filter(ours)) if (!ids.has(c.id)) { ids.add(c.id); sweptExtra++; } } catch { lookupFailed++; }
+      try {
+        for (const c of (await find(api, email)).filter(ours)) {
+          ids.add(c.id);
+          // A lost create counts as found only by a new tagged customer on its own address.
+          if (lostEmails.includes(email) && !known.has(c.id)) found.add(email);
+        }
+      } catch { lookupFailed++; }
     }
     let left = 0;
     for (const id of ids) {
@@ -67,11 +74,11 @@ async function removeProof(api, emails, made, { lostCreates = 0, wait = sleep } 
         if (r.userErrors.length) { deleteFailed++; left++; } else removed++;
       } catch { deleteFailed++; left++; }
     }
-    if (!left && sweptExtra >= lostCreates) break;
+    if (!left && found.size >= lostEmails.length) break;
   }
   let left = 0;
   for (const id of ids) if (!(await gone(id))) left++;
-  const unfound = Math.max(0, lostCreates - sweptExtra);
+  const unfound = lostEmails.filter((e) => !found.has(e)).length;
   return { removed, deleteFailed, lookupFailed, left, unfound };
 }
 
@@ -83,13 +90,15 @@ export async function creditProof({ api, emails, log = console.log, wait = sleep
   log(`store plan: ${plan.publicDisplayName ?? '?'}${plan.partnerDevelopment ? ' (development store: store credit is not available here)' : ''}`);
 
   // A record with one of these emails that isn't tagged credit-proof is someone else's: stop before touching anything.
+  const preIds = [];
   for (const email of emails) {
     for (const c of await find(api, email)) {
       if (!ours(c)) { line(false, 'an existing customer already uses a proof email (not ours): nothing changed'); return { ok, lines }; }
+      preIds.push(c.id);
     }
   }
   const made = [];
-  let lostCreates = 0;
+  const lostEmails = [];
   try {
     for (const [i, email] of emails.entries()) {
       // Left over from an earlier run (ours, tagged): reuse it.
@@ -101,7 +110,7 @@ export async function creditProof({ api, emails, log = console.log, wait = sleep
         let r;
         try {
           r = (await api.gql(Q.customerCreate, { input: { email, firstName: 'Credit', lastName: `Proof ${i + 1}`, tags: [PROOF_TAG], note: 'Made-up customer for the store-credit proof; removed by the same script.' } }, { retryServerErrors: false })).customerCreate;
-        } catch (e) { lostCreates++; throw e; }
+        } catch (e) { lostEmails.push(email); throw e; }
         if (r.userErrors.length || !r.customer) { line(false, `customer ${i + 1}: not created (${errorCodes(r.userErrors)})`); continue; }
         id = r.customer.id;
       }
@@ -121,7 +130,7 @@ export async function creditProof({ api, emails, log = console.log, wait = sleep
     // The client's messages carry codes only, never a customer value.
     line(false, `stopped: ${e.message}`);
   } finally {
-    const r = await removeProof(api, emails, made, { lostCreates, wait });
+    const r = await removeProof(api, emails, made, { lostEmails, preIds, wait });
     line(r.left === 0 && r.unfound === 0 && r.lookupFailed === 0, `proof customers removed (${r.removed} deleted, ${r.deleteFailed} deletes failed, ${r.lookupFailed} look-ups failed, ${r.left} left, ${r.unfound} lost creates not found yet; search the admin for tag ${PROOF_TAG} and remove any, they may hold up to $1.00 credit)`);
   }
   line(ok, 'credit proof');

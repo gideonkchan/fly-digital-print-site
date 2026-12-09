@@ -102,3 +102,14 @@ test('a lost create the search shows after a short lag is found and removed', as
   assert.equal(fake.S.customers.size, 0, r.lines.join('\n'));
   assert.ok(r.lines.some((l) => l.startsWith('PASS proof customers removed')));
 });
+
+test('a leftover from an earlier run never stands in for a lost create', async () => {
+  const { fake, api } = setup({ crashAfter: 'customerCreate(', searchLag: 50 });
+  const emails = proofEmails('owner@shop.test');
+  // The earlier run's leftover on address 3, already visible to search.
+  const id = 'gid://shopify/Customer/leftover';
+  fake.S.customers.set(id, { id, email: emails[2], tags: [PROOF_TAG], addresses: [], credit: 0 });
+  const r = await creditProof({ api, emails, log: () => {}, wait: noWait });
+  assert.ok(!fake.S.customers.has(id), 'leftover removed');
+  assert.ok(r.lines.some((l) => l.startsWith('FAIL proof customers removed') && l.includes('1 lost creates not found yet')), r.lines.join('\n'));
+});
