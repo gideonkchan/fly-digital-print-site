@@ -54,3 +54,29 @@ test('a tagged leftover from an earlier run is reused, then removed', async () =
   assert.equal(r.ok, true, r.lines.join('\n'));
   assert.equal(fake.S.customers.size, 0);
 });
+
+const create = (api, input) => api.gql('mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }', { input });
+
+test('the run stops after Shopify made a customer but before the answer: the clean-up still finds and removes it', async () => {
+  const { fake, api } = setup({ crashAfter: 'customerCreate(' });
+  const r = await creditProof({ api, emails: proofEmails('owner@shop.test'), log: () => {} });
+  assert.equal(r.ok, false);
+  assert.equal(fake.S.customers.size, 0, r.lines.join('\n'));
+});
+
+test('a delete that fails once does not stop the clean-up: a second pass removes everything', async () => {
+  const { fake, api } = setup({ crashOnce: 'customerDelete(' });
+  const r = await creditProof({ api, emails: proofEmails('owner@shop.test'), log: () => {} });
+  assert.equal(fake.S.customers.size, 0, r.lines.join('\n'));
+  assert.ok(r.lines.some((l) => l.startsWith('PASS proof customers removed')));
+});
+
+test('a broad search that also returns real customers on the same domain: they are ignored and never touched', async () => {
+  const { fake, api } = setup();
+  await create(api, { email: 'owner@shop.test', tags: ['real'] });
+  await create(api, { email: 'patron@shop.test' });
+  const r = await creditProof({ api, emails: proofEmails('owner@shop.test'), log: () => {} });
+  assert.equal(r.ok, true, r.lines.join('\n'));
+  assert.equal(fake.S.customers.size, 2);
+  assert.ok([...fake.S.customers.values()].every((c) => c.credit === 0));
+});

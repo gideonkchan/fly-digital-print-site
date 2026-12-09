@@ -10,7 +10,8 @@ const CENTS = 100;
 
 const Q = {
   plan: '{ shop { plan { partnerDevelopment publicDisplayName } } }',
-  customerByEmail: `query($q: String!) { customers(first: 2, query: $q) { nodes { id tags } } }`,
+  // Shopify's email search splits an address into words, so it can match others: callers keep exact matches only.
+  customerByEmail: `query($q: String!) { customers(first: 25, query: $q) { nodes { id tags defaultEmailAddress { emailAddress } } } }`,
   customerCreate: `mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }`,
   customerDelete: `mutation($id: ID!) { customerDelete(input: { id: $id }) { deletedCustomerId userErrors { field message } } }`,
   creditBalance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { id balance { amount currencyCode } } } } } }`,
@@ -31,7 +32,35 @@ async function account(api, id) {
   return { id: a?.id ?? null, cents: a ? Math.round(Number(a.balance.amount) * CENTS) : 0 };
 }
 
-const find = async (api, email) => (await api.gql(Q.customerByEmail, { q: `email:"${email}"` })).customers.nodes;
+// Exact matches only (the address stays in memory, never printed).
+const find = async (api, email) => (await api.gql(Q.customerByEmail, { q: `email:"${email}"` })).customers.nodes
+  .filter((c) => c.defaultEmailAddress?.emailAddress?.toLowerCase() === email.toLowerCase());
+const ours = (c) => c.tags?.includes(PROOF_TAG);
+
+// Deletes every exact-match proof customer, in up to 3 passes; one refused or failed delete never stops the rest.
+async function removeProof(api, emails) {
+  let removed = 0;
+  let failed = 0;
+  let left = [];
+  for (let pass = 0; pass < 3; pass++) {
+    left = [];
+    for (const email of emails) {
+      try { left.push(...(await find(api, email)).filter(ours)); } catch { failed++; }
+    }
+    if (!left.length) break;
+    for (const c of left) {
+      try {
+        const r = (await api.gql(Q.customerDelete, { id: c.id })).customerDelete;
+        if (r.userErrors.length) failed++; else removed++;
+      } catch { failed++; }
+    }
+  }
+  let still = 0;
+  for (const email of emails) {
+    try { still += (await find(api, email)).filter(ours).length; } catch { still = Math.max(still, 1); }
+  }
+  return { removed, failed, left: still };
+}
 
 export async function creditProof({ api, emails, log = console.log }) {
   const lines = [];
@@ -43,29 +72,29 @@ export async function creditProof({ api, emails, log = console.log }) {
   // A record with one of these emails that isn't tagged credit-proof is someone else's: stop before touching anything.
   for (const email of emails) {
     for (const c of await find(api, email)) {
-      if (!c.tags?.includes(PROOF_TAG)) { line(false, 'an existing customer already uses a proof email (not ours): nothing changed'); return { ok, lines }; }
+      if (!ours(c)) { line(false, 'an existing customer already uses a proof email (not ours): nothing changed'); return { ok, lines }; }
     }
   }
-  const made = [];
   try {
     for (const [i, email] of emails.entries()) {
       // Left over from an earlier run (ours, tagged): reuse it.
-      const old = (await find(api, email))[0];
-      let id = old?.id;
+      const found = await find(api, email);
+      if (found.some((c) => !ours(c))) { line(false, `customer ${i + 1}: address now used by someone else; skipped`); continue; }
+      let id = found[0]?.id;
       if (!id) {
-        const r = (await api.gql(Q.customerCreate, { input: { email, firstName: 'Credit', lastName: `Proof ${i + 1}`, tags: [PROOF_TAG], note: 'Made-up customer for the store-credit proof; removed by the same script.' } })).customerCreate;
+        // Never retried on a 5xx: a customer made by a lost request is found and removed by the clean-up below.
+        const r = (await api.gql(Q.customerCreate, { input: { email, firstName: 'Credit', lastName: `Proof ${i + 1}`, tags: [PROOF_TAG], note: 'Made-up customer for the store-credit proof; removed by the same script.' } }, { retryServerErrors: false })).customerCreate;
         if (r.userErrors.length || !r.customer) { line(false, `customer ${i + 1}: not created (${errorCodes(r.userErrors)})`); continue; }
         id = r.customer.id;
       }
-      made.push(id);
       const before = await account(api, id);
       const c = (await api.gql(Q.credit, { id, input: { creditAmount: { amount: '1.00', currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit;
       if (c.userErrors.length) { line(false, `customer ${i + 1}: credit refused (${errorCodes(c.userErrors)})`); continue; }
       const mid = await account(api, id);
       line(mid.cents === before.cents + CENTS, `customer ${i + 1}: $1.00 credit added with notify off (balance ${(mid.cents / CENTS).toFixed(2)})`);
-      if (!mid.id || mid.cents <= 0) continue;
+      if (!mid.id || mid.cents <= 0) { line(false, `customer ${i + 1}: no credit account or balance to take away`); continue; }
       const d = (await api.gql(Q.debit, { id: mid.id, input: { debitAmount: { amount: (mid.cents / CENTS).toFixed(2), currencyCode: 'USD' } } }, { retryServerErrors: false })).storeCreditAccountDebit;
-      if (d.userErrors.length) { line(false, `customer ${i + 1}: debit refused (${errorCodes(d.userErrors)})`); continue; }
+      if (d.userErrors.length) { line(false, `customer ${i + 1}: debit refused (${errorCodes(d.userErrors)}); it still holds credit until removed`); continue; }
       const after = await account(api, id);
       line(after.cents === 0, `customer ${i + 1}: credit taken away again (balance ${(after.cents / CENTS).toFixed(2)})`);
     }
@@ -73,14 +102,8 @@ export async function creditProof({ api, emails, log = console.log }) {
     // The client's messages carry codes only, never a customer value.
     line(false, `stopped: ${e.message}`);
   } finally {
-    let removed = 0;
-    for (const id of made) {
-      const r = (await api.gql(Q.customerDelete, { id })).customerDelete;
-      if (!r.userErrors.length) removed++;
-    }
-    let left = 0;
-    for (const email of emails) left += (await find(api, email)).filter((c) => c.tags?.includes(PROOF_TAG)).length;
-    line(left === 0, `proof customers removed (${removed} deleted, ${left} left; any left are tagged ${PROOF_TAG})`);
+    const r = await removeProof(api, emails);
+    line(r.left === 0, `proof customers removed (${r.removed} deleted, ${r.failed} deletes failed, ${r.left} left; any left are tagged ${PROOF_TAG} and may hold up to $1.00 credit: remove them in the admin)`);
   }
   line(ok, 'credit proof');
   return { ok, lines };
@@ -88,15 +111,17 @@ export async function creditProof({ api, emails, log = console.log }) {
 
 function arg(name) {
   const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : undefined;
+  const v = i > 0 ? process.argv[i + 1] : undefined;
+  return v && !v.startsWith('--') ? v : undefined;
 }
 
-// node scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> [--email-base you@yourdomain]
+// node scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> --email-base you@yourdomain
+// --email-base is required: the addresses must reach the owner, or the "nothing emailed" check proves nothing.
 // Token: SHOPIFY_ADMIN_TOKEN, or SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET. Writes to the named store,
 // so by design §1 it runs only with the owner's yes, and the store name must be typed twice.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const store = arg('--store');
-  if (!store || arg('--confirm-store') !== store) { console.error('usage: credit-proof.mjs --store <name> --confirm-store <name> [--email-base name@domain]'); process.exit(2); }
+  if (!store || arg('--confirm-store') !== store || !arg('--email-base')) { console.error('usage: credit-proof.mjs --store <name> --confirm-store <name> --email-base name@domain'); process.exit(2); }
   const emails = proofEmails(arg('--email-base'));
   const { client } = await import('./shopify.mjs');
   let token = process.env.SHOPIFY_ADMIN_TOKEN;

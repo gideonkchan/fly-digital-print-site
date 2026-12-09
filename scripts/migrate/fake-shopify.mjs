@@ -53,6 +53,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       S.customers.delete(id);
       return { customerDelete: { deletedCustomerId: id, userErrors: [] } };
     }
+    if (query.includes('customers(first: 25,')) { const email = /email:"(.*)"/.exec(v.q)[1]; const dom = email.split('@')[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email?.split('@')[1] === dom && visible(c.id)).map((c) => ({ id: c.id, tags: c.tags ?? [], defaultEmailAddress: { emailAddress: c.email } })) } }; }
     if (query.includes('customers(first: 2,')) { const email = /email:"(.*)"/.exec(v.q)[1]; return { customers: { nodes: [...S.customers.values()].filter((c) => c.email === email && visible(c.id)).map((c) => ({ id: c.id, tags: c.tags ?? [] })) } }; }
     if (query.includes('customers(first: 100')) return { customers: { nodes: [...S.customers.values()].filter((c) => c.tags?.includes('magento-import')).map((c) => ({ id: c.id })) } };
     if (query.includes('paymentTermsTemplates')) return { paymentTermsTemplates: [{ id: 'gid://shopify/PaymentTermsTemplate/4', paymentTermsType: 'NET', dueInDays: 30 }] };
