@@ -11,7 +11,8 @@ const CENTS = 100;
 const Q = {
   plan: '{ shop { plan { partnerDevelopment publicDisplayName } } }',
   // Shopify's email search splits an address into words, so it can match others: callers keep exact matches only.
-  customerByEmail: `query($q: String!) { customers(first: 25, query: $q) { nodes { id tags defaultEmailAddress { emailAddress } } } }`,
+  customerByEmail: `query($q: String!) { customers(first: 100, query: $q) { pageInfo { hasNextPage } nodes { id tags defaultEmailAddress { emailAddress } } } }`,
+  exists: `query($id: ID!) { node(id: $id) { id } }`,
   customerCreate: `mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }`,
   customerDelete: `mutation($id: ID!) { customerDelete(input: { id: $id }) { deletedCustomerId userErrors { field message } } }`,
   creditBalance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { id balance { amount currencyCode } } } } } }`,
@@ -32,37 +33,49 @@ async function account(api, id) {
   return { id: a?.id ?? null, cents: a ? Math.round(Number(a.balance.amount) * CENTS) : 0 };
 }
 
-// Exact matches only (the address stays in memory, never printed).
-const find = async (api, email) => (await api.gql(Q.customerByEmail, { q: `email:"${email}"` })).customers.nodes
-  .filter((c) => c.defaultEmailAddress?.emailAddress?.toLowerCase() === email.toLowerCase());
+// Exact matches only (the address stays in memory, never printed). A search that has more pages than it read
+// can't prove an address is unused, so it throws.
+async function find(api, email) {
+  const r = (await api.gql(Q.customerByEmail, { q: `email:"${email}"` })).customers;
+  if (r.pageInfo?.hasNextPage) throw new Error('customer search has more than 100 matches; can not check by address');
+  return r.nodes.filter((c) => c.defaultEmailAddress?.emailAddress?.toLowerCase() === email.toLowerCase());
+}
 const ours = (c) => c.tags?.includes(PROOF_TAG);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Deletes every exact-match proof customer, in up to 3 passes; one refused or failed delete never stops the rest.
-async function removeProof(api, emails) {
+// Deletes the proof customers: first every id this run made or reused (known for sure), then any tagged exact match
+// the search shows (a create whose answer was lost). Up to 3 passes, waiting between them because Shopify's search
+// lags behind new records. Known ids are checked by id, not by search. A lost create the search still can't see is
+// never reported as removed.
+async function removeProof(api, emails, made, { lostCreates = 0, wait = sleep } = {}) {
+  const ids = new Set(made);
   let removed = 0;
-  let failed = 0;
-  let left = [];
+  let deleteFailed = 0;
+  let lookupFailed = 0;
+  let sweptExtra = 0;
+  const gone = async (id) => { try { return !(await api.gql(Q.exists, { id })).node; } catch { lookupFailed++; return false; } };
   for (let pass = 0; pass < 3; pass++) {
-    left = [];
+    if (pass) await wait(5000 * pass);
     for (const email of emails) {
-      try { left.push(...(await find(api, email)).filter(ours)); } catch { failed++; }
+      try { for (const c of (await find(api, email)).filter(ours)) if (!ids.has(c.id)) { ids.add(c.id); sweptExtra++; } } catch { lookupFailed++; }
     }
-    if (!left.length) break;
-    for (const c of left) {
+    let left = 0;
+    for (const id of ids) {
+      if (await gone(id)) continue;
       try {
-        const r = (await api.gql(Q.customerDelete, { id: c.id })).customerDelete;
-        if (r.userErrors.length) failed++; else removed++;
-      } catch { failed++; }
+        const r = (await api.gql(Q.customerDelete, { id })).customerDelete;
+        if (r.userErrors.length) { deleteFailed++; left++; } else removed++;
+      } catch { deleteFailed++; left++; }
     }
+    if (!left && sweptExtra >= lostCreates) break;
   }
-  let still = 0;
-  for (const email of emails) {
-    try { still += (await find(api, email)).filter(ours).length; } catch { still = Math.max(still, 1); }
-  }
-  return { removed, failed, left: still };
+  let left = 0;
+  for (const id of ids) if (!(await gone(id))) left++;
+  const unfound = Math.max(0, lostCreates - sweptExtra);
+  return { removed, deleteFailed, lookupFailed, left, unfound };
 }
 
-export async function creditProof({ api, emails, log = console.log }) {
+export async function creditProof({ api, emails, log = console.log, wait = sleep }) {
   const lines = [];
   let ok = true;
   const line = (pass, text) => { if (!pass) ok = false; lines.push(`${pass ? 'PASS' : 'FAIL'} ${text}`); log(`${pass ? 'PASS' : 'FAIL'} ${text}`); };
@@ -75,6 +88,8 @@ export async function creditProof({ api, emails, log = console.log }) {
       if (!ours(c)) { line(false, 'an existing customer already uses a proof email (not ours): nothing changed'); return { ok, lines }; }
     }
   }
+  const made = [];
+  let lostCreates = 0;
   try {
     for (const [i, email] of emails.entries()) {
       // Left over from an earlier run (ours, tagged): reuse it.
@@ -83,10 +98,14 @@ export async function creditProof({ api, emails, log = console.log }) {
       let id = found[0]?.id;
       if (!id) {
         // Never retried on a 5xx: a customer made by a lost request is found and removed by the clean-up below.
-        const r = (await api.gql(Q.customerCreate, { input: { email, firstName: 'Credit', lastName: `Proof ${i + 1}`, tags: [PROOF_TAG], note: 'Made-up customer for the store-credit proof; removed by the same script.' } }, { retryServerErrors: false })).customerCreate;
+        let r;
+        try {
+          r = (await api.gql(Q.customerCreate, { input: { email, firstName: 'Credit', lastName: `Proof ${i + 1}`, tags: [PROOF_TAG], note: 'Made-up customer for the store-credit proof; removed by the same script.' } }, { retryServerErrors: false })).customerCreate;
+        } catch (e) { lostCreates++; throw e; }
         if (r.userErrors.length || !r.customer) { line(false, `customer ${i + 1}: not created (${errorCodes(r.userErrors)})`); continue; }
         id = r.customer.id;
       }
+      made.push(id);
       const before = await account(api, id);
       const c = (await api.gql(Q.credit, { id, input: { creditAmount: { amount: '1.00', currencyCode: 'USD' }, notify: false } }, { retryServerErrors: false })).storeCreditAccountCredit;
       if (c.userErrors.length) { line(false, `customer ${i + 1}: credit refused (${errorCodes(c.userErrors)})`); continue; }
@@ -102,8 +121,8 @@ export async function creditProof({ api, emails, log = console.log }) {
     // The client's messages carry codes only, never a customer value.
     line(false, `stopped: ${e.message}`);
   } finally {
-    const r = await removeProof(api, emails);
-    line(r.left === 0, `proof customers removed (${r.removed} deleted, ${r.failed} deletes failed, ${r.left} left; any left are tagged ${PROOF_TAG} and may hold up to $1.00 credit: remove them in the admin)`);
+    const r = await removeProof(api, emails, made, { lostCreates, wait });
+    line(r.left === 0 && r.unfound === 0 && r.lookupFailed === 0, `proof customers removed (${r.removed} deleted, ${r.deleteFailed} deletes failed, ${r.lookupFailed} look-ups failed, ${r.left} left, ${r.unfound} lost creates not found yet; search the admin for tag ${PROOF_TAG} and remove any, they may hold up to $1.00 credit)`);
   }
   line(ok, 'credit proof');
   return { ok, lines };
