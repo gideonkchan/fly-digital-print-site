@@ -188,6 +188,15 @@ It also writes a `report.txt` that holds only counts and totals.
 - the scripts then run unchanged with that app's client id and secret (`SHOPIFY_DEV_CLIENT_ID`, `SHOPIFY_DEV_CLIENT_SECRET`), on the owner's computer only;
 - its tokens last 24 hours. `load` takes one at the start, so a run longer than that stops on an expired token and is started again: it skips what is already there. An order it was making when it stopped may show as "held" on the next run; if a later run still doesn't find it in Shopify, run once more with `--recreate-pending`.
 
+**What happened on Patrick's store (10 Dec):** his Basic plan allows no users besides the store owner (Shopify's "users by plan" page: Basic 0, Grow 5, Advanced 15; the owner doesn't count), so the owner could not be added as staff or as App developer. The owner chose to be a **collaborator** (free, not counted as a user). A collaborator is not a user of the shop's organization, so the app made in our own organization is used, and it signs in once with the authorization code grant. The steps:
+- the owner sends "Request store access" from his Dev Dashboard (Stores) with the shop's permanent `.myshopify.com` address and the 4-digit code from the shop's Settings → Users → Security; the shop accepts it under Users → Requests;
+- the app's custom-distribution install link is made for that store in the app's Distribution card; the shop's owner installs through it;
+- the app version lists `http://localhost:<port>/callback` under "Allowed redirection URL(s)", and the owner's public IP is on the app's allowlist (Shopify: installs outside the app's organization, from 20 Nov 2026 for new installs and 1 Jan 2027 for existing ones; it limits Admin API requests only);
+- `scripts/migrate/authorize.mjs --store <name> --out <token file>` prints a link; the owner opens it, Shopify sends the browser back to localhost, and the script checks the state, the store and Shopify's signature, swaps the code for a token, and saves it to the file (never printed). It reports any of the 12 scopes not granted, and an end time if the token expires;
+- `load.mjs` and `credit-proof.mjs` take `--token-file <file>` (a file for another store, or an expired token, is refused). Without it they use `SHOPIFY_ADMIN_TOKEN`, then client credentials.
+
+Unproven until the first run: that a localhost redirect is accepted (the script listens on 127.0.0.1 and, where it exists, ::1, since "localhost" can be either on Windows; the token file stays outside the checkout and `*.token.json` is git-ignored), that a custom-distribution install grants all 12 scopes (the script says which are missing), that a token with an end time (it is not refreshed; run `authorize.mjs` again) isn't what Shopify returns, that the allowlist holds for a load that runs for hours on a home connection, and that this plan is not a trial for the orders-per-minute limit (`load` already slows to 5 a minute when the shop's plan name says trial).
+
 The app belongs to the shop, so it stays the shop's after the switch, or the shop deletes it.
 
 **Running again:**

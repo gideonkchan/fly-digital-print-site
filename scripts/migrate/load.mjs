@@ -412,7 +412,8 @@ function arg(name, def) {
 
 // node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,companies,credit,orders]
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
-// Token: SHOPIFY_ADMIN_TOKEN, or SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET. A store other than the test store
+// Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,
+// else SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET (same organization only). A store other than the test store
 // needs --confirm-store with its name typed again (and, by design §1, the owner's yes for that run).
 // Compared as URLs so it also holds on Windows (backslashes, drive letter).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -423,11 +424,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dryRun = process.argv.includes('--dry-run');
   if (store !== TEST_STORE && !dryRun && arg('--confirm-store') !== store) { console.error(`writing to ${store}: type its name again with --confirm-store`); process.exit(2); }
   const { client } = await import('./shopify.mjs');
-  let token = process.env.SHOPIFY_ADMIN_TOKEN;
-  if (!token) {
-    const { getToken } = await import('../store-check.mjs');
-    ({ token } = await getToken({ store, clientId: process.env.SHOPIFY_DEV_CLIENT_ID, clientSecret: process.env.SHOPIFY_DEV_CLIENT_SECRET }));
-  }
+  if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
+  const { resolveToken } = await import('./token.mjs');
+  const { getToken } = await import('../store-check.mjs');
+  const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
   const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,

@@ -145,18 +145,18 @@ function arg(name) {
 
 // node scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> --email-base you@yourdomain
 // --email-base is required: the addresses must reach the owner, or the "nothing emailed" check proves nothing.
-// Token: SHOPIFY_ADMIN_TOKEN, or SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET. Writes to the named store,
+// Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,
+// else SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET (same organization only). Writes to the named store,
 // so by design §1 it runs only with the owner's yes, and the store name must be typed twice.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const store = arg('--store');
   if (!store || arg('--confirm-store') !== store || !arg('--email-base')) { console.error('usage: credit-proof.mjs --store <name> --confirm-store <name> --email-base name@domain'); process.exit(2); }
   const emails = proofEmails(arg('--email-base'));
   const { client } = await import('./shopify.mjs');
-  let token = process.env.SHOPIFY_ADMIN_TOKEN;
-  if (!token) {
-    const { getToken } = await import('../store-check.mjs');
-    ({ token } = await getToken({ store, clientId: process.env.SHOPIFY_DEV_CLIENT_ID, clientSecret: process.env.SHOPIFY_DEV_CLIENT_SECRET }));
-  }
+  if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
+  const { resolveToken } = await import('./token.mjs');
+  const { getToken } = await import('../store-check.mjs');
+  const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const { ok } = await creditProof({ api: client({ store, token, log: console.log }), emails });
   process.exit(ok ? 0 : 1);
 }
