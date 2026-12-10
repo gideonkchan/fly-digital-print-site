@@ -182,6 +182,14 @@ It also writes a `report.txt` that holds only counts and totals.
 
 **Access:** the app needs `read_all_orders` as well as the order, customer, company and store-credit scopes. Without it, Shopify returns only the last 60 days of orders to the searches and `verify`.
 
+**Whose store, and which app (decided 9 Dec):** the shop owns its real store from the start: the shop's owner creates it in his own Shopify account and pays for it, so the shop is the Store Owner and the seller of record (Shopify's terms, §2.1.1 and §4.2), and no ownership transfer is ever needed. Our test app ("Lab print checks") can't load into it: the client credentials grant the scripts use "only works when the app and the store belong to the same Shopify organization". So:
+- the shop gives our owner the **App developer** role in the shop's organization, plus store staff access;
+- our owner creates a migration app in the shop's own Dev Dashboard, with the same scopes as the test app, installs it on the store, and asks for `read_all_orders`;
+- the scripts then run unchanged with that app's client id and secret (`SHOPIFY_DEV_CLIENT_ID`, `SHOPIFY_DEV_CLIENT_SECRET`), on the owner's computer only;
+- its tokens last 24 hours. `load` takes one at the start, so a run longer than that stops on an expired token and is simply started again: it skips what is already there.
+
+The app belongs to the shop, so it stays the shop's after the switch, or the shop deletes it.
+
 **Running again:**
 - `load` keeps a map, `~/fly-migration/state/ids.jsonl`, from each old id (customer, company, order) to the Shopify id it made.
 - Before any write, it checks the map, then Shopify itself:
@@ -233,7 +241,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O10 and O14, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session; done):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (`customer_entity_decimal` and `credit_transaction`), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
-3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Precondition:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4).
+3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Preconditions:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4); no payment provider is needed yet; and the migration app is installed in the shop's organization (§4, "Whose store").
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
      - `scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> --email-base <his address>` makes the 3 customers (tagged `credit-proof`, addresses `<him>+fly-credit-proof-N@…`, so any email would reach only him), adds $1.00 with `notify: false`, takes it away, and deletes them. It prints PASS/FAIL only, never an address, and stops without a change if another customer already uses one of those addresses.
      - `--email-base` is required. Clean-up looks the customers up again by exact address and retries, so one lost or refused call never leaves a proof customer behind unreported.
