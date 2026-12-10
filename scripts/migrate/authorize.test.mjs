@@ -136,3 +136,10 @@ test('authorize: Shopify refusal ends the run; no callback before the timeout en
   assert.match(await run(5000, (url) => fetch(`${url}?error=access_denied&state=st3`)), /Shopify refused the install: access_denied/);
   assert.match(await run(150), /timeout/);
 });
+
+test('missingScopes: a write scope that is granted covers its read scope', async () => {
+  const { missingScopes } = await import('./authorize.mjs');
+  assert.deepEqual(missingScopes(['read_orders', 'write_orders', 'read_all_orders'], ['write_orders']), ['read_all_orders']);
+  assert.deepEqual(missingScopes(['read_orders', 'write_orders'], []), ['read_orders', 'write_orders']);
+  assert.deepEqual(missingScopes(['write_orders'], ['read_orders']), ['write_orders']);
+});
