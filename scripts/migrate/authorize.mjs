@@ -105,7 +105,8 @@ function waitForCallback({ port, timeoutMs, onListening, validate, log = () => {
       const actual = v4.address().port;
       const v6 = http.createServer(handler);
       v6.on('error', () => {}); // no IPv6 loopback here, or the port is taken there: IPv4 alone is enough
-      v6.listen(actual, '::1', () => servers.push(v6));
+      servers.push(v6); // close() on one that never started listening is safe
+      v6.listen(actual, '::1');
       onListening(actual);
     });
   });
