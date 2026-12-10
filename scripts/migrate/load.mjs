@@ -424,6 +424,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dryRun = process.argv.includes('--dry-run');
   if (store !== TEST_STORE && !dryRun && arg('--confirm-store') !== store) { console.error(`writing to ${store}: type its name again with --confirm-store`); process.exit(2); }
   const { client } = await import('./shopify.mjs');
+  if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
   const { resolveToken } = await import('./token.mjs');
   const { getToken } = await import('../store-check.mjs');
   const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });

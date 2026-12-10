@@ -3,6 +3,7 @@
 // authorization code grant, needs the owner's PC only, and saves the token to a file on that PC. It never prints a token.
 //
 //   node scripts/migrate/authorize.mjs --store <name> --out <token file> [--port 3456] [--timeout-minutes 10]
+// Write the token file OUTSIDE the checkout (for example %USERPROFILE%\fly-migration\state\<store>.token.json); *.token.json is also git-ignored.
 // Env: SHOPIFY_DEV_CLIENT_ID, SHOPIFY_DEV_CLIENT_SECRET (the app's). Before it runs:
 //   - the app is installed on the store through its custom-distribution install link (the store owner installs it);
 //   - http://localhost:<port>/callback is in the app version's "Allowed redirection URL(s)";
@@ -43,6 +44,10 @@ export function verifyHmac(query, secret) {
 
 // Returns the code, or throws with a reason that holds no code, token or secret.
 export function checkCallback({ query, state, store, clientSecret }) {
+  if (query instanceof URLSearchParams) {
+    const keys = [...query.keys()];
+    if (new Set(keys).size !== keys.length) throw new Error('callback repeats a parameter');
+  }
   const q = Object.fromEntries(query instanceof URLSearchParams ? query : Object.entries(query));
   if (q.error) throw new Error(`Shopify refused the install: ${String(q.error).slice(0, 60)}`);
   if (q.state !== state) throw new Error('callback state does not match (not from this run)');
@@ -68,20 +73,41 @@ export async function exchangeCode({ store, clientId, clientSecret, code, fetchI
   return body;
 }
 
-// Waits for the one callback on localhost. Resolves with the query, or rejects on timeout.
-function waitForCallback({ port, timeoutMs, onListening }) {
+// Waits for Shopify's one valid callback on localhost. A request that is not Shopify's reply (a stray browser call, a
+// forged one) is answered 400 and ignored; Shopify's own refusal (?error=) ends the run. Listens on 127.0.0.1 and,
+// where it exists, ::1, because "localhost" can resolve to either on Windows.
+function waitForCallback({ port, timeoutMs, onListening, validate, log = () => {} }) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
+    const servers = [];
+    const finish = (fn, value) => { clearTimeout(timer); servers.forEach((sv) => sv.close()); fn(value); };
+    const handler = (req, res) => {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname !== '/callback') { res.writeHead(404).end('Not found'); return; }
-      res.writeHead(200, { 'content-type': 'text/plain' }).end('Received. You can close this tab and go back to the PowerShell window.');
-      clearTimeout(timer);
-      server.close();
-      resolve(url.searchParams);
+      if (url.searchParams.has('error')) {
+        res.writeHead(400, { 'content-type': 'text/plain' }).end('Shopify refused the install. Go back to the PowerShell window.');
+        finish(reject, new Error(`Shopify refused the install: ${String(url.searchParams.get('error')).slice(0, 60)}`));
+        return;
+      }
+      try {
+        const value = validate(url.searchParams);
+        res.writeHead(200, { 'content-type': 'text/plain' }).end('Received. You can close this tab and go back to the PowerShell window.');
+        finish(resolve, value);
+      } catch (e) {
+        res.writeHead(400, { 'content-type': 'text/plain' }).end('Not accepted.');
+        log(`Ignored a request that was not Shopify's reply (${e.message}). Still waiting.`);
+      }
+    };
+    const timer = setTimeout(() => finish(reject, new Error('no callback before the timeout')), timeoutMs);
+    const v4 = http.createServer(handler);
+    servers.push(v4);
+    v4.on('error', (e) => finish(reject, new Error(`could not listen on port ${port}: ${e.code ?? 'error'}`)));
+    v4.listen(port, '127.0.0.1', () => {
+      const actual = v4.address().port;
+      const v6 = http.createServer(handler);
+      v6.on('error', () => {}); // no IPv6 loopback here, or the port is taken there: IPv4 alone is enough
+      v6.listen(actual, '::1', () => servers.push(v6));
+      onListening(actual);
     });
-    const timer = setTimeout(() => { server.close(); reject(new Error('no callback before the timeout')); }, timeoutMs);
-    server.on('error', (e) => { clearTimeout(timer); reject(new Error(`could not listen on port ${port}: ${e.code ?? 'error'}`)); });
-    server.listen(port, '127.0.0.1', () => onListening(server.address().port));
   });
 }
 
@@ -89,8 +115,9 @@ export async function authorize({ store, clientId, clientSecret, out, port = 345
   fetchImpl = fetch, log = console.log, writeFileSync = fs.writeFileSync, mkdirSync = fs.mkdirSync, state = crypto.randomBytes(16).toString('hex') }) {
   if (!store || !clientId || !clientSecret || !out) throw new Error('store, client id, client secret and out are required');
   let redirectUri;
-  const query = await waitForCallback({
-    port, timeoutMs,
+  const code = await waitForCallback({
+    port, timeoutMs, log,
+    validate: (q) => checkCallback({ query: q, state, store, clientSecret }),
     onListening: (p) => {
       redirectUri = `http://localhost:${p}/callback`;
       log(`Open this link in the browser, signed in to Shopify as the store's owner (or a collaborator allowed to approve):`);
@@ -98,7 +125,6 @@ export async function authorize({ store, clientId, clientSecret, out, port = 345
       log(`Waiting for Shopify to send the browser back to ${redirectUri} ...`);
     },
   });
-  const code = checkCallback({ query, state, store, clientSecret });
   const body = await exchangeCode({ store, clientId, clientSecret, code, fetchImpl });
   const granted = String(body.scope ?? '').split(',').filter(Boolean);
   const missing = scopes.filter((s) => !granted.includes(s));

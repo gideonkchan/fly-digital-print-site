@@ -153,6 +153,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!store || arg('--confirm-store') !== store || !arg('--email-base')) { console.error('usage: credit-proof.mjs --store <name> --confirm-store <name> --email-base name@domain'); process.exit(2); }
   const emails = proofEmails(arg('--email-base'));
   const { client } = await import('./shopify.mjs');
+  if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
   const { resolveToken } = await import('./token.mjs');
   const { getToken } = await import('../store-check.mjs');
   const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });

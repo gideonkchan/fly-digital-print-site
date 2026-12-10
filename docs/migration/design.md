@@ -195,7 +195,7 @@ It also writes a `report.txt` that holds only counts and totals.
 - `scripts/migrate/authorize.mjs --store <name> --out <token file>` prints a link; the owner opens it, Shopify sends the browser back to localhost, and the script checks the state, the store and Shopify's signature, swaps the code for a token, and saves it to the file (never printed). It reports any of the 12 scopes not granted, and an end time if the token expires;
 - `load.mjs` and `credit-proof.mjs` take `--token-file <file>` (a file for another store, or an expired token, is refused). Without it they use `SHOPIFY_ADMIN_TOKEN`, then client credentials.
 
-Unproven until the first run: that a localhost redirect is accepted, that the allowlist holds for a load that runs for hours on a home connection, and that this plan is not a trial for the orders-per-minute limit (`load` already slows to 5 a minute when the shop's plan name says trial).
+Unproven until the first run: that a localhost redirect is accepted (the script listens on 127.0.0.1 and, where it exists, ::1, since "localhost" can be either on Windows; the token file stays outside the checkout and `*.token.json` is git-ignored), that a custom-distribution install grants all 12 scopes (the script says which are missing), that a token with an end time (it is not refreshed; run `authorize.mjs` again) isn't what Shopify returns, that the allowlist holds for a load that runs for hours on a home connection, and that this plan is not a trial for the orders-per-minute limit (`load` already slows to 5 a minute when the shop's plan name says trial).
 
 The app belongs to the shop, so it stays the shop's after the switch, or the shop deletes it.
 

@@ -102,3 +102,37 @@ test('token: file beats env beats client credentials; wrong store and expired ar
   assert.throws(() => readTokenFile('f', 'shop-x', () => 'not json'), /JSON/);
   assert.throws(() => readTokenFile('f', 'shop-x', () => JSON.stringify({ store: 'shop-x' })), /no token/);
 });
+
+test('authorize: a forged request is ignored and the real callback still works; a repeated parameter is refused', async () => {
+  const logs = [];
+  let sentBody;
+  const fetchImpl = async (_u, init) => { sentBody = init.body.toString(); return { ok: true, status: 200, json: async () => ({ access_token: 'tok-9', scope: SCOPES.join(',') }) }; };
+  const p = authorize({ store: 'shop-x', clientId: 'cid', clientSecret: SECRET, out: '/tmp/none/t.json', port: 0, timeoutMs: 5000, fetchImpl, state: 'st2',
+    log: (l) => logs.push(l), mkdirSync: () => {}, writeFileSync: () => {} });
+  while (!logs.some((l) => l.startsWith('Waiting'))) await new Promise((r) => setTimeout(r, 10));
+  const redirect = logs.find((l) => l.startsWith('Waiting')).match(/(http:\/\/localhost:\d+\/callback)/)[1];
+  assert.equal((await fetch(`${redirect}?x=1`)).status, 400);
+  const dup = new URLSearchParams(signed({ code: 'c', shop: 'shop-x.myshopify.com', state: 'st2', timestamp: '1' }));
+  dup.append('code', 'other');
+  assert.equal((await fetch(`${redirect}?${dup}`)).status, 400);
+  assert.equal(sentBody, undefined, 'no token request for a forged or repeated-parameter callback');
+  const good = new URLSearchParams(signed({ code: 'code-7', shop: 'shop-x.myshopify.com', state: 'st2', timestamp: '1' }));
+  assert.equal((await fetch(`${redirect}?${good}`)).status, 200);
+  assert.equal((await p).ok, true);
+  assert.ok(logs.some((l) => l.startsWith('Ignored a request')));
+});
+
+test('authorize: Shopify refusal ends the run; no callback before the timeout ends it too', async () => {
+  const run = async (timeoutMs, act) => {
+    const logs = [];
+    const p = authorize({ store: 'shop-x', clientId: 'cid', clientSecret: SECRET, out: '/tmp/none/t.json', port: 0, timeoutMs, state: 'st3', log: (l) => logs.push(l), mkdirSync: () => {}, writeFileSync: () => {} });
+    const settled = p.then(() => 'resolved', (e) => e.message);
+    if (act) {
+      while (!logs.some((l) => l.startsWith('Waiting'))) await new Promise((r) => setTimeout(r, 10));
+      await act(logs.find((l) => l.startsWith('Waiting')).match(/(http:\/\/localhost:\d+\/callback)/)[1]);
+    }
+    return settled;
+  };
+  assert.match(await run(5000, (url) => fetch(`${url}?error=access_denied&state=st3`)), /Shopify refused the install: access_denied/);
+  assert.match(await run(150), /timeout/);
+});
