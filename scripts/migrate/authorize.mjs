@@ -79,7 +79,7 @@ export async function exchangeCode({ store, clientId, clientSecret, code, fetchI
 function waitForCallback({ port, timeoutMs, onListening, validate, log = () => {} }) {
   return new Promise((resolve, reject) => {
     const servers = [];
-    const finish = (fn, value) => { clearTimeout(timer); servers.forEach((sv) => sv.close()); fn(value); };
+    const finish = (fn, value) => { clearTimeout(timer); servers.forEach((sv) => { sv.close(); sv.closeAllConnections?.(); }); fn(value); };
     const handler = (req, res) => {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname !== '/callback') { res.writeHead(404).end('Not found'); return; }
@@ -127,7 +127,7 @@ export async function authorize({ store, clientId, clientSecret, out, port = 345
   });
   const body = await exchangeCode({ store, clientId, clientSecret, code, fetchImpl });
   const granted = String(body.scope ?? '').split(',').filter(Boolean);
-  const missing = scopes.filter((s) => !granted.includes(s));
+  const missing = missingScopes(scopes, granted);
   const record = {
     store, token: body.access_token, scope: granted.join(','), saved_at: new Date().toISOString(),
     ...(body.expires_in ? { expires_at: new Date(Date.now() + Number(body.expires_in) * 1000).toISOString() } : {}),
@@ -139,6 +139,12 @@ export async function authorize({ store, clientId, clientSecret, out, port = 345
   log(record.expires_at ? `It expires at ${record.expires_at}.` : 'It has no expiry date.');
   if (missing.length) log(`NOT GRANTED: ${missing.join(', ')}`);
   return { ok: missing.length === 0, granted, missing, expiring: Boolean(record.expires_at) };
+}
+
+// Shopify reports only the write scope when it grants a write_X scope (write_X includes read_X), so a read_X
+// that is not listed is still granted when write_X is.
+export function missingScopes(wanted, granted) {
+  return wanted.filter((s) => !granted.includes(s) && !(s.startsWith('read_') && granted.includes(`write_${s.slice(5)}`)));
 }
 
 function arg(name) {
@@ -156,7 +162,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       store, out, clientId: process.env.SHOPIFY_DEV_CLIENT_ID, clientSecret: process.env.SHOPIFY_DEV_CLIENT_SECRET,
       port: Number(arg('--port') ?? 3456), timeoutMs: Number(arg('--timeout-minutes') ?? 10) * 60 * 1000,
     });
-    process.exit(ok ? 0 : 1);
+    process.exitCode = ok ? 0 : 1; // no process.exit here: on Windows it can hit a libuv assertion while the listeners close
   } catch (e) {
     console.error(`FAIL: ${e.message}`);
     process.exit(1);
