@@ -183,10 +183,10 @@ It also writes a `report.txt` that holds only counts and totals.
 **Access:** the app needs `read_all_orders` as well as the order, customer, company and store-credit scopes. Without it, Shopify returns only the last 60 days of orders to the searches and `verify`.
 
 **Whose store, and which app (decided 9 Dec):** the shop owns its real store from the start: the shop's owner creates it in his own Shopify account and pays for it, so the shop is the Store Owner and the seller of record (Shopify's terms, §2.1.1 and §4.2), and no ownership transfer is ever needed. Our test app ("Lab print checks") can't load into it: the client credentials grant the scripts use "only works when the app and the store belong to the same Shopify organization". So:
-- the shop gives our owner the **App developer** role in the shop's organization, plus store staff access;
-- our owner creates a migration app in the shop's own Dev Dashboard, with the same scopes as the test app, installs it on the store, and asks for `read_all_orders`;
+- the shop gives our owner ("the owner" everywhere else in this design) the **App developer** role in the shop's organization (role name as on [Dev Dashboard user permissions](https://shopify.dev/docs/apps/build/dev-dashboard/user-permissions); confirm it in the shop's own settings), plus store staff access;
+- our owner creates a migration app in the shop's own Dev Dashboard, with the same scopes as the test app (the list the store check expects, in `scripts/store-check.mjs`), installs it on the store, and asks for `read_all_orders`;
 - the scripts then run unchanged with that app's client id and secret (`SHOPIFY_DEV_CLIENT_ID`, `SHOPIFY_DEV_CLIENT_SECRET`), on the owner's computer only;
-- its tokens last 24 hours. `load` takes one at the start, so a run longer than that stops on an expired token and is simply started again: it skips what is already there.
+- its tokens last 24 hours. `load` takes one at the start, so a run longer than that stops on an expired token and is started again: it skips what is already there. An order it was making when it stopped shows as "held" on the next run; if a later run still doesn't find it in Shopify, run once more with `--recreate-pending`.
 
 The app belongs to the shop, so it stays the shop's after the switch, or the shop deletes it.
 
@@ -248,7 +248,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
      - Pass: every line PASS, and nothing in his inbox for those addresses the next day.
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
-   - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on his store, so it needs his yes. It also removes anything set on those customers in Shopify since, tax exemptions included, so it is done before the shop sets any there.
+   - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on the shop's store, so it needs the owner's yes and the shop's agreement. It also removes anything set on those customers in Shopify since, tax exemptions included, so it is done before the shop sets any there.
 4. **Points notice, a few weeks before the switch, with his yes (rule 6):** customers holding reward points are told that points end at the switch and have time to spend them (§8 question 4). The shop writes it and picks who gets it from its own old admin; the export is never opened for it (rule 2).
 5. **At the switch, with his yes:**
    - stop new orders on the old store;
