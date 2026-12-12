@@ -126,7 +126,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - They are custom lines, not today's products, so old orders never move stock or point at products that have changed.
   - Child rows (`parent_item_id` set, from configurable or bundle products) are skipped, so nothing is counted twice.
   - Options are read from `product_options`, which the old store keeps as PHP-serialized text; the transform decodes it.
-  - The SKU is the product code the old admin shows (401-1003): the old store appends each custom option's code to a line's SKU, and the transform drops that tail (counted as `order lines: SKU shortened to the product code`; a SKU in another form is kept). Option text is shown as typed: the old store keeps it HTML-escaped (`3/16&quot;`), and the transform decodes it. The values themselves are kept as stored (8.5/11); the old admin adds the unit when it shows them. Orders loaded before 12 Dec keep the long SKU and escaped text (owner's call).
+  - The SKU is the product code the old admin shows (401-1003): the old store appends each custom option's code to a line's SKU, and the transform drops that tail (counted as `order lines: SKU shortened to the product code`; a SKU in another form is kept). Option text is shown as typed: the old store keeps it HTML-escaped (`3/16&quot;`), and the transform decodes it. The values themselves are kept as stored (8.5/11); the old admin adds the unit when it shows them. Orders loaded on 11 and 12 Dec keep the long SKU and escaped text unless they are reloaded.
 - **Totals:**
   - shipping as one shipping line with the method name;
   - tax as one tax line titled "Sales tax", with the old amount and its rate worked out from it;
