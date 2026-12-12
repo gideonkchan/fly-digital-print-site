@@ -283,10 +283,19 @@ test('the same street for another recipient is a second address; --recheck-addre
     const run = (o) => load({ api: t.api, clean: join(t.dir, 'clean'), state: stateStore(join(t.dir, 'state')), includeInProgress: true, wait: noWait, log: quiet, ...o });
     const dry = await run({ recheckAddresses: true, dryRun: true });
     assert.equal(dry['customers: would recheck addresses'], cs.length - (dry['customers: skipped (was already in Shopify; left as it was)'] ?? 0), JSON.stringify(dry));
+    assert.equal(dry['addresses: would create'], 1, JSON.stringify(dry));
+    assert.equal(sc.addresses.length, 1);
     const again = await run({ recheckAddresses: true });
     assert.equal(sc.addresses.length, 2);
     assert.equal(again['addresses: created'], 1, JSON.stringify(again));
     assert.equal(again['customers: updated'], undefined, JSON.stringify(again));
     assert.equal((await run({ recheckAddresses: true }))['addresses: created'], undefined);
+    // Only the name's letter case or spacing differs: the same address, not added again.
+    const cs2 = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const c2 = cs2.find((x) => x.email === c.email);
+    c2.addresses.push({ ...c2.addresses[1], firstName: ' OTHER ', lastName: 'person' });
+    writeFileSync(p, cs2.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    await t.run();
+    assert.equal(sc.addresses.length, 2);
   } finally { t.done(); }
 });

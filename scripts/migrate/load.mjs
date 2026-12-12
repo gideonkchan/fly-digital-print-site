@@ -97,7 +97,16 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
       const unchanged = known?.gid && known.hash === h;
       if (unchanged && !recheckAddresses) { count('customers: skipped (unchanged)'); continue; }
-      if (dryRun) { count(unchanged ? 'customers: would recheck addresses' : known ? 'customers: would update' : 'customers: would create or match'); continue; }
+      if (dryRun) {
+        count(unchanged ? 'customers: would recheck addresses' : known ? 'customers: would update' : 'customers: would create or match');
+        if (unchanged) {
+          // Reads Shopify's addresses, so the dry run shows how many a recheck would add before anything is written.
+          const have = new Set((await api.gql(Q.customerAddresses, { id: known.gid })).customer.addressesV2.nodes.map((a) => addrKey({ ...a, countryCode: a.countryCodeV2 })));
+          const add = c.addresses.filter((a) => !have.has(addrKey(a)) && have.add(addrKey(a))).length;
+          if (add) { count('addresses: would create', add); count('customers: would get an address'); }
+        }
+        continue;
+      }
       let gid = known?.gid;
       if (unchanged) {
         // --recheck-addresses: the customer is left as it is; only addresses missing from Shopify are added below.
@@ -432,6 +441,7 @@ function arg(name, def) {
 
 // node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,companies,credit,orders]
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
+//   [--recheck-addresses] (only with --steps customers: adds missing addresses to unchanged customers; try --dry-run first)
 // Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,
 // else SHOPIFY_DEV_CLIENT_ID + SHOPIFY_DEV_CLIENT_SECRET (same organization only). A store other than the test store
 // needs --confirm-store with its name typed again (and, by design §1, the owner's yes for that run).
@@ -444,6 +454,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dryRun = process.argv.includes('--dry-run');
   if (store !== TEST_STORE && !dryRun && arg('--confirm-store') !== store) { console.error(`writing to ${store}: type its name again with --confirm-store`); process.exit(2); }
   const { client } = await import('./shopify.mjs');
+  if (process.argv.includes('--recheck-addresses') && arg('--steps') !== 'customers') { console.error('--recheck-addresses runs only with --steps customers'); process.exit(2); }
   if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
   const { resolveToken } = await import('./token.mjs');
   const { getToken } = await import('../store-check.mjs');

@@ -82,10 +82,9 @@ export function lineOptions(productOptions) {
       if (!o || typeof o !== 'object') continue;
       let value = o.print_value ?? o.value;
       if (value === undefined || value === null || value === '' || !o.label) continue;
-      value = String(value);
+      value = decodeEntities(String(value));
       // A file option's value is HTML with a private download link: keep only the visible file name, never a link.
       if (o.option_type === 'file' || /<[a-z!/]/i.test(value)) value = value.replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
-      value = decodeEntities(value);
       if (value) out.push({ label: decodeEntities(String(o.label)), value });
     }
   }
