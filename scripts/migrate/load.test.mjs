@@ -391,17 +391,26 @@ test('newsletter-only subscribers: added to a store already loaded, then kept su
     assert.ok(v.lines.includes('PASS subscribers: every one is marked as subscribed, with one account (0 not subscribed or with more than one account)'), v.lines.join('\n'));
     // A newsletter row going missing changes nothing; a row that says unsubscribed (status 3) is followed, for the
     // newsletter-only customer and for the guest alike (review, 12 Dec).
-    writeFileSync(join(dir, 'gone.sql'), writeDump({ ...T, newsletter_subscriber: T.newsletter_subscriber.filter((n) => n.subscriber_id !== 901) }));
+    // That holds for the guest too: after a full transform its record changes (no longer marked as subscribed), but the
+    // customers step leaves a guest's consent to the subscribers step (review, 12 Dec).
+    writeFileSync(join(dir, 'gone.sql'), writeDump({ ...T, newsletter_subscriber: T.newsletter_subscriber.filter((n) => n.subscriber_id < 901) }));
     writeOutputs(transformFile(join(dir, 'gone.sql'), opts), clean);
-    await run();
+    const gone = await run();
+    assert.equal(gone['customers: updated'], 1, JSON.stringify(gone));
     assert.equal(reader.emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    assert.equal(stateStore(join(dir, 'state')).get(`customer:${guestEmail}`).sub, true);
+    writeFileSync(join(dir, 'other.sql'), writeDump({ ...T, newsletter_subscriber: T.newsletter_subscriber.map((n) => (n.subscriber_id === 902 ? { ...n, subscriber_status: 4 } : n)) }));
+    writeOutputs(transformFile(join(dir, 'other.sql'), opts), clean);
+    await run();
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
     writeFileSync(join(dir, 'unsub.sql'), writeDump({ ...T, newsletter_subscriber: T.newsletter_subscriber.map((n) => (n.subscriber_id >= 901 ? { ...n, subscriber_status: 3 } : n)) }));
     writeOutputs(transformFile(join(dir, 'unsub.sql'), opts), clean);
     const unDry = await run({ steps: ['subscribers'], dryRun: true });
     assert.equal(unDry['subscribers: would unsubscribe (unsubscribed on the old store)'], 2, JSON.stringify(unDry));
     const un = await run();
-    // In a full run the guest's own record (now not subscribed) is updated first, which unsubscribes it; the step does the other.
-    assert.equal(un['subscribers: unsubscribed (unsubscribed on the old store)'], 1, JSON.stringify(un));
+    // The customers step leaves the guest's consent alone; the subscribers step unsubscribes both.
+    assert.equal(un['subscribers: unsubscribed (unsubscribed on the old store)'], 2, JSON.stringify(un));
     assert.equal(reader.emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
     assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
     assert.equal((await run())['subscribers: unsubscribed (unsubscribed on the old store)'], undefined);

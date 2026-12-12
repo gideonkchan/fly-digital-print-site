@@ -5,7 +5,7 @@
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
 //   [--prefix mage_] [--po-methods purchaseorder]
 //   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
 import { lineOptions } from './php.mjs';
@@ -569,7 +569,9 @@ export function reportText(result) {
 export function writeOutputs(result, dir, { only = null } = {}) {
   mkdirSync(join(dir, 'history'), { recursive: true });
   const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
+  // No newsletter table: an older subscribers file is removed, so load never acts on stale rows.
   if (result.subscribers) writeFileSync(join(dir, 'subscribers.jsonl'), jsonl(result.subscribers));
+  else rmSync(join(dir, 'subscribers.jsonl'), { force: true });
   if (only === 'subscribers') {
     const r = Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter')));
     writeFileSync(join(dir, 'report-subscribers.txt'), reportText({ ...result, report: r }));

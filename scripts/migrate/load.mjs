@@ -107,6 +107,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
 
   // Emails subscribed through the newsletter (subscribers.jsonl) count as subscribed in every step, even when an older
   // customers.jsonl does not mark them, so no run unsubscribes them or forgets that they are subscribed (review, 12 Dec).
+  const customerKeys = new Set(customers.map((c) => c.key));
   const newsletterSubscribed = new Set(subscribers.filter((x) => x.subscribed !== false).map((x) => x.key));
   if (steps.includes('customers')) {
     for (const c0 of customers) {
@@ -114,6 +115,9 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       // The hash is of the file's own record, so adding subscribers.jsonl alone does not mark loaded customers as changed.
       const h = hash([customerInput(c0), c0.addresses]);
       const c = newsletterSubscribed.has(c0.key) && !c0.marketingSubscribed ? { ...c0, marketingSubscribed: true } : c0;
+      // A guest's consent comes only from newsletter rows with no customer id, which the subscribers step follows; so the
+      // customers step never unsubscribes a guest and keeps the state it found (review, 12 Dec).
+      const guestConsent = c0.source === 'guest';
       const known = state.get(k);
       if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
       const unchanged = known?.gid && known.hash === h;
@@ -173,7 +177,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
         }
         if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
         // Consent changes go through their own mutation, and only ever from subscribed to unsubscribed.
-        if (known.sub && !c.marketingSubscribed) {
+        if (known.sub && !c.marketingSubscribed && !guestConsent) {
           const u = (await api.gql(Q.consent, { input: { customerId: gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
           if (u.userErrors.length) { fail('customers', c.oldIds, `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
         }
@@ -191,7 +195,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
       // A customer left unchanged (a recheck) keeps the subscribed state it had; only an update or a create sets it.
-      state.set(k, { gid, hash: addrFailed ? null : h, sub: unchanged ? Boolean(known.sub) : Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
+      state.set(k, { gid, hash: addrFailed ? null : h, sub: unchanged || (known && guestConsent) ? Boolean(known.sub) : Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
     }
   }
 
@@ -218,6 +222,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       if (known?.gid && known.sub) { count('subscribers: skipped (already subscribed)'); continue; }
       if (dryRun) {
         if (known?.gid) { count('subscribers: would subscribe (customer already loaded)'); continue; }
+        if (steps.includes('customers') && customerKeys.has(sub.key)) { count('subscribers: subscribed when the customers step makes the guest'); continue; }
         const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
         count(found.length && !found[0].tags.includes('magento-import') ? 'subscribers: would leave as it is (customer was already in Shopify)' : 'subscribers: would create or match');
         continue;
@@ -246,7 +251,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       }
       const u = await subscribe(gid);
       if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
-      state.set(k, { ...(known ?? {}), gid, sub: true, ...(known?.gid ? {} : { newsletterOnly: true }) });
+      state.set(k, { ...(known ?? {}), gid, sub: true });
       count(known?.gid ? 'subscribers: subscribed (customer already loaded)' : 'subscribers: subscribed (found in Shopify from an earlier run)');
     }
   }
