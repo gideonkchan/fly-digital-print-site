@@ -127,7 +127,8 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
         if (unchanged) {
           // Reads Shopify's addresses, so the dry run shows how many a recheck would add before anything is written.
           const have = await shopifyAddressKeys(api, known.gid);
-          if (!have) { fail('customers', c.oldIds, 'not found in Shopify', null); continue; }
+          // A dry run counts it and writes nothing, not even errors.jsonl (review of #59).
+          if (!have) { count('customers: would fail (not found in Shopify)'); continue; }
           const add = c.addresses.filter((a) => !have.has(addrKey(a)) && have.add(addrKey(a))).length;
           if (add) { count('addresses: would create', add); count('customers: would get an address'); }
         }
@@ -192,6 +193,8 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
         if (have.has(addrKey(a))) continue;
         const r = (await api.gql(Q.addressCreate, { customerId: gid, address: addressInput(a), setAsDefault: first })).customerAddressCreate;
         first = false;
+        // Shopify's own duplicate test is looser than addrKey (12 Dec: one address refused as already there): it is present.
+        if (r.userErrors.length && r.userErrors.every((e) => /already exists/i.test(e.message ?? ''))) { count('addresses: already in Shopify (Shopify matched it)'); have.add(addrKey(a)); continue; }
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
       // A customer left unchanged (a recheck) keeps the subscribed state it had; only an update or a create sets it.

@@ -47,7 +47,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       const c = S.customers.get(v.input.id); Object.assign(c, { ...v.input, email: c.email }); return { customerUpdate: { customer: { id: c.id }, userErrors: [] } };
     }
     if (query.includes('customerEmailMarketingConsentUpdate(')) { const c = S.customers.get(v.input.customerId); c.emailMarketingConsent = v.input.emailMarketingConsent; return { customerEmailMarketingConsentUpdate: { customer: { id: c.id }, userErrors: [] } }; }
-    if (query.includes('customerAddressCreate(')) { const c = S.customers.get(v.customerId); c.addresses.push(v.address); return { customerAddressCreate: { address: { id: gid('MailingAddress') }, userErrors: [] } }; }
+    if (query.includes('customerAddressCreate(')) { const c = S.customers.get(v.customerId); if (S.addressExists?.(c, v.address)) return { customerAddressCreate: { address: null, userErrors: err('address', 'Address already exists') } }; c.addresses.push(v.address); return { customerAddressCreate: { address: { id: gid('MailingAddress') }, userErrors: [] } }; }
     if (query.includes('addressesV2')) {
       const c = S.customers.get(v.id);
       if (!c) return { customer: null };
