@@ -65,6 +65,15 @@ test('a phone another customer already holds is not dropped: it stays a failure'
   assert.equal(phoneRefused([]), false);
 });
 
+test('load.mjs refuses --recheck-addresses unless only the customers step runs', () => {
+  const t = setup();
+  try {
+    const r = t.run('load.mjs', ['--recheck-addresses']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /only with --steps customers/);
+  } finally { t.done(); }
+});
+
 test('verify.mjs stops with usage when the state folder has no ids.jsonl', () => {
   const t = setup();
   try {

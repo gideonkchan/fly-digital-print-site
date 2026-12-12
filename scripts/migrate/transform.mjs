@@ -9,6 +9,10 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
 import { lineOptions } from './php.mjs';
+
+// The old store adds each custom option's code to a line's SKU (401-1003-<option codes>); Shopify gets the product code
+// (401-1003), as the old admin shows it (spot check, 12 Dec). A SKU in another form is kept as it is.
+export const shortSku = (sku) => /^(\d{3}-\d{4}[A-Z]?)-/.exec(sku ?? '')?.[1] ?? sku;
 import { pathToFileURL } from 'node:url';
 
 export const CREDIT_CAP_CENTS = 1_500_000; // Shopify: $15,000 per store-credit account
@@ -382,7 +386,9 @@ export function transform(tables, opts = {}) {
       const parts = kids.length && i.product_type === 'bundle' ? [{ label: 'Includes', value: kids.map((k) => `${Number(k.qty_ordered)} x ${k.name}`).join('; ') }] : [];
       const unit = cents(i.base_price);
       const even = Number.isInteger(qty) && qty > 0 && unit * qty === row;
-      lines.push({ oldItemId: String(i.item_id), title: i.name, sku: i.sku, quantity: even ? qty : 1, unitCents: even ? unit : row, rowCents: row, qtyOrdered: String(qty), properties: [...options, ...parts, ...(even ? [] : [{ label: 'Quantity ordered', value: String(qty) }])] });
+      const sku = shortSku(i.sku);
+      if (sku !== i.sku) count('order lines: SKU shortened to the product code');
+      lines.push({ oldItemId: String(i.item_id), title: i.name, sku, quantity: even ? qty : 1, unitCents: even ? unit : row, rowCents: row, qtyOrdered: String(qty), properties: [...options, ...parts, ...(even ? [] : [{ label: 'Quantity ordered', value: String(qty) }])] });
     }
     const sub = lines.reduce((s, l) => s + l.rowCents, 0);
     let ship = cents(o.base_shipping_amount);
