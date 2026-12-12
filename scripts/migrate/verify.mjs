@@ -48,17 +48,15 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   check('customers: no one has two accounts', dupes === 0, `${dupes} with more than one`);
   // Newsletter-only subscribers: in Shopify and marked as subscribed, except anyone who was in Shopify before the move.
   const subs = subscribers.filter((x) => !state.get(`customer:${x.key}`)?.preexisting);
-  let notSubscribed = 0;
+  const consentOf = new Map();
   const subMissing = (await settle(subs, async (x) => {
     const nodes = (await api.gql(Q.subscriber, { q: `email:"${x.email}"` })).customers.nodes;
+    consentOf.set(x.key, nodes.length === 1 ? nodes[0].emailMarketingConsent?.marketingState : nodes.length ? 'more than one account' : null);
     return nodes.length === 0;
   })).length;
-  for (const x of subs) {
-    const nodes = (await api.gql(Q.subscriber, { q: `email:"${x.email}"` })).customers.nodes;
-    if (nodes.length && nodes[0].emailMarketingConsent?.marketingState !== 'SUBSCRIBED') notSubscribed++;
-  }
+  const notSubscribed = subs.filter((x) => consentOf.get(x.key) && consentOf.get(x.key) !== 'SUBSCRIBED').length;
   check('subscribers: every one is in Shopify', subMissing === 0, `${subs.length - subMissing}/${subs.length}`);
-  check('subscribers: every one is marked as subscribed', notSubscribed === 0, `${notSubscribed} not subscribed`);
+  check('subscribers: every one is marked as subscribed, with one account', notSubscribed === 0, `${notSubscribed} not subscribed or with more than one account`);
   // A company whose customer was in Shopify before the move is held for the owner (load.mjs): named, not counted as missing.
   const isHeld = (key) => Boolean(state.get(`customer:${key}`)?.preexisting) && !state.get(`company:${key}`)?.gid;
   const held = companies.filter((co) => isHeld(co.customerKey));

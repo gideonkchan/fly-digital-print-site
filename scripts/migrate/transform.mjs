@@ -555,7 +555,11 @@ export function writeOutputs(result, dir, { only = null } = {}) {
   mkdirSync(join(dir, 'history'), { recursive: true });
   const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
   writeFileSync(join(dir, 'subscribers.jsonl'), jsonl(result.subscribers));
-  if (only === 'subscribers') return;
+  if (only === 'subscribers') {
+    const r = Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter')));
+    writeFileSync(join(dir, 'report-subscribers.txt'), reportText({ ...result, report: r }));
+    return;
+  }
   writeFileSync(join(dir, 'customers.jsonl'), jsonl(result.customers));
   writeFileSync(join(dir, 'companies.jsonl'), jsonl(result.companies));
   writeFileSync(join(dir, 'credit.jsonl'), jsonl(result.credit));
@@ -573,7 +577,7 @@ function arg(name, def) {
 
 // Compared as URLs so it also holds on Windows (backslashes, drive letter).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [dump, dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
+  const [dump, dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !((all[i - 1] ?? '').startsWith('--') && !(all[i - 1] ?? '').includes('=')));
   if (!dump || !dir) { console.error('usage: transform.mjs <dump.sql> <out-dir> [options]'); process.exit(2); }
   if (!arg('--as-of')) { console.error('--as-of "YYYY-MM-DD HH:MM:SS" (the export time) is required'); process.exit(2); }
   const result = transformFile(dump, {
@@ -583,8 +587,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   });
   // --only subscribers writes subscribers.jsonl alone and leaves the other clean files as they are (12 Dec: the store
   // is already loaded from them).
-  const only = arg('--only');
-  if (only && only !== 'subscribers') { console.error('--only takes: subscribers'); process.exit(2); }
+  const onlyFlag = process.argv.some((a) => a === '--only' || a.startsWith('--only='));
+  const only = onlyFlag ? (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? arg('--only')) : null;
+  if (onlyFlag && only !== 'subscribers') { console.error('--only takes: subscribers'); process.exit(2); }
   writeOutputs(result, dir, { only });
   process.stdout.write(only ? reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter'))) }) : reportText(result)); // counts and totals only
 }

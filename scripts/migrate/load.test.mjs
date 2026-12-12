@@ -64,7 +64,7 @@ test('refundInput: card first, then credit, within what each payment and line ha
 });
 
 // --- Resume and real-API behaviour (review of PR #43)
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
@@ -364,9 +364,21 @@ test('newsletter-only subscribers: added to a store already loaded, then kept su
     assert.equal(reader.firstName, undefined);
     assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
     assert.equal((await run({ steps: ['subscribers'] }))['subscribers: skipped (already subscribed)'], 2);
-    // A plain re-run with the old customers file leaves the guest subscribed.
-    await run();
+    // A plain re-run with the old customers file leaves the guest subscribed, even when the guest's record must be
+    // updated (an earlier address failure leaves no hash), and a recheck keeps it marked as subscribed (review, 12 Dec).
+    const st = stateStore(join(dir, 'state'));
+    const { k: _k, ...g } = st.get(`customer:${guestEmail}`);
+    st.set(`customer:${guestEmail}`, { ...g, hash: null });
+    const upd = await run();
+    assert.equal(upd['customers: updated'], 1, JSON.stringify(upd));
     assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    await run({ steps: ['customers'], recheckAddresses: true });
+    assert.equal(stateStore(join(dir, 'state')).get(`customer:${guestEmail}`).sub, true);
+    // Unsubscribed in Shopify since: the next run does not subscribe them again.
+    byEmail(guestEmail).emailMarketingConsent = { marketingState: 'UNSUBSCRIBED' };
+    assert.equal((await run())['subscribers: skipped (already subscribed)'], 2);
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
+    byEmail(guestEmail).emailMarketingConsent = { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' };
     // The switch: a full transform marks the guest as subscribed; the reload keeps both subscribed and adds no one twice.
     writeOutputs(transformFile(join(dir, 'after.sql'), opts), clean);
     const sw = await run();
@@ -376,7 +388,37 @@ test('newsletter-only subscribers: added to a store already loaded, then kept su
     const v = await check();
     assert.equal(v.ok, true, v.lines.join('\n'));
     assert.ok(v.lines.includes('PASS subscribers: every one is in Shopify (2/2)'), v.lines.join('\n'));
-    assert.ok(v.lines.includes('PASS subscribers: every one is marked as subscribed (0 not subscribed)'), v.lines.join('\n'));
+    assert.ok(v.lines.includes('PASS subscribers: every one is marked as subscribed, with one account (0 not subscribed or with more than one account)'), v.lines.join('\n'));
+    // Gone from the old store's newsletter: the newsletter-only customer is unsubscribed; the guest is left to its own record.
+    writeFileSync(join(dir, 'gone.sql'), writeDump({ ...T, newsletter_subscriber: T.newsletter_subscriber.filter((n) => n.subscriber_id !== 901) }));
+    writeOutputs(transformFile(join(dir, 'gone.sql'), opts), clean);
+    const goneDry = await run({ steps: ['subscribers'], dryRun: true });
+    assert.equal(goneDry['subscribers: would unsubscribe (no longer subscribed on the old store)'], 1, JSON.stringify(goneDry));
+    const gone = await run();
+    assert.equal(gone['subscribers: unsubscribed (no longer subscribed on the old store)'], 1, JSON.stringify(gone));
+    assert.equal(reader.emailMarketingConsent.marketingState, 'UNSUBSCRIBED');
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    assert.equal((await run())['subscribers: unsubscribed (no longer subscribed on the old store)'], undefined);
     assert.deepEqual(fake.S.emails, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('subscribers: a customer already in Shopify before the move is left as it is; no subscribers file unsubscribes no one', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'subs2-'));
+  try {
+    const clean = join(dir, 'clean');
+    mkdirSync(clean, { recursive: true });
+    for (const f of ['customers', 'companies', 'credit', 'orders-24m']) writeFileSync(join(clean, `${f}.jsonl`), '');
+    writeFileSync(join(clean, 'subscribers.jsonl'), JSON.stringify({ key: 'own@example.com', email: 'own@example.com', guest: false }) + '\n');
+    const fake = fakeShopify();
+    const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
+    await api.gql('mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }', { input: { email: 'own@example.com', tags: ['vip'] } });
+    const run = (o = {}) => load({ api, clean, state: stateStore(join(dir, 'state')), wait: noWait, log: quiet, ...o });
+    assert.equal((await run())['subscribers: left as it was (customer was already in Shopify)'], 1);
+    assert.equal([...fake.S.customers.values()][0].emailMarketingConsent, undefined);
+    rmSync(join(clean, 'subscribers.jsonl'));
+    const st = stateStore(join(dir, 'state'));
+    st.set('customer:gone@example.com', { gid: 'gid://shopify/Customer/x', sub: true, newsletterOnly: true });
+    assert.equal((await run())['subscribers: unsubscribed (no longer subscribed on the old store)'], undefined);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

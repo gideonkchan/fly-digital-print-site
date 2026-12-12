@@ -18,6 +18,7 @@ export function stateStore(dir) {
   const ids = new Map(readJsonl(idsPath).map((r) => [r.k, r]));
   return {
     get: (k) => ids.get(k),
+    all: () => [...ids.values()],
     set(k, rec) { const r = { k, ...rec }; ids.set(k, r); appendFileSync(idsPath, JSON.stringify(r) + '\n'); },
     error(kind, old, detail) { appendFileSync(join(dir, 'errors.jsonl'), JSON.stringify({ at: new Date().toISOString(), kind, old, detail }) + '\n'); },
   };
@@ -105,10 +106,15 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
     }
   }
 
+  // Emails subscribed through the newsletter (subscribers.jsonl) count as subscribed in every step, even when an older
+  // customers.jsonl does not mark them, so no run unsubscribes them or forgets that they are subscribed (review, 12 Dec).
+  const newsletterSubscribed = new Set(subscribers.map((x) => x.key));
   if (steps.includes('customers')) {
-    for (const c of customers) {
-      const k = `customer:${c.key}`;
-      const h = hash([customerInput(c), c.addresses]);
+    for (const c0 of customers) {
+      const k = `customer:${c0.key}`;
+      // The hash is of the file's own record, so adding subscribers.jsonl does not mark loaded customers as changed.
+      const h = hash([customerInput(c0), c0.addresses]);
+      const c = newsletterSubscribed.has(c0.key) && !c0.marketingSubscribed ? { ...c0, marketingSubscribed: true } : c0;
       const known = state.get(k);
       if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
       const unchanged = known?.gid && known.hash === h;
@@ -203,7 +209,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       let gid = known?.gid;
       if (!gid) {
         const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
-        if (found.length > 1) { fail('subscribers', ['newsletter'], 'more than one account with this email in Shopify', null); continue; }
+        if (found.length > 1) { fail('subscribers', [sub.key], 'more than one account with this email in Shopify', null); continue; }
         if (found.length && !found[0].tags.includes('magento-import')) {
           state.set(k, { gid: found[0].id, preexisting: true });
           count('subscribers: left as it was (customer was already in Shopify)');
@@ -216,16 +222,31 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
             emailMarketingConsent: { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' },
             metafields: [{ namespace: 'migration', key: 'old_ids', type: 'single_line_text_field', value: 'newsletter' }],
           } })).customerCreate;
-          if (r.userErrors.length) { fail('subscribers', ['newsletter'], errorCodes(r.userErrors), r.userErrors); continue; }
-          state.set(k, { gid: r.customer.id, sub: true });
+          if (r.userErrors.length) { fail('subscribers', [sub.key], errorCodes(r.userErrors), r.userErrors); continue; }
+          state.set(k, { gid: r.customer.id, sub: true, newsletterOnly: true });
           count('subscribers: created');
           continue;
         }
       }
       const u = await subscribe(gid);
-      if (u.userErrors.length) { fail('subscribers', ['newsletter'], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
-      state.set(k, { ...(known ?? {}), gid, sub: true });
+      if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+      state.set(k, { ...(known ?? {}), gid, sub: true, ...(known?.gid ? {} : { newsletterOnly: true }) });
       count(known?.gid ? 'subscribers: subscribed (customer already loaded)' : 'subscribers: subscribed (found in Shopify from an earlier run)');
+    }
+    // A newsletter-only customer no longer subscribed on the old store (gone from subscribers.jsonl, and not a customer
+    // there either) is unsubscribed in Shopify. Only when subscribers.jsonl exists, so a missing file never unsubscribes anyone.
+    if (existsSync(join(clean, 'subscribers.jsonl'))) {
+      const inCustomers = new Set(customers.map((c) => c.key));
+      for (const rec of state.all()) {
+        const email = rec.k.startsWith('customer:') ? rec.k.slice(9) : null;
+        if (!email || !rec.newsletterOnly || !rec.sub || newsletterSubscribed.has(email) || inCustomers.has(email)) continue;
+        if (dryRun) { count('subscribers: would unsubscribe (no longer subscribed on the old store)'); continue; }
+        const u = (await api.gql(Q.consent, { input: { customerId: rec.gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
+        if (u.userErrors.length) { fail('subscribers', [email], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+        const { k: _k, ...keep } = rec;
+        state.set(rec.k, { ...keep, sub: false });
+        count('subscribers: unsubscribed (no longer subscribed on the old store)');
+      }
     }
   }
 
@@ -519,7 +540,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
-  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
+  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,subscribers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
     includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), recheckAddresses: process.argv.includes('--recheck-addresses'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
   if (!arg('--orders-per-minute')) {
     // Development and trial stores take at most 5 new orders a minute.
