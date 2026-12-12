@@ -432,3 +432,34 @@ test('a line SKU loses the old store\'s option codes; option text is shown as ty
   assert.equal(decodeEntities('3/16&quot; &amp; 1&#47;8&#34; &#x27;x&#x27; &bogus;'), '3/16" & 1/8" \'x\' &bogus;');
   assert.deepEqual(lineOptions(serialize({ options: [{ label: 'Media &amp; size', value: '3/16&quot;', print_value: '3/16&quot;' }] })).options, [{ label: 'Media & size', value: '3/16"' }]);
 });
+
+test('newsletter rows with no customer id: an email-only subscriber, or the guest customer marked as subscribed', () => {
+  let guestEmail = null;
+  let accountEmail = null;
+  const r = run((T) => {
+    guestEmail = T.sales_flat_order.find((o) => !o.customer_id && o.customer_email).customer_email;
+    accountEmail = T.newsletter_subscriber.find((n) => String(n.subscriber_status) === '1').subscriber_email;
+    const accountId = T.newsletter_subscriber.find((n) => String(n.subscriber_status) === '1').customer_id;
+    T.newsletter_subscriber.push(
+      { subscriber_id: 901, customer_id: 0, subscriber_email: ' Only.Reader@Example.com ', subscriber_status: 1 },
+      { subscriber_id: 902, customer_id: 0, subscriber_email: 'only.reader@example.com', subscriber_status: 1 },
+      { subscriber_id: 903, customer_id: 0, subscriber_email: guestEmail.toUpperCase(), subscriber_status: 1 },
+      { subscriber_id: 904, customer_id: 0, subscriber_email: accountEmail, subscriber_status: 1 },
+      { subscriber_id: 905, customer_id: 0, subscriber_email: 'gone@example.com', subscriber_status: 3 },
+      { subscriber_id: 906, customer_id: 0, subscriber_email: 'not-an-email', subscriber_status: 1 },
+      { subscriber_id: 907, customer_id: accountId, subscriber_email: 'old.address@example.com', subscriber_status: 1 },
+      { subscriber_id: 908, customer_id: 99999, subscriber_email: 'deleted.account@example.com', subscriber_status: 1 },
+    );
+  });
+  assert.deepEqual(r.subscribers.map((x) => [x.email, x.guest]).sort(), [[guestEmail, true], ['only.reader@example.com', false]].sort());
+  assert.equal(r.customers.find((c) => c.key === guestEmail).marketingSubscribed, true);
+  assert.equal(r.report['subscribers: newsletter only, to load'], 2);
+  assert.equal(r.report['subscribers: of those, also a guest-order customer'], 1);
+  assert.equal(r.report['subscribers: already on an account'], 1);
+  assert.equal(r.report['subscribers: left out (same email twice)'], 1);
+  assert.equal(r.report['subscribers: left out (invalid email)'], 1);
+  const before = run();
+  assert.equal(r.report['subscribers: left out (customer id with no account loaded)'], (before.report['subscribers: left out (customer id with no account loaded)'] ?? 0) + 1);
+  assert.deepEqual(before.subscribers, []);
+  assert.ok(before.customers.filter((c) => c.source === 'guest').every((c) => !c.marketingSubscribed));
+});

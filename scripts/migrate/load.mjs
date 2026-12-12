@@ -86,10 +86,11 @@ function customerInput(c) {
   return input;
 }
 
-export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
+export async function load({ api, clean, state, steps = ['customers', 'subscribers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
   const R = {};
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const customers = readJsonl(join(clean, 'customers.jsonl'));
+  const subscribers = readJsonl(join(clean, 'subscribers.jsonl'));
   const companies = readJsonl(join(clean, 'companies.jsonl'));
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl'));
@@ -185,6 +186,46 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
       state.set(k, { gid, hash: addrFailed ? null : h, sub: Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
+    }
+  }
+
+  if (steps.includes('subscribers')) {
+    // Newsletter-only subscribers (owner's yes, 11 Dec): an email-only customer marked as subscribed, single opt-in, so
+    // Shopify sends no confirmation; a guest customer already loaded is marked as subscribed. Someone already marked
+    // subscribed is never touched again, so a later unsubscribe in Shopify stands.
+    const subscribe = async (gid) => (await api.gql(Q.consent, { input: { customerId: gid, emailMarketingConsent: { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' } } })).customerEmailMarketingConsentUpdate;
+    for (const sub of subscribers) {
+      const k = `customer:${sub.key}`;
+      const known = state.get(k);
+      if (known?.preexisting) { count('subscribers: left as it was (customer was already in Shopify)'); continue; }
+      if (known?.gid && known.sub) { count('subscribers: skipped (already subscribed)'); continue; }
+      if (dryRun) { count(known?.gid ? 'subscribers: would subscribe (customer already loaded)' : 'subscribers: would create or match'); continue; }
+      let gid = known?.gid;
+      if (!gid) {
+        const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
+        if (found.length > 1) { fail('subscribers', ['newsletter'], 'more than one account with this email in Shopify', null); continue; }
+        if (found.length && !found[0].tags.includes('magento-import')) {
+          state.set(k, { gid: found[0].id, preexisting: true });
+          count('subscribers: left as it was (customer was already in Shopify)');
+          continue;
+        }
+        if (found.length) gid = found[0].id;
+        else {
+          const r = (await api.gql(Q.customerCreate, { input: {
+            email: sub.email, tags: ['magento-import', 'newsletter-only'],
+            emailMarketingConsent: { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' },
+            metafields: [{ namespace: 'migration', key: 'old_ids', type: 'single_line_text_field', value: 'newsletter' }],
+          } })).customerCreate;
+          if (r.userErrors.length) { fail('subscribers', ['newsletter'], errorCodes(r.userErrors), r.userErrors); continue; }
+          state.set(k, { gid: r.customer.id, sub: true });
+          count('subscribers: created');
+          continue;
+        }
+      }
+      const u = await subscribe(gid);
+      if (u.userErrors.length) { fail('subscribers', ['newsletter'], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+      state.set(k, { ...(known ?? {}), gid, sub: true });
+      count(known?.gid ? 'subscribers: subscribed (customer already loaded)' : 'subscribers: subscribed (found in Shopify from an earlier run)');
     }
   }
 
@@ -456,7 +497,7 @@ function arg(name, def) {
   return i > 0 ? process.argv[i + 1] : def;
 }
 
-// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,companies,credit,orders]
+// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,subscribers,companies,credit,orders]
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
 //   [--recheck-addresses] (only with --steps customers: adds missing addresses to unchanged customers; try --dry-run first)
 // Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,

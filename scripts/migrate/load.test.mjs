@@ -325,3 +325,58 @@ test('a recheck reads every page of a customer\'s Shopify addresses and ignores 
     assert.equal(sc.addresses.length, 7);
   } finally { t.done(); }
 });
+
+test('newsletter-only subscribers: added to a store already loaded, then kept subscribed when the switch reloads with guests marked', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'subs-'));
+  try {
+    const T = buildSample();
+    writeFileSync(join(dir, 'before.sql'), writeDump(T));
+    const guestEmail = T.sales_flat_order.find((o) => !o.customer_id && o.customer_email).customer_email;
+    T.newsletter_subscriber.push(
+      { subscriber_id: 901, customer_id: 0, subscriber_email: 'only.reader@example.com', subscriber_status: 1 },
+      { subscriber_id: 902, customer_id: 0, subscriber_email: guestEmail, subscriber_status: 1 },
+    );
+    writeFileSync(join(dir, 'after.sql'), writeDump(T));
+    const opts = { asOf: SAMPLE_AS_OF, exemptTaxClasses: ['Resale Exempt'] };
+    const clean = join(dir, 'clean');
+    writeOutputs(transformFile(join(dir, 'before.sql'), opts), clean);
+    const fake = fakeShopify();
+    const api = client({ store: 'midas-print-test', token: 't', fetchImpl: fake.fetchImpl, wait: noWait });
+    const run = (o = {}) => load({ api, clean, state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait, log: quiet, ...o });
+    const check = () => verify({ api, clean, state: stateStore(join(dir, 'state')), includeInProgress: true, wait: noWait });
+    await run();
+    const byEmail = (e) => [...fake.S.customers.values()].find((c) => c.email === e);
+    assert.equal(byEmail(guestEmail).emailMarketingConsent, undefined);
+    // As on 12 Dec: only subscribers.jsonl is written; the other clean files stay as the store was loaded from them.
+    const customersBefore = readFileSync(join(clean, 'customers.jsonl'), 'utf8');
+    writeOutputs(transformFile(join(dir, 'after.sql'), opts), clean, { only: 'subscribers' });
+    assert.equal(readFileSync(join(clean, 'customers.jsonl'), 'utf8'), customersBefore);
+    const dry = await run({ steps: ['subscribers'], dryRun: true });
+    assert.equal(dry['subscribers: would create or match'], 1, JSON.stringify(dry));
+    assert.equal(dry['subscribers: would subscribe (customer already loaded)'], 1, JSON.stringify(dry));
+    assert.equal(byEmail('only.reader@example.com'), undefined);
+    const real = await run({ steps: ['subscribers'] });
+    assert.equal(real['subscribers: created'], 1, JSON.stringify(real));
+    assert.equal(real['subscribers: subscribed (customer already loaded)'], 1, JSON.stringify(real));
+    const reader = byEmail('only.reader@example.com');
+    assert.deepEqual(reader.emailMarketingConsent, { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' });
+    assert.deepEqual(reader.tags, ['magento-import', 'newsletter-only']);
+    assert.equal(reader.firstName, undefined);
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    assert.equal((await run({ steps: ['subscribers'] }))['subscribers: skipped (already subscribed)'], 2);
+    // A plain re-run with the old customers file leaves the guest subscribed.
+    await run();
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    // The switch: a full transform marks the guest as subscribed; the reload keeps both subscribed and adds no one twice.
+    writeOutputs(transformFile(join(dir, 'after.sql'), opts), clean);
+    const sw = await run();
+    assert.equal(sw['subscribers: skipped (already subscribed)'], 2, JSON.stringify(sw));
+    assert.equal(byEmail(guestEmail).emailMarketingConsent.marketingState, 'SUBSCRIBED');
+    assert.equal([...fake.S.customers.values()].filter((c) => c.email === 'only.reader@example.com').length, 1);
+    const v = await check();
+    assert.equal(v.ok, true, v.lines.join('\n'));
+    assert.ok(v.lines.includes('PASS subscribers: every one is in Shopify (2/2)'), v.lines.join('\n'));
+    assert.ok(v.lines.includes('PASS subscribers: every one is marked as subscribed (0 not subscribed)'), v.lines.join('\n'));
+    assert.deepEqual(fake.S.emails, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
