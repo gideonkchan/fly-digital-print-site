@@ -20,16 +20,22 @@ function parseValues(src, i, cols, rows) {
       const intro = /^_[a-z0-9]+\s*(?=')/i.exec(src.slice(i, i + 24)); // mysqldump 8: _binary '...'
       if (intro) i += intro[0].length;
       if (src[i] === "'") {
-        let s = '';
+        // Copies runs of plain text in one piece: adding a letter at a time made each value a chain of one-letter
+        // strings, many times the dump's size in memory (12 Dec: out of memory at 5.4 GB on the 386 MB export).
+        const parts = [];
         i++;
+        let start = i;
         for (;;) {
           const c = src[i];
           if (c === undefined) throw new Error('dump: unterminated string');
-          if (c === '\\') { const d = src[i + 1]; s += d in ESC ? ESC[d] : d; i += 2; continue; }
-          if (c === "'") { if (src[i + 1] === "'") { s += "'"; i += 2; continue; } i++; break; }
-          s += c; i++;
+          if (c === '\\') { parts.push(src.slice(start, i)); const d = src[i + 1]; parts.push(d in ESC ? ESC[d] : d); i += 2; start = i; continue; }
+          if (c === "'") {
+            if (src[i + 1] === "'") { parts.push(src.slice(start, i + 1)); i += 2; start = i; continue; }
+            parts.push(src.slice(start, i)); i++; break;
+          }
+          i++;
         }
-        vals.push(s);
+        vals.push(flat(parts.join('')));
       } else {
         let j = i;
         while (j < n && src[j] !== ',' && src[j] !== ')') j++;
@@ -53,12 +59,19 @@ function parseValues(src, i, cols, rows) {
 }
 
 const ident = (s) => s.replace(/^`|`$/g, '');
+// A copy that does not keep the whole statement it was cut from alive.
+const flat = (s) => (s.length > 12 ? Buffer.from(s, 'utf8').toString('utf8') : s);
 
 // Splits dump text into statements on ';' outside quotes and comments. Works chunk by chunk,
 // so a dump of any size is read without holding it in memory as one string. Each character is
 // handled with the next two in view, whichever chunk they are in.
 export function* splitStatements(chunks) {
-  let buf = '';
+  // The statement being read, kept as letters in an array and joined in blocks: adding a letter at a time to a
+  // string made a chain of one-letter strings, many times the dump's size in memory (12 Dec).
+  let cur = [];
+  let parts = [];
+  const add = (c) => { cur.push(c); if (cur.length >= 65536) { parts.push(cur.join('')); cur = []; } };
+  const take = () => { parts.push(cur.join('')); const st = parts.join(''); cur = []; parts = []; return st; };
   let q = null; // inside ' " or `
   let esc = false;
   let comment = null; // 'line' or 'block'
@@ -71,7 +84,7 @@ export function* splitStatements(chunks) {
     if (comment === 'line') { if (c === '\n') { comment = null; lineStart = true; } return; }
     if (comment === 'block') { if (c === '/' && prevStar) comment = null; prevStar = c === '*'; return; }
     if (q) {
-      buf += c;
+      add(c);
       if (esc) esc = false;
       else if (c === '\\' && q !== '`') esc = true;
       else if (c === q) q = null;
@@ -79,11 +92,11 @@ export function* splitStatements(chunks) {
     }
     // MySQL comments: '#' anywhere, '-- ' (two dashes then a space or line end) anywhere, '/* ... */'.
     if (c === '#' || (c === '-' && n1 === '-' && (lineStart || n2 === undefined || /\s/.test(n2)))) { comment = 'line'; return; }
-    if (c === '/' && n1 === '*') { comment = 'block'; prevStar = false; skip = 1; buf += ' '; return; }
+    if (c === '/' && n1 === '*') { comment = 'block'; prevStar = false; skip = 1; add(' '); return; }
     lineStart = c === '\n' || (lineStart && (c === ' ' || c === '\t' || c === '\r'));
-    if (c === "'" || c === '"' || c === '`') { q = c; buf += c; return; }
-    if (c === ';') { if (buf.trim()) out.push(buf.trim() + ';'); buf = ''; return; }
-    buf += c;
+    if (c === "'" || c === '"' || c === '`') { q = c; add(c); return; }
+    if (c === ';') { const st = take().trim(); if (st) out.push(st + ';'); return; }
+    add(c);
   }
   let a;
   let b;
@@ -102,7 +115,8 @@ export function* splitStatements(chunks) {
   if (started >= 1) step(a, started === 2 ? b : undefined, undefined);
   if (started === 2) step(b, undefined, undefined);
   while (out.length) yield out.shift();
-  if (buf.trim()) yield buf.trim() + ';';
+  const last = take().trim();
+  if (last) yield last + ';';
 }
 
 // Reads statements into { tableName: [ {col: value|null, ...}, ... ] }, with any table prefix removed.

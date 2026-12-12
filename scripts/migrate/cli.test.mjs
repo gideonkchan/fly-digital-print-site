@@ -129,3 +129,20 @@ test('load.mjs with no --steps runs the subscribers step; transform --only subsc
     assert.equal(l.status, 0, l.stdout + l.stderr);
   } finally { t.done(); }
 });
+
+test('a large dump is read in memory close to its size, not many times it (12 Dec: out of memory on the real export)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mem-'));
+  try {
+    // One 30 MB INSERT of made-up rows with long text, read with a 160 MB heap. Building strings a letter at a time
+    // needed several hundred MB for this.
+    const row = (i) => `(${i}, 'Made-up comment ${i} ${'x'.repeat(200)} it''s \\'quoted\\'', 'complete')`;
+    const rows = Array.from({ length: 120000 }, (_, i) => row(i));
+    writeFileSync(join(dir, 'big.sql'), 'INSERT INTO `sales_flat_order_status_history` (`entity_id`, `comment`, `status`) VALUES\n' + rows.join(',\n') + ';\n');
+    const code = `import { parseDumpFile } from ${JSON.stringify(pathToFileURL(join(here, 'sql.mjs')).href)};
+const t = parseDumpFile(${JSON.stringify(join(dir, 'big.sql'))});
+const r = t.sales_flat_order_status_history;
+if (r.length !== 120000 || !r[5].comment.endsWith("it's 'quoted'")) process.exit(3);`;
+    const res = spawnSync(process.execPath, ['--max-old-space-size=160', '--input-type=module', '-e', code], { encoding: 'utf8' });
+    assert.equal(res.status, 0, res.stderr.slice(0, 300));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
