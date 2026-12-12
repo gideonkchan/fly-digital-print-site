@@ -64,7 +64,7 @@ test('refundInput: card first, then credit, within what each payment and line ha
 });
 
 // --- Resume and real-API behaviour (review of PR #43)
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSample, SAMPLE_AS_OF } from './sample-export.mjs';
@@ -323,6 +323,23 @@ test('a recheck reads every page of a customer\'s Shopify addresses and ignores 
     const real = await run({ recheckAddresses: true });
     assert.equal(real['addresses: created'], 1, JSON.stringify(real));
     assert.equal(sc.addresses.length, 7);
+    // Shopify refuses an address it calls a duplicate of one it has: counted as present, the customer's hash is kept, and
+    // the next recheck tries it again only because addrKey still differs (12 Dec).
+    sc.addresses.pop();
+    t.fake.S.addressExists = () => true;
+    const dup = await run({ recheckAddresses: true });
+    assert.equal(dup['addresses: already in Shopify (Shopify matched it)'], 1, JSON.stringify(dup));
+    assert.equal(dup['addresses: failed (INVALID)'], undefined, JSON.stringify(dup));
+    assert.notEqual(stateStore(join(t.dir, 'state')).get(`customer:${c.key}`).hash, null);
+    // A customer deleted from Shopify: the dry run counts it and writes no error line.
+    t.fake.S.customers.delete(sc.id);
+    const errs = join(t.dir, 'state', 'errors.jsonl');
+    const before = existsSync(errs) ? readFileSync(errs, 'utf8') : '';
+    const gone = await run({ steps: ['customers'], recheckAddresses: true, dryRun: true });
+    assert.equal(gone['customers: would fail (not found in Shopify)'], 1, JSON.stringify(gone));
+    assert.equal(existsSync(errs) ? readFileSync(errs, 'utf8') : '', before);
+    const goneReal = await run({ steps: ['customers'], recheckAddresses: true });
+    assert.equal(goneReal['customers: failed (not found in Shopify)'], 1, JSON.stringify(goneReal));
   } finally { t.done(); }
 });
 
