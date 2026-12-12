@@ -299,3 +299,29 @@ test('the same street for another recipient is a second address; --recheck-addre
     assert.equal(sc.addresses.length, 2);
   } finally { t.done(); }
 });
+
+test('a recheck reads every page of a customer\'s Shopify addresses and ignores the zip format Shopify writes back', async () => {
+  const t = setup();
+  try {
+    const p = join(t.dir, 'clean', 'customers.jsonl');
+    const cs = readFileSync(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const c = cs.find((x) => x.addresses.length === 1);
+    for (let i = 0; i < 6; i++) c.addresses.push({ ...c.addresses[0], address1: `${i + 2} Made-up Lane`, zip: 'A1A1A1' });
+    writeFileSync(p, cs.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    await t.run();
+    const sc = [...t.fake.S.customers.values()].find((x) => x.email === c.email);
+    assert.equal(sc.addresses.length, 7);
+    // Shopify hands addresses back two to a page and with its own spacing in the zip.
+    t.fake.S.addressPageSize = 2;
+    t.fake.S.zipFormat = (z) => (z === 'A1A1A1' ? 'A1A 1A1' : z);
+    const run = (o) => load({ api: t.api, clean: join(t.dir, 'clean'), state: stateStore(join(t.dir, 'state')), includeInProgress: true, wait: noWait, log: quiet, ...o });
+    const dry = await run({ recheckAddresses: true, dryRun: true });
+    assert.equal(dry['addresses: would create'], undefined, JSON.stringify(dry));
+    sc.addresses.pop();
+    const dry2 = await run({ recheckAddresses: true, dryRun: true });
+    assert.equal(dry2['addresses: would create'], 1, JSON.stringify(dry2));
+    const real = await run({ recheckAddresses: true });
+    assert.equal(real['addresses: created'], 1, JSON.stringify(real));
+    assert.equal(sc.addresses.length, 7);
+  } finally { t.done(); }
+});

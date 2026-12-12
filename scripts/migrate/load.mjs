@@ -27,7 +27,7 @@ const Q = {
   customerByEmail: `query($q: String!) { customers(first: 2, query: $q) { nodes { id tags } } }`,
   customerCreate: `mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }`,
   customerUpdate: `mutation($input: CustomerInput!) { customerUpdate(input: $input) { customer { id } userErrors { field message } } }`,
-  customerAddresses: `query($id: ID!) { customer(id: $id) { addressesV2(first: 50) { nodes { firstName lastName address1 address2 city zip countryCodeV2 } } } }`,
+  customerAddresses: `query($id: ID!, $after: String) { customer(id: $id) { addressesV2(first: 250, after: $after) { nodes { firstName lastName address1 address2 city zip countryCodeV2 } pageInfo { hasNextPage endCursor } } } }`,
   addressCreate: `mutation($customerId: ID!, $address: MailingAddressInput!, $setAsDefault: Boolean) { customerAddressCreate(customerId: $customerId, address: $address, setAsDefault: $setAsDefault) { address { id } userErrors { field message } } }`,
   companyCreate: `mutation($input: CompanyCreateInput!) { companyCreate(input: $input) { company { id contactRoles(first: 5) { nodes { id name } } locations(first: 1) { nodes { id } } } userErrors { field message code } } }`,
   assignContact: `mutation($companyId: ID!, $customerId: ID!) { companyAssignCustomerAsContact(companyId: $companyId, customerId: $customerId) { companyContact { id } userErrors { field message code } } }`,
@@ -52,7 +52,22 @@ const addressInput = (a) => a && ({ firstName: a.firstName, lastName: a.lastName
 const companyAddress = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, address1: a.address1, address2: a.address2, city: a.city, zoneCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
 export { companyExternalId };
 // The recipient's name is part of an address: the same street for another person is a second address (spot check, 12 Dec).
-const addrKey = (a) => [a.firstName ?? '', a.lastName ?? '', a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
+// The zip is compared without spaces or dashes: Shopify writes some postcodes in its own format (dry run, 12 Dec).
+const addrKey = (a) => [a.firstName ?? '', a.lastName ?? '', a.address1, a.address2 ?? '', a.city, String(a.zip ?? '').replace(/[\s-]/g, ''), a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
+
+// Every address the customer has in Shopify, page by page: a customer can have more than one page of them (dry run, 12 Dec).
+// Null when the customer is no longer in Shopify.
+async function shopifyAddressKeys(api, id) {
+  const keys = new Set();
+  let after = null;
+  for (;;) {
+    const customer = (await api.gql(Q.customerAddresses, { id, after })).customer;
+    if (!customer) return null;
+    for (const a of customer.addressesV2.nodes) keys.add(addrKey({ ...a, countryCode: a.countryCodeV2 }));
+    if (!customer.addressesV2.pageInfo?.hasNextPage) return keys;
+    after = customer.addressesV2.pageInfo.endCursor;
+  }
+}
 
 // True when every error Shopify gave is about the phone field alone, and none says the phone is taken:
 // a phone held by another customer may mean a duplicate account, so that one stays a failure for the owner.
@@ -101,7 +116,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         count(unchanged ? 'customers: would recheck addresses' : known ? 'customers: would update' : 'customers: would create or match');
         if (unchanged) {
           // Reads Shopify's addresses, so the dry run shows how many a recheck would add before anything is written.
-          const have = new Set((await api.gql(Q.customerAddresses, { id: known.gid })).customer.addressesV2.nodes.map((a) => addrKey({ ...a, countryCode: a.countryCodeV2 })));
+          const have = await shopifyAddressKeys(api, known.gid);
+          if (!have) { fail('customers', c.oldIds, 'not found in Shopify', null); continue; }
           const add = c.addresses.filter((a) => !have.has(addrKey(a)) && have.add(addrKey(a))).length;
           if (add) { count('addresses: would create', add); count('customers: would get an address'); }
         }
@@ -158,7 +174,8 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         count('customers: updated');
       }
       // Addresses: add any not already there; nothing is ever deleted.
-      const have = new Set((await api.gql(Q.customerAddresses, { id: gid })).customer.addressesV2.nodes.map((a) => addrKey({ ...a, countryCode: a.countryCodeV2 })));
+      const have = await shopifyAddressKeys(api, gid);
+      if (!have) { fail('customers', c.oldIds, 'not found in Shopify', null); continue; }
       let first = have.size === 0;
       let addrFailed = false;
       for (const a of c.addresses) {

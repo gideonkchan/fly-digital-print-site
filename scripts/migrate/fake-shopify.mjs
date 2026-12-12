@@ -48,7 +48,13 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
     }
     if (query.includes('customerEmailMarketingConsentUpdate(')) { const c = S.customers.get(v.input.customerId); c.emailMarketingConsent = v.input.emailMarketingConsent; return { customerEmailMarketingConsentUpdate: { customer: { id: c.id }, userErrors: [] } }; }
     if (query.includes('customerAddressCreate(')) { const c = S.customers.get(v.customerId); c.addresses.push(v.address); return { customerAddressCreate: { address: { id: gid('MailingAddress') }, userErrors: [] } }; }
-    if (query.includes('addressesV2')) { const c = S.customers.get(v.id); return { customer: { addressesV2: { nodes: c.addresses.map((a) => ({ ...a, countryCodeV2: a.countryCode })) } } }; }
+    if (query.includes('addressesV2')) {
+      const c = S.customers.get(v.id);
+      if (!c) return { customer: null };
+      const all = c.addresses.map((a) => ({ ...a, zip: S.zipFormat ? S.zipFormat(a.zip) : a.zip, countryCodeV2: a.countryCode }));
+      const from = Number(v.after ?? 0); const size = S.addressPageSize ?? 250;
+      return { customer: { addressesV2: { nodes: all.slice(from, from + size), pageInfo: { hasNextPage: from + size < all.length, endCursor: String(from + size) } } } };
+    }
     if (query.includes('customerDelete(')) {
       const id = v.id;
       if ([...S.orders.values()].some((o) => o.customerId === id)) return { customerDelete: { deletedCustomerId: null, userErrors: err('id', 'has orders') } };
