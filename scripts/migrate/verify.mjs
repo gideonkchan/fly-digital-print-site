@@ -11,6 +11,7 @@ const month = (iso) => String(iso).slice(0, 7);
 
 const Q = {
   byEmail: `query($q: String!) { customers(first: 2, query: $q) { nodes { id } } }`,
+  subscriber: `query($q: String!) { customers(first: 2, query: $q) { nodes { id emailMarketingConsent { marketingState } } } }`,
   company: `query($q: String!) { companies(first: 5, query: $q) { nodes { externalId } } }`,
   balance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } ... on CompanyLocation { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } } }`,
   orders: `query($after: String) { orders(first: 250, after: $after, query: "tag:magento-import") { nodes { name processedAt totalPriceSet { shopMoney { amount } } totalRefundedSet { shopMoney { amount } } } pageInfo { hasNextPage endCursor } } }`,
@@ -32,6 +33,7 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   const check = (name, ok, detail = '') => lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
   const customers = readJsonl(join(clean, 'customers.jsonl'));
   const companies = readJsonl(join(clean, 'companies.jsonl'));
+  const subscribers = readJsonl(join(clean, 'subscribers.jsonl'));
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl')).filter((o) => includeInProgress || o.status !== 'in-progress');
 
@@ -44,6 +46,18 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   })).length;
   check('customers: every one is in Shopify', missing === 0, `${customers.length - missing}/${customers.length}`);
   check('customers: no one has two accounts', dupes === 0, `${dupes} with more than one`);
+  // Newsletter-only subscribers: in Shopify and marked as subscribed, except anyone who was in Shopify before the move.
+  // Checked before the store goes live: someone who unsubscribes in Shopify afterwards will show here as not subscribed.
+  const subs = subscribers.filter((x) => x.subscribed !== false && !state.get(`customer:${x.key}`)?.preexisting);
+  const consentOf = new Map();
+  const subMissing = (await settle(subs, async (x) => {
+    const nodes = (await api.gql(Q.subscriber, { q: `email:"${x.email}"` })).customers.nodes;
+    consentOf.set(x.key, nodes.length === 1 ? nodes[0].emailMarketingConsent?.marketingState : nodes.length ? 'more than one account' : null);
+    return nodes.length === 0;
+  })).length;
+  const notSubscribed = subs.filter((x) => consentOf.get(x.key) && consentOf.get(x.key) !== 'SUBSCRIBED').length;
+  check('subscribers: every one is in Shopify', subMissing === 0, `${subs.length - subMissing}/${subs.length}`);
+  check('subscribers: every one is marked as subscribed, with one account', notSubscribed === 0, `${notSubscribed} not subscribed or with more than one account`);
   // A company whose customer was in Shopify before the move is held for the owner (load.mjs): named, not counted as missing.
   const isHeld = (key) => Boolean(state.get(`customer:${key}`)?.preexisting) && !state.get(`company:${key}`)?.gid;
   const held = companies.filter((co) => isHeld(co.customerKey));

@@ -5,7 +5,7 @@
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
 //   [--prefix mage_] [--po-methods purchaseorder]
 //   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
 import { lineOptions } from './php.mjs';
@@ -484,6 +484,38 @@ export function transform(tables, opts = {}) {
     sum24 += grand;
   }
   const guests = [...guestCustomers.values()];
+  // Newsletter rows with no customer id (owner's yes, 11 Dec): each subscribed email that is not an account becomes an
+  // email-only customer marked as subscribed, or, if it placed a guest order, that guest customer is marked as subscribed.
+  // An email whose rows say unsubscribed (status 3) and none subscribed is listed too, with subscribed: false, so load
+  // unsubscribes it from what the data says, never from a row going missing (review, 12 Dec).
+  // Null when the export has no newsletter table, so no subscribers file is written at all.
+  let subscribers = null;
+  if (tables.newsletter_subscriber) {
+    subscribers = [];
+    const byEmail = new Map();
+    for (const n of tables.newsletter_subscriber) {
+      const st = String(n.subscriber_status);
+      if (st !== '1' && st !== '3') continue;
+      const e = normEmail(n.subscriber_email);
+      if (String(n.customer_id ?? '0') !== '0' && n.customer_id !== '') {
+        if (st === '1' && !customerByAccount.has(String(n.customer_id))) count('subscribers: left out (customer id with no account loaded)');
+        continue;
+      }
+      if (!validEmail(e)) { if (st === '1') count('subscribers: left out (invalid email)'); continue; }
+      const rec = byEmail.get(e) ?? { sub: false, unsub: false, rows: 0 };
+      rec.rows++;
+      if (st === '1') rec.sub = true; else rec.unsub = true;
+      byEmail.set(e, rec);
+    }
+    for (const [e, rec] of byEmail) {
+      if (rec.rows > 1) count('subscribers: emails on more than one newsletter row');
+      if (customerByKey.has(e)) { if (rec.sub) count('subscribers: already on an account'); continue; }
+      if (heldEmails.has(e)) { if (rec.sub) count('subscribers: left out (customer held back)'); continue; }
+      const guest = guestCustomers.get(e);
+      if (guest && rec.sub) guest.marketingSubscribed = true;
+      subscribers.push({ key: e, email: e, guest: Boolean(guest), subscribed: rec.sub });
+    }
+  }
   const companies = customers.filter((c) => c.isCompany).map((c) => ({ customerKey: c.key, name: c.company || `${c.firstName} ${c.lastName}`.trim(), location: { shipping: c.defaultShipping, billing: c.addresses[0] ?? null }, taxExempt: c.taxExempt }));
   const credit = customers.filter((c) => c.creditCents).map((c) => ({ customerKey: c.key, cents: c.creditCents, oldIds: c.oldIds, target: c.isCompany ? 'companyLocation' : 'customer' }));
 
@@ -493,6 +525,11 @@ export function transform(tables, opts = {}) {
   R['customers: tax-exempt'] = customers.filter((c) => c.taxExempt).length;
   R['customers: inactive-24m'] = customers.filter((c) => c.tags.includes('inactive-24m')).length;
   R['customers: subscribed to emails'] = customers.filter((c) => c.marketingSubscribed).length;
+  if (subscribers) {
+    R['subscribers: newsletter only, to load'] = subscribers.filter((x) => x.subscribed).length;
+    R['subscribers: of those, also a guest-order customer'] = subscribers.filter((x) => x.subscribed && x.guest).length;
+    R['subscribers: unsubscribed on the old store (listed so Shopify matches)'] = subscribers.filter((x) => !x.subscribed).length;
+  }
   for (const n of tables.newsletter_subscriber ?? []) count(`check: newsletter rows with status ${/^\d{1,2}$/.test(String(n.subscriber_status)) ? String(n.subscriber_status) : 'other'}${String(n.customer_id ?? '0') === '0' ? ', no customer id' : ''}`);
   R['companies: to load (purchase-order customers)'] = companies.length;
   R['credit: customers with a balance to load'] = credit.length;
@@ -503,7 +540,7 @@ export function transform(tables, opts = {}) {
   R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
   for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);
   for (const [name, n] of countBy([...groups.values()].map((g) => g.taxClass))) R[`tax class seen: "${name}" (groups)`] = n;
-  return { customers: [...customers, ...guests], companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
+  return { customers: [...customers, ...guests], subscribers, companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
 }
 
 function countBy(list) {
@@ -529,9 +566,17 @@ export function reportText(result) {
   return lines.join('\n') + '\n';
 }
 
-export function writeOutputs(result, dir) {
+export function writeOutputs(result, dir, { only = null } = {}) {
   mkdirSync(join(dir, 'history'), { recursive: true });
   const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
+  // No newsletter table: an older subscribers file is removed, so load never acts on stale rows.
+  if (result.subscribers) writeFileSync(join(dir, 'subscribers.jsonl'), jsonl(result.subscribers));
+  else rmSync(join(dir, 'subscribers.jsonl'), { force: true });
+  if (only === 'subscribers') {
+    const r = Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter')));
+    writeFileSync(join(dir, 'report-subscribers.txt'), reportText({ ...result, report: r }));
+    return;
+  }
   writeFileSync(join(dir, 'customers.jsonl'), jsonl(result.customers));
   writeFileSync(join(dir, 'companies.jsonl'), jsonl(result.companies));
   writeFileSync(join(dir, 'credit.jsonl'), jsonl(result.credit));
@@ -557,6 +602,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','),
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
-  writeOutputs(result, dir);
-  process.stdout.write(reportText(result)); // counts and totals only
+  // --only subscribers writes subscribers.jsonl alone and leaves the other clean files as they are (12 Dec: the store
+  // is already loaded from them).
+  const onlyFlag = process.argv.some((a) => a === '--only' || a.startsWith('--only='));
+  const only = onlyFlag ? arg('--only') : null;
+  if (onlyFlag && only !== 'subscribers') { console.error('write it as: --only subscribers'); process.exit(2); }
+  if (only && !result.subscribers) { console.error('STOP: the export has no newsletter_subscriber table'); process.exit(2); }
+  writeOutputs(result, dir, { only });
+  process.stdout.write(only ? reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter'))) }) : reportText(result)); // counts and totals only
 }

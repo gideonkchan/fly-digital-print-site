@@ -86,10 +86,11 @@ function customerInput(c) {
   return input;
 }
 
-export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
+export async function load({ api, clean, state, steps = ['customers', 'subscribers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
   const R = {};
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const customers = readJsonl(join(clean, 'customers.jsonl'));
+  const subscribers = readJsonl(join(clean, 'subscribers.jsonl'));
   const companies = readJsonl(join(clean, 'companies.jsonl'));
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl'));
@@ -104,10 +105,19 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
     }
   }
 
+  // Emails subscribed through the newsletter (subscribers.jsonl) count as subscribed in every step, even when an older
+  // customers.jsonl does not mark them, so no run unsubscribes them or forgets that they are subscribed (review, 12 Dec).
+  const customerKeys = new Set(customers.map((c) => c.key));
+  const newsletterSubscribed = new Set(subscribers.filter((x) => x.subscribed !== false).map((x) => x.key));
   if (steps.includes('customers')) {
-    for (const c of customers) {
-      const k = `customer:${c.key}`;
-      const h = hash([customerInput(c), c.addresses]);
+    for (const c0 of customers) {
+      const k = `customer:${c0.key}`;
+      // The hash is of the file's own record, so adding subscribers.jsonl alone does not mark loaded customers as changed.
+      const h = hash([customerInput(c0), c0.addresses]);
+      const c = newsletterSubscribed.has(c0.key) && !c0.marketingSubscribed ? { ...c0, marketingSubscribed: true } : c0;
+      // A guest's consent comes only from newsletter rows with no customer id, which the subscribers step follows; so the
+      // customers step never unsubscribes a guest and keeps the state it found (review, 12 Dec).
+      const guestConsent = c0.source === 'guest';
       const known = state.get(k);
       if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
       const unchanged = known?.gid && known.hash === h;
@@ -167,7 +177,7 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         }
         if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
         // Consent changes go through their own mutation, and only ever from subscribed to unsubscribed.
-        if (known.sub && !c.marketingSubscribed) {
+        if (known.sub && !c.marketingSubscribed && !guestConsent) {
           const u = (await api.gql(Q.consent, { input: { customerId: gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
           if (u.userErrors.length) { fail('customers', c.oldIds, `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
         }
@@ -184,7 +194,65 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         first = false;
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
-      state.set(k, { gid, hash: addrFailed ? null : h, sub: Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
+      // A customer left unchanged (a recheck) keeps the subscribed state it had; only an update or a create sets it.
+      state.set(k, { gid, hash: addrFailed ? null : h, sub: unchanged || (known && guestConsent) ? Boolean(known.sub) : Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
+    }
+  }
+
+  if (steps.includes('subscribers')) {
+    // Newsletter-only subscribers (owner's yes, 11 Dec): an email-only customer marked as subscribed, single opt-in, so
+    // Shopify sends no confirmation; a guest customer already loaded is marked as subscribed. Someone already marked
+    // subscribed is never touched again, so a later unsubscribe in Shopify stands.
+    const subscribe = async (gid) => (await api.gql(Q.consent, { input: { customerId: gid, emailMarketingConsent: { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' } } })).customerEmailMarketingConsentUpdate;
+    for (const sub of subscribers) {
+      const k = `customer:${sub.key}`;
+      const known = state.get(k);
+      if (known?.preexisting) { count('subscribers: left as it was (customer was already in Shopify)'); continue; }
+      if (sub.subscribed === false) {
+        // Unsubscribed on the old store: only someone this move marked as subscribed is unsubscribed.
+        if (!known?.gid || !known.sub) continue;
+        if (dryRun) { count('subscribers: would unsubscribe (unsubscribed on the old store)'); continue; }
+        const u = (await api.gql(Q.consent, { input: { customerId: known.gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
+        if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+        const { k: _k, ...keep } = known;
+        state.set(k, { ...keep, sub: false });
+        count('subscribers: unsubscribed (unsubscribed on the old store)');
+        continue;
+      }
+      if (known?.gid && known.sub) { count('subscribers: skipped (already subscribed)'); continue; }
+      if (dryRun) {
+        if (known?.gid) { count('subscribers: would subscribe (customer already loaded)'); continue; }
+        if (steps.includes('customers') && customerKeys.has(sub.key)) { count('subscribers: subscribed when the customers step makes the guest'); continue; }
+        const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
+        count(found.length && !found[0].tags.includes('magento-import') ? 'subscribers: would leave as it is (customer was already in Shopify)' : 'subscribers: would create or match');
+        continue;
+      }
+      let gid = known?.gid;
+      if (!gid) {
+        const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
+        if (found.length > 1) { fail('subscribers', [sub.key], 'more than one account with this email in Shopify', null); continue; }
+        if (found.length && !found[0].tags.includes('magento-import')) {
+          state.set(k, { gid: found[0].id, preexisting: true });
+          count('subscribers: left as it was (customer was already in Shopify)');
+          continue;
+        }
+        if (found.length) gid = found[0].id;
+        else {
+          const r = (await api.gql(Q.customerCreate, { input: {
+            email: sub.email, tags: ['magento-import', 'newsletter-only'],
+            emailMarketingConsent: { marketingState: 'SUBSCRIBED', marketingOptInLevel: 'SINGLE_OPT_IN' },
+            metafields: [{ namespace: 'migration', key: 'old_ids', type: 'single_line_text_field', value: 'newsletter' }],
+          } })).customerCreate;
+          if (r.userErrors.length) { fail('subscribers', [sub.key], errorCodes(r.userErrors), r.userErrors); continue; }
+          state.set(k, { gid: r.customer.id, sub: true, newsletterOnly: true });
+          count('subscribers: created');
+          continue;
+        }
+      }
+      const u = await subscribe(gid);
+      if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+      state.set(k, { ...(known ?? {}), gid, sub: true });
+      count(known?.gid ? 'subscribers: subscribed (customer already loaded)' : 'subscribers: subscribed (found in Shopify from an earlier run)');
     }
   }
 
@@ -456,7 +524,7 @@ function arg(name, def) {
   return i > 0 ? process.argv[i + 1] : def;
 }
 
-// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,companies,credit,orders]
+// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,subscribers,companies,credit,orders]
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
 //   [--recheck-addresses] (only with --steps customers: adds missing addresses to unchanged customers; try --dry-run first)
 // Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,
@@ -478,7 +546,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
-  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
+  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,subscribers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
     includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), recheckAddresses: process.argv.includes('--recheck-addresses'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
   if (!arg('--orders-per-minute')) {
     // Development and trial stores take at most 5 new orders a minute.
