@@ -18,7 +18,6 @@ export function stateStore(dir) {
   const ids = new Map(readJsonl(idsPath).map((r) => [r.k, r]));
   return {
     get: (k) => ids.get(k),
-    all: () => [...ids.values()],
     set(k, rec) { const r = { k, ...rec }; ids.set(k, r); appendFileSync(idsPath, JSON.stringify(r) + '\n'); },
     error(kind, old, detail) { appendFileSync(join(dir, 'errors.jsonl'), JSON.stringify({ at: new Date().toISOString(), kind, old, detail }) + '\n'); },
   };
@@ -108,11 +107,11 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
 
   // Emails subscribed through the newsletter (subscribers.jsonl) count as subscribed in every step, even when an older
   // customers.jsonl does not mark them, so no run unsubscribes them or forgets that they are subscribed (review, 12 Dec).
-  const newsletterSubscribed = new Set(subscribers.map((x) => x.key));
+  const newsletterSubscribed = new Set(subscribers.filter((x) => x.subscribed !== false).map((x) => x.key));
   if (steps.includes('customers')) {
     for (const c0 of customers) {
       const k = `customer:${c0.key}`;
-      // The hash is of the file's own record, so adding subscribers.jsonl does not mark loaded customers as changed.
+      // The hash is of the file's own record, so adding subscribers.jsonl alone does not mark loaded customers as changed.
       const h = hash([customerInput(c0), c0.addresses]);
       const c = newsletterSubscribed.has(c0.key) && !c0.marketingSubscribed ? { ...c0, marketingSubscribed: true } : c0;
       const known = state.get(k);
@@ -191,7 +190,8 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
         first = false;
         if (r.userErrors.length) { addrFailed = true; fail('addresses', c.oldIds, errorCodes(r.userErrors), r.userErrors); } else { count('addresses: created'); have.add(addrKey(a)); }
       }
-      state.set(k, { gid, hash: addrFailed ? null : h, sub: Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
+      // A customer left unchanged (a recheck) keeps the subscribed state it had; only an update or a create sets it.
+      state.set(k, { gid, hash: addrFailed ? null : h, sub: unchanged ? Boolean(known.sub) : Boolean(known?.sub && c.marketingSubscribed) || (!known && c.marketingSubscribed) });
     }
   }
 
@@ -204,8 +204,24 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       const k = `customer:${sub.key}`;
       const known = state.get(k);
       if (known?.preexisting) { count('subscribers: left as it was (customer was already in Shopify)'); continue; }
+      if (sub.subscribed === false) {
+        // Unsubscribed on the old store: only someone this move marked as subscribed is unsubscribed.
+        if (!known?.gid || !known.sub) continue;
+        if (dryRun) { count('subscribers: would unsubscribe (unsubscribed on the old store)'); continue; }
+        const u = (await api.gql(Q.consent, { input: { customerId: known.gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
+        if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
+        const { k: _k, ...keep } = known;
+        state.set(k, { ...keep, sub: false });
+        count('subscribers: unsubscribed (unsubscribed on the old store)');
+        continue;
+      }
       if (known?.gid && known.sub) { count('subscribers: skipped (already subscribed)'); continue; }
-      if (dryRun) { count(known?.gid ? 'subscribers: would subscribe (customer already loaded)' : 'subscribers: would create or match'); continue; }
+      if (dryRun) {
+        if (known?.gid) { count('subscribers: would subscribe (customer already loaded)'); continue; }
+        const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
+        count(found.length && !found[0].tags.includes('magento-import') ? 'subscribers: would leave as it is (customer was already in Shopify)' : 'subscribers: would create or match');
+        continue;
+      }
       let gid = known?.gid;
       if (!gid) {
         const found = (await api.gql(Q.customerByEmail, { q: `email:"${sub.email}"` })).customers.nodes;
@@ -232,21 +248,6 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       if (u.userErrors.length) { fail('subscribers', [sub.key], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
       state.set(k, { ...(known ?? {}), gid, sub: true, ...(known?.gid ? {} : { newsletterOnly: true }) });
       count(known?.gid ? 'subscribers: subscribed (customer already loaded)' : 'subscribers: subscribed (found in Shopify from an earlier run)');
-    }
-    // A newsletter-only customer no longer subscribed on the old store (gone from subscribers.jsonl, and not a customer
-    // there either) is unsubscribed in Shopify. Only when subscribers.jsonl exists, so a missing file never unsubscribes anyone.
-    if (existsSync(join(clean, 'subscribers.jsonl'))) {
-      const inCustomers = new Set(customers.map((c) => c.key));
-      for (const rec of state.all()) {
-        const email = rec.k.startsWith('customer:') ? rec.k.slice(9) : null;
-        if (!email || !rec.newsletterOnly || !rec.sub || newsletterSubscribed.has(email) || inCustomers.has(email)) continue;
-        if (dryRun) { count('subscribers: would unsubscribe (no longer subscribed on the old store)'); continue; }
-        const u = (await api.gql(Q.consent, { input: { customerId: rec.gid, emailMarketingConsent: { marketingState: 'UNSUBSCRIBED' } } })).customerEmailMarketingConsentUpdate;
-        if (u.userErrors.length) { fail('subscribers', [email], `consent ${errorCodes(u.userErrors)}`, u.userErrors); continue; }
-        const { k: _k, ...keep } = rec;
-        state.set(rec.k, { ...keep, sub: false });
-        count('subscribers: unsubscribed (no longer subscribed on the old store)');
-      }
     }
   }
 

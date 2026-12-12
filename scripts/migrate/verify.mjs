@@ -47,7 +47,8 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   check('customers: every one is in Shopify', missing === 0, `${customers.length - missing}/${customers.length}`);
   check('customers: no one has two accounts', dupes === 0, `${dupes} with more than one`);
   // Newsletter-only subscribers: in Shopify and marked as subscribed, except anyone who was in Shopify before the move.
-  const subs = subscribers.filter((x) => !state.get(`customer:${x.key}`)?.preexisting);
+  // Checked before the store goes live: someone who unsubscribes in Shopify afterwards will show here as not subscribed.
+  const subs = subscribers.filter((x) => x.subscribed !== false && !state.get(`customer:${x.key}`)?.preexisting);
   const consentOf = new Map();
   const subMissing = (await settle(subs, async (x) => {
     const nodes = (await api.gql(Q.subscriber, { q: `email:"${x.email}"` })).customers.nodes;

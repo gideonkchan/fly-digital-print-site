@@ -451,15 +451,17 @@ test('newsletter rows with no customer id: an email-only subscriber, or the gues
       { subscriber_id: 908, customer_id: 99999, subscriber_email: 'deleted.account@example.com', subscriber_status: 1 },
     );
   });
-  assert.deepEqual(r.subscribers.map((x) => [x.email, x.guest]).sort(), [[guestEmail, true], ['only.reader@example.com', false]].sort());
+  assert.deepEqual(r.subscribers.map((x) => [x.email, x.guest, x.subscribed]).sort(), [[guestEmail, true, true], ['only.reader@example.com', false, true], ['gone@example.com', false, false]].sort());
   assert.equal(r.customers.find((c) => c.key === guestEmail).marketingSubscribed, true);
   assert.equal(r.report['subscribers: newsletter only, to load'], 2);
   assert.equal(r.report['subscribers: of those, also a guest-order customer'], 1);
   assert.equal(r.report['subscribers: already on an account'], 1);
-  assert.equal(r.report['subscribers: left out (same email twice)'], 1);
+  assert.equal(r.report['subscribers: emails on more than one newsletter row'], 1);
+  assert.equal(r.report['subscribers: unsubscribed on the old store (listed so Shopify matches)'], 1);
   assert.equal(r.report['subscribers: left out (invalid email)'], 1);
   const before = run();
   assert.equal(r.report['subscribers: left out (customer id with no account loaded)'], (before.report['subscribers: left out (customer id with no account loaded)'] ?? 0) + 1);
   assert.deepEqual(before.subscribers, []);
+  assert.equal(run((T) => { delete T.newsletter_subscriber; }).subscribers, null);
   assert.ok(before.customers.filter((c) => c.source === 'guest').every((c) => !c.marketingSubscribed));
 });

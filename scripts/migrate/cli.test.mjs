@@ -115,9 +115,9 @@ test('load.mjs with no --steps runs the subscribers step; transform --only subsc
     writeFileSync(join(t.dir, 'after.sql'), writeDump(T));
     const customersBefore = readFileSync(join(t.dir, 'clean', 'customers.jsonl'), 'utf8');
     const tr = (args) => spawnSync(process.execPath, [join(here, 'transform.mjs'), join(t.dir, 'after.sql'), join(t.dir, 'clean'), '--as-of', SAMPLE_AS_OF, ...args], { encoding: 'utf8', timeout: 60000 });
-    for (const bad of [['--only'], ['--only=customers'], ['--only', 'orders']]) assert.equal(tr(bad).status, 2, `${bad.join(' ')} must stop`);
+    for (const bad of [['--only'], ['--only=subscribers'], ['--only', 'orders']]) assert.equal(tr(bad).status, 2, `${bad.join(' ')} must stop`);
     assert.equal(readFileSync(join(t.dir, 'clean', 'customers.jsonl'), 'utf8'), customersBefore);
-    const ok = tr(['--only=subscribers']);
+    const ok = tr(['--only', 'subscribers']);
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /^subscribers: newsletter only, to load: 1$/m, ok.stdout);
     assert.doesNotMatch(ok.stdout, /^orders:/m);
