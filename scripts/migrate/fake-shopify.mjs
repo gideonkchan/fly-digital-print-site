@@ -2,8 +2,9 @@
 // migration sends, keeps totals the way Shopify does, and records every request that would email someone.
 // Options make it stricter, like the real API: searchLag (a new record is not found by search for that many searches),
 // crashOnce (throw once on the first call whose query contains that text, as if the run stopped there);
-// crashAfter (the same, but the call takes effect first, as if the run stopped before reading the answer).
-export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, crashAfter = null, cancelLag = 0 } = {}) {
+// crashAfter (the same, but the call takes effect first, as if the run stopped before reading the answer);
+// refusePhones (phone numbers Shopify's own check refuses as invalid, though they look fine).
+export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, crashAfter = null, cancelLag = 0, refusePhones = [] } = {}) {
   let n = 0;
   const gid = (type) => `gid://shopify/${type}/${++n}`;
   const S = { customers: new Map(), companies: new Map(), locations: new Map(), orders: new Map(), emails: [], calls: 0, dev };
@@ -34,6 +35,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       const i = v.input;
       if ([...S.customers.values()].some((c) => c.email === i.email)) return { customerCreate: { customer: null, userErrors: err('email', 'taken') } };
       if (i.phone && [...S.customers.values()].some((c) => c.phone === i.phone)) return { customerCreate: { customer: null, userErrors: err('phone', 'taken') } };
+      if (i.phone && refusePhones.includes(i.phone)) return { customerCreate: { customer: null, userErrors: err('phone', 'Phone is invalid') } };
       const id = gid('Customer');
       S.customers.set(id, { id, ...i, addresses: [], credit: 0 });
       isNew(id);

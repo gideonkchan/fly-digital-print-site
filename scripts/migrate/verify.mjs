@@ -1,7 +1,8 @@
 // Reads Shopify back and checks it against the clean files (design §4). Prints PASS or FAIL per line, counts only.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { companyExternalId } from './load.mjs';
+import { pathToFileURL } from 'node:url';
+import { companyExternalId } from './keys.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readJsonl = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
@@ -118,4 +119,26 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   check('orders: totals by month to the cent', !badTotal.length, badTotal.length ? `differs in ${badTotal.join(', ')}` : `${months.length} months`);
   check('orders: net sales (after refunds) by month to the cent', !badNet.length, badNet.length ? `differs in ${badNet.join(', ')}` : `${months.length} months`);
   return { ok: lines.every((l) => !l.startsWith('FAIL')), lines };
+}
+
+// The check on its own, without loading anything (it only reads Shopify):
+// node scripts/migrate/verify.mjs --store <name> --clean <dir> --state <dir> [--token-file <file>] [--include-in-progress] [--skip-credit]
+// Prints PASS or FAIL per line, counts only; exits 0 when every line passes, 1 when one fails.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+  const store = arg('--store');
+  const clean = arg('--clean');
+  const stateDir = arg('--state');
+  if (!store || !clean || !stateDir) { console.error('usage: verify.mjs --store <name> --clean <dir> --state <dir> [--token-file <file>]'); process.exit(2); }
+  if (process.argv.includes('--token-file') && !arg('--token-file')) { console.error('--token-file needs a file name'); process.exit(2); }
+  if (!existsSync(join(stateDir, 'ids.jsonl'))) { console.error(`no ids.jsonl in ${stateDir}: run load.mjs first`); process.exit(2); }
+  const { client } = await import('./shopify.mjs');
+  const { resolveToken } = await import('./token.mjs');
+  const { getToken } = await import('../store-check.mjs');
+  const { stateStore } = await import('./load.mjs');
+  const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
+  const api = client({ store, token, log: console.log });
+  const v = await verify({ api, clean, state: stateStore(stateDir), includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit') });
+  for (const l of v.lines) console.log(l);
+  process.exit(v.ok ? 0 : 1);
 }
