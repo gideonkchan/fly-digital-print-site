@@ -61,6 +61,15 @@ export function serialize(v) {
 }
 
 // The options a customer chose on one order line, as [{ label, value }].
+// The old store keeps option text HTML-escaped (a 3/16" sheet is stored as 3/16&quot;): show it as typed.
+const NAMED = { quot: '"', amp: '&', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+export function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)); return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m; }
+    return NAMED[e.toLowerCase()] ?? m;
+  });
+}
+
 export function lineOptions(productOptions) {
   let po;
   try { po = unserialize(productOptions); } catch { return { options: [], bad: true }; }
@@ -76,7 +85,8 @@ export function lineOptions(productOptions) {
       value = String(value);
       // A file option's value is HTML with a private download link: keep only the visible file name, never a link.
       if (o.option_type === 'file' || /<[a-z!/]/i.test(value)) value = value.replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
-      if (value) out.push({ label: String(o.label), value });
+      value = decodeEntities(value);
+      if (value) out.push({ label: decodeEntities(String(o.label)), value });
     }
   }
   return { options: out, bad: false };

@@ -126,6 +126,7 @@ It also writes a `report.txt` that holds only counts and totals.
   - They are custom lines, not today's products, so old orders never move stock or point at products that have changed.
   - Child rows (`parent_item_id` set, from configurable or bundle products) are skipped, so nothing is counted twice.
   - Options are read from `product_options`, which the old store keeps as PHP-serialized text; the transform decodes it.
+  - The SKU is the product code the old admin shows (401-1003): the old store appends each custom option's code to a line's SKU, and the transform drops that tail (counted as `order lines: SKU shortened to the product code`; a SKU in another form is kept). Option text is shown as typed: the old store keeps it HTML-escaped (`3/16&quot;`), and the transform decodes it. The values themselves are kept as stored (8.5/11); the old admin adds the unit when it shows them. Orders loaded before 12 Dec keep the long SKU and escaped text (owner's call).
 - **Totals:**
   - shipping as one shipping line with the method name;
   - tax as one tax line titled "Sales tax", with the old amount and its rate worked out from it;
@@ -166,7 +167,7 @@ It also writes a `report.txt` that holds only counts and totals.
    - no tax-exempt status: it is left as it is (§3); an update never sends it;
    - `emailMarketingConsent`, only for opted-in subscribers.
 
-   No invitation is sent.
+   No invitation is sent. Addresses are only ever added, never changed or deleted. Two addresses count as the same only when the recipient's name and the street, city, zip and country all match, so the same street for another person is kept (spot check, 12 Dec). `--recheck-addresses` adds any address missing from Shopify for customers that are otherwise unchanged, without updating them.
 2. **Companies (net-terms customers only):** `companyCreate` with the customer as the main contact, then, only for a location to be made exempt (never in the real run, §3), its tax settings (`companyLocationTaxSettingsUpdate`, as the store check already does) and payment terms.
 3. **Store credit:** Shopify can only add credit or take it away; there is no way to set a balance.
    - So for each customer, `load` reads the balance in Shopify first. It adds the difference with `storeCreditAccountCredit`, or takes it away with `storeCreditAccountDebit`.

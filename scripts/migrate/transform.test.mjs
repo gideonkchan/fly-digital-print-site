@@ -420,3 +420,15 @@ test('credit: changes that do not add up by rounding load when the balance and t
   assert.ok(r.held.some((h) => h.kind === 'credit' && h.oldIds.includes('11')), 'a latest balance that disagrees is still held');
   assert.ok(Object.keys(r.report).some((k) => k.startsWith("credit: changes don't add up to the balance by 1 cent")));
 });
+
+test('a line SKU loses the old store\'s option codes; option text is shown as typed, not HTML-escaped', async () => {
+  const { shortSku } = await import('./transform.mjs');
+  const { decodeEntities } = await import('./php.mjs');
+  assert.equal(shortSku('401-1003-caldera_customsizeproduct_width-caldera_customsizeproduct_height-401-1003-902-1002'), '401-1003');
+  assert.equal(shortSku('701-1027B-901-1005B'), '701-1027B');
+  assert.equal(shortSku('301-1001'), '301-1001');
+  assert.equal(shortSku('CORO-4MM-24x18'), 'CORO-4MM-24x18');
+  assert.equal(shortSku(null), null);
+  assert.equal(decodeEntities('3/16&quot; &amp; 1&#47;8&#34; &#x27;x&#x27; &bogus;'), '3/16" & 1/8" \'x\' &bogus;');
+  assert.deepEqual(lineOptions(serialize({ options: [{ label: 'Media &amp; size', value: '3/16&quot;', print_value: '3/16&quot;' }] })).options, [{ label: 'Media & size', value: '3/16"' }]);
+});

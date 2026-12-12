@@ -27,7 +27,7 @@ const Q = {
   customerByEmail: `query($q: String!) { customers(first: 2, query: $q) { nodes { id tags } } }`,
   customerCreate: `mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }`,
   customerUpdate: `mutation($input: CustomerInput!) { customerUpdate(input: $input) { customer { id } userErrors { field message } } }`,
-  customerAddresses: `query($id: ID!) { customer(id: $id) { addressesV2(first: 50) { nodes { address1 address2 city zip countryCodeV2 } } } }`,
+  customerAddresses: `query($id: ID!) { customer(id: $id) { addressesV2(first: 50) { nodes { firstName lastName address1 address2 city zip countryCodeV2 } } } }`,
   addressCreate: `mutation($customerId: ID!, $address: MailingAddressInput!, $setAsDefault: Boolean) { customerAddressCreate(customerId: $customerId, address: $address, setAsDefault: $setAsDefault) { address { id } userErrors { field message } } }`,
   companyCreate: `mutation($input: CompanyCreateInput!) { companyCreate(input: $input) { company { id contactRoles(first: 5) { nodes { id name } } locations(first: 1) { nodes { id } } } userErrors { field message code } } }`,
   assignContact: `mutation($companyId: ID!, $customerId: ID!) { companyAssignCustomerAsContact(companyId: $companyId, customerId: $customerId) { companyContact { id } userErrors { field message code } } }`,
@@ -51,7 +51,8 @@ const Q = {
 const addressInput = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, company: a.company, address1: a.address1, address2: a.address2, city: a.city, provinceCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
 const companyAddress = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, address1: a.address1, address2: a.address2, city: a.city, zoneCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
 export { companyExternalId };
-const addrKey = (a) => [a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
+// The recipient's name is part of an address: the same street for another person is a second address (spot check, 12 Dec).
+const addrKey = (a) => [a.firstName ?? '', a.lastName ?? '', a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
 
 // True when every error Shopify gave is about the phone field alone, and none says the phone is taken:
 // a phone held by another customer may mean a duplicate account, so that one stays a failure for the owner.
@@ -70,7 +71,7 @@ function customerInput(c) {
   return input;
 }
 
-export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, searchWaits = 6, wait = sleep, log = console.log }) {
+export async function load({ api, clean, state, steps = ['customers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
   const R = {};
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const customers = readJsonl(join(clean, 'customers.jsonl'));
@@ -94,10 +95,14 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
       const h = hash([customerInput(c), c.addresses]);
       const known = state.get(k);
       if (known?.preexisting) { count('customers: skipped (was already in Shopify; left as it was)'); continue; }
-      if (known?.hash === h) { count('customers: skipped (unchanged)'); continue; }
-      if (dryRun) { count(known ? 'customers: would update' : 'customers: would create or match'); continue; }
+      const unchanged = known?.gid && known.hash === h;
+      if (unchanged && !recheckAddresses) { count('customers: skipped (unchanged)'); continue; }
+      if (dryRun) { count(unchanged ? 'customers: would recheck addresses' : known ? 'customers: would update' : 'customers: would create or match'); continue; }
       let gid = known?.gid;
-      if (!gid) {
+      if (unchanged) {
+        // --recheck-addresses: the customer is left as it is; only addresses missing from Shopify are added below.
+        count('customers: addresses rechecked (customer unchanged)');
+      } else if (!gid) {
         const found = (await api.gql(Q.customerByEmail, { q: `email:"${c.email}"` })).customers.nodes;
         if (found.length > 1) { fail('customers', c.oldIds, 'more than one account with this email in Shopify', null); continue; }
         if (found.length && !found[0].tags.includes('magento-import')) {
@@ -446,7 +451,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
   const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
-    includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
+    includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), recheckAddresses: process.argv.includes('--recheck-addresses'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
   if (!arg('--orders-per-minute')) {
     // Development and trial stores take at most 5 new orders a minute.
     const plan = (await api.gql('{ shop { plan { partnerDevelopment publicDisplayName } } }')).shop.plan;
