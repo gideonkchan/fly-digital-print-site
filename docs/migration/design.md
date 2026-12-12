@@ -212,7 +212,7 @@ The app belongs to the shop, so it stays the shop's after the switch, or the sho
 - The real rate is measured during the dry run (§6 step 3), before any time is promised for the switch.
 - **Development and trial stores create at most 5 orders a minute.** That is 12 minutes for the rehearsal's 60 orders. For the real 24 months (4,850 orders, §2.1) it would be about 16 hours. So the real load runs once the shop's store is on its paid Basic plan, where Shopify documents no such limit. If one appears there, the load simply runs longer, in the background, with the store still closed.
 - Shopify's staff "new order" emails are switched off on the store during the load (a precondition of §6 step 3).
-- A customer whose phone Shopify refuses (its own number check, stricter than the transform's) is made without the phone, which stays on the addresses, and counted as `customers: created without the phone (Shopify refused it)`.
+- A customer whose phone Shopify refuses (its own number check, stricter than the transform's) is made without the phone, which stays on the addresses, and counted as `customers: created without the phone (Shopify refused it)`, with the refusal and the old ids in errors.jsonl so the owner can find them. A phone Shopify calls already taken (held by a customer who was in Shopify before the move) is not dropped: that customer stays a failure for the owner, since it may be a duplicate account.
 
 **After the load, `scripts/migrate/verify.mjs` reads Shopify back and checks against the clean files:**
 - counts of customers, companies and orders;
@@ -220,7 +220,7 @@ The app belongs to the shop, so it stays the shop's after the switch, or the sho
 - order totals and net sales (after refunds) by month, to the cent;
 - that no customer has more than one account.
 
-It prints PASS or FAIL per line. It runs at the end of `load.mjs --verify`, or on its own, reading only: `node scripts/migrate/verify.mjs --store <name> --clean <dir> --state <dir> [--token-file <file>]` (exit 0 when every line passes).
+It prints PASS or FAIL per line. It runs at the end of `load.mjs --verify`, or on its own, reading only: `node scripts/migrate/verify.mjs --store <name> --clean <dir> --state <dir> [--token-file <file>] [--include-in-progress] [--skip-credit]`, with the same two options as the load run it checks (exit 0 when every line passes, 1 when a line fails or the script stops on an error, 2 for wrong usage).
 
 ## 5. Rehearsal on the test store, made-up data only
 

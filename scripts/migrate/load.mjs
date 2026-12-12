@@ -53,8 +53,9 @@ const companyAddress = (a) => a && ({ firstName: a.firstName, lastName: a.lastNa
 export { companyExternalId };
 const addrKey = (a) => [a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
 
-// True when every error Shopify gave is about the phone field alone.
-export const phoneRefused = (userErrors) => userErrors.length > 0 && userErrors.every((e) => [].concat(e.field ?? []).includes('phone'));
+// True when every error Shopify gave is about the phone field alone, and none says the phone is taken:
+// a phone held by another customer may mean a duplicate account, so that one stays a failure for the owner.
+export const phoneRefused = (userErrors) => userErrors.length > 0 && userErrors.every((e) => [].concat(e.field ?? []).includes('phone') && !/taken/i.test(e.message ?? ''));
 
 function customerInput(c) {
   const input = {
@@ -116,6 +117,7 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
           if (r.userErrors.length && c.phone && phoneRefused(r.userErrors)) {
             // Shopify refused only the phone (two such customers on 11 Dec): make the account without it; it stays on the addresses.
             noPhone = true;
+            state.error('customers', c.oldIds, { phoneRefused: r.userErrors });
             r = (await api.gql(Q.customerCreate, { input: { ...customerInput(c), phone: null } })).customerCreate;
           }
           if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
@@ -129,6 +131,7 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
         let r = (await api.gql(Q.customerUpdate, { input: { ...input, id: gid, email: undefined } })).customerUpdate;
         if (r.userErrors.length && input.phone && phoneRefused(r.userErrors)) {
           const { phone, ...rest } = input;
+          state.error('customers', c.oldIds, { phoneRefused: r.userErrors });
           r = (await api.gql(Q.customerUpdate, { input: { ...rest, id: gid, email: undefined } })).customerUpdate;
           if (!r.userErrors.length) count('customers: phone left as it was (Shopify refused the new one)');
         }

@@ -57,6 +57,14 @@ test('verify.mjs runs on its own after a load and exits 0 when all pass', () => 
   } finally { t.done(); }
 });
 
+test('a phone another customer already holds is not dropped: it stays a failure', async () => {
+  const { phoneRefused } = await import('./load.mjs');
+  assert.equal(phoneRefused([{ field: ['phone'], message: 'Phone is invalid' }]), true);
+  assert.equal(phoneRefused([{ field: ['phone'], message: 'Phone has already been taken' }]), false);
+  assert.equal(phoneRefused([{ field: ['phone'], message: 'Phone is invalid' }, { field: ['email'], message: 'Email is invalid' }]), false);
+  assert.equal(phoneRefused([]), false);
+});
+
 test('verify.mjs stops with usage when the state folder has no ids.jsonl', () => {
   const t = setup();
   try {
@@ -83,6 +91,9 @@ test('a customer whose phone Shopify refuses is made without it, and their credi
       assert.doesNotMatch(r.stdout, /^credit: waiting/m, r.stdout);
       assert.match(r.stdout, /^PASS credit: total to the cent/m, r.stdout);
       assert.equal(r.status, 0, r.stdout + r.stderr);
+      // The owner can find who lost the phone: the refusal is in errors.jsonl with the old ids.
+      const errs = readFileSync(join(t.dir, 'state', 'errors.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+      assert.ok(errs.some((e) => e.kind === 'customers' && e.detail?.phoneRefused && e.old.join() === who.oldIds.join()), JSON.stringify(errs));
     } finally { t.done(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
