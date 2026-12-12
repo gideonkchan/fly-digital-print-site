@@ -211,7 +211,8 @@ The app belongs to the shop, so it stays the shop's after the switch, or the sho
 - Basic's limit is 100 API points a second; the script waits when Shopify asks it to.
 - The real rate is measured during the dry run (§6 step 3), before any time is promised for the switch.
 - **Development and trial stores create at most 5 orders a minute.** That is 12 minutes for the rehearsal's 60 orders. For the real 24 months (4,850 orders, §2.1) it would be about 16 hours. So the real load runs once the shop's store is on its paid Basic plan, where Shopify documents no such limit. If one appears there, the load simply runs longer, in the background, with the store still closed.
-- Shopify's staff "new order" emails are switched off on the store during the load.
+- Shopify's staff "new order" emails are switched off on the store during the load (a precondition of §6 step 3).
+- A customer whose phone Shopify refuses (its own number check, stricter than the transform's) is made without the phone, which stays on the addresses, and counted as `customers: created without the phone (Shopify refused it)`, with the refusal and the old ids in errors.jsonl so the owner can find them. A phone Shopify calls already taken (held by a customer who was in Shopify before the move) is not dropped: that customer stays a failure for the owner, since it may be a duplicate account.
 
 **After the load, `scripts/migrate/verify.mjs` reads Shopify back and checks against the clean files:**
 - counts of customers, companies and orders;
@@ -219,7 +220,7 @@ The app belongs to the shop, so it stays the shop's after the switch, or the sho
 - order totals and net sales (after refunds) by month, to the cent;
 - that no customer has more than one account.
 
-It prints PASS or FAIL per line.
+It prints PASS or FAIL per line. It runs at the end of `load.mjs --verify`, or on its own, reading only: `node scripts/migrate/verify.mjs --store <name> --clean <dir> --state <dir> [--token-file <file>] [--include-in-progress] [--skip-credit]`, with the same two options as the load run it checks (exit 0 when every line passes, 1 when a line fails or the script stops on an error, 2 for wrong usage).
 
 ## 5. Rehearsal on the test store, made-up data only
 
@@ -250,7 +251,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 
 1. **O10 and O14, done 8 Dec (§2.1).** **O14 (owner, read only, through a browser session; done):** run the `SELECT` queries in `docs/migration/o14.sql` in phpMyAdmin, one at a time. They return counts, sums, column names and shop settings only, never a customer's own row, and nothing is downloaded. Their answers set the credit map, the tables O11 exports (`customer_entity_decimal` and `credit_transaction`), and the to-the-cent check. O14 comes before O11.
 2. **O11 (owner, his yes, about 15 minutes):** export the §2 tables to `~/fly-migration/raw/`. Then `transform` runs there under rule 2. Only the report (counts only) comes back here.
-3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Preconditions:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4); no payment provider is needed yet; and the migration app is installed in the shop's organization (§4, "Whose store").
+3. **Real dry run, with his yes:** load into the shop's own Shopify store while it is still closed to the public. **Preconditions:** the store is on its paid Basic plan, not a trial, because of the 5-a-minute order limit (§4); no payment provider is needed yet; and the migration app is installed in the shop's organization (§4, "Whose store"); and the store's staff "New order" notification is turned off (Settings → Notifications → Staff notifications), because `orderCreate` can't suppress it and on 11 Dec it sent the shop owner one email per imported order. It is turned back on after `verify` passes.
    - **Store credit first:** credit is first written for 3 made-up customers and then removed, which proves the credit step and that it sends no email.
      - `scripts/migrate/credit-proof.mjs --store <name> --confirm-store <name> --email-base <his address>` makes the 3 customers (tagged `credit-proof`, addresses `<him>+fly-credit-proof-N@…`, so any email would reach only him), adds $1.00 with `notify: false`, takes it away, and deletes them. It prints PASS/FAIL only, never an address, and stops without a change if another customer already uses one of those addresses.
      - `--email-base` is required. Clean-up looks the customers up again by exact address and retries, so one lost or refused call never leaves a proof customer behind unreported.

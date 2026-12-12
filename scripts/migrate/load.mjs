@@ -3,7 +3,7 @@
 // It prints counts only. Error details (which can hold customer values) go to <state>/errors.jsonl, beside the data.
 import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { hash, companyExternalId } from './keys.mjs';
 import { errorCodes, money } from './shopify.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -11,7 +11,6 @@ export const TEST_STORE = 'midas-print-test';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readJsonl = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
-const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 
 export function stateStore(dir) {
   mkdirSync(dir, { recursive: true });
@@ -51,9 +50,12 @@ const Q = {
 
 const addressInput = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, company: a.company, address1: a.address1, address2: a.address2, city: a.city, provinceCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
 const companyAddress = (a) => a && ({ firstName: a.firstName, lastName: a.lastName, address1: a.address1, address2: a.address2, city: a.city, zoneCode: a.provinceCode, zip: a.zip, countryCode: a.countryCode, phone: a.phone });
-// A company's external id: "M-" and a short hash of the customer key, so no email is stored in it.
-export const companyExternalId = (key) => `M-${hash(key)}`;
+export { companyExternalId };
 const addrKey = (a) => [a.address1, a.address2 ?? '', a.city, a.zip, a.countryCode].map((x) => String(x ?? '').trim().toLowerCase()).join('|');
+
+// True when every error Shopify gave is about the phone field alone, and none says the phone is taken:
+// a phone held by another customer may mean a duplicate account, so that one stays a failure for the owner.
+export const phoneRefused = (userErrors) => userErrors.length > 0 && userErrors.every((e) => [].concat(e.field ?? []).includes('phone') && !/taken/i.test(e.message ?? ''));
 
 function customerInput(c) {
   const input = {
@@ -110,16 +112,29 @@ export async function load({ api, clean, state, steps = ['customers', 'companies
           state.set(k, { gid, hash: null, sub: c.marketingSubscribed });
           count('customers: matched (made by an earlier run)');
         } else {
-          const r = (await api.gql(Q.customerCreate, { input: customerInput(c) })).customerCreate;
+          let r = (await api.gql(Q.customerCreate, { input: customerInput(c) })).customerCreate;
+          let noPhone = false;
+          if (r.userErrors.length && c.phone && phoneRefused(r.userErrors)) {
+            // Shopify refused only the phone (two such customers on 11 Dec): make the account without it; it stays on the addresses.
+            noPhone = true;
+            state.error('customers', c.oldIds, { phoneRefused: r.userErrors });
+            r = (await api.gql(Q.customerCreate, { input: { ...customerInput(c), phone: null } })).customerCreate;
+          }
           if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
           gid = r.customer.id;
           state.set(k, { gid, hash: null, sub: c.marketingSubscribed });
-          count('customers: created');
+          count(noPhone ? 'customers: created without the phone (Shopify refused it)' : 'customers: created');
         }
       } else {
         // An update never touches tax-exempt status: the shop's tax specialist may have set it in Shopify.
         const { emailMarketingConsent, taxExempt, ...input } = customerInput(c);
-        const r = (await api.gql(Q.customerUpdate, { input: { ...input, id: gid, email: undefined } })).customerUpdate;
+        let r = (await api.gql(Q.customerUpdate, { input: { ...input, id: gid, email: undefined } })).customerUpdate;
+        if (r.userErrors.length && input.phone && phoneRefused(r.userErrors)) {
+          const { phone, ...rest } = input;
+          state.error('customers', c.oldIds, { phoneRefused: r.userErrors });
+          r = (await api.gql(Q.customerUpdate, { input: { ...rest, id: gid, email: undefined } })).customerUpdate;
+          if (!r.userErrors.length) count('customers: phone left as it was (Shopify refused the new one)');
+        }
         if (r.userErrors.length) { fail('customers', c.oldIds, errorCodes(r.userErrors), r.userErrors); continue; }
         // Consent changes go through their own mutation, and only ever from subscribed to unsubscribed.
         if (known.sub && !c.marketingSubscribed) {
