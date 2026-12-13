@@ -108,12 +108,20 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       const paid = o.transactions.reduce((s, t) => s + c100(t.amountSet.shopMoney.amount), 0);
       if (o.financialStatus === 'PAID' && paid !== total) return { orderCreate: { order: null, userErrors: err('transactions', `paid ${paid} != total ${total}`) } };
       const id = gid('Order');
-      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), kind: 'SALE', status: 'SUCCESS', gateway: t.gateway, amountSet: t.amountSet, parentTransaction: null })), cancelled: false, closed: Boolean(o.closedAt), refunds: [], companyLocationId: o.companyLocationId };
+      const order = { id, name: o.name, processedAt: o.processedAt, tags: o.tags, customAttributes: (o.customAttributes ?? []).map(({ key, value }) => ({ key, value })), customerId: o.customer.toAssociate.id, total, refunded: 0, lineItems: o.lineItems.map((l) => ({ id: gid('LineItem'), ...l })), transactions: o.transactions.map((t) => ({ id: gid('OrderTransaction'), kind: 'SALE', status: 'SUCCESS', gateway: t.gateway, amountSet: t.amountSet, parentTransaction: null })), cancelled: false, closed: Boolean(o.closedAt), refunds: [], companyLocationId: o.companyLocationId };
       S.orders.set(id, order);
       isNew(id);
       return { orderCreate: { order: { id, lineItems: { nodes: order.lineItems.map((l) => ({ id: l.id })) }, transactions: order.transactions.map(({ id: tid, gateway, amountSet }) => ({ id: tid, gateway, amountSet })) }, userErrors: [] } };
     }
     if (query.includes('orderCancel(')) { if (!query.includes('notifyCustomer: false')) S.emails.push('cancel'); { const o = S.orders.get(v.orderId ?? v.id); S.cancelCalls = (S.cancelCalls ?? 0) + 1; if (cancelLag) o.cancelIn = cancelLag; else o.cancelled = true; } return { orderCancel: { job: { id: 'j' }, orderCancelUserErrors: [] } }; }
+    if (query.includes('customAttributes { key value } } }') && query.includes('order(id: $id)')) { const o = S.orders.get(v.id); return { order: o ? { customAttributes: o.customAttributes } : null }; }
+    if (query.includes('orderUpdate(')) {
+      const o = S.orders.get(v.input.id);
+      if (!o) return { orderUpdate: { order: null, userErrors: err('id', 'Order does not exist') } };
+      if (v.input.customAttributes) o.customAttributes = v.input.customAttributes.map(({ key, value }) => ({ key, value }));
+      S.orderUpdates = (S.orderUpdates ?? 0) + 1;
+      return { orderUpdate: { order: { id: o.id }, userErrors: [] } };
+    }
     if (query.includes('order(id: $id)')) { const o = S.orders.get(v.id); if (o.cancelIn && --o.cancelIn === 0) o.cancelled = true; return { order: { cancelledAt: o.cancelled ? '2026-01-01T00:00:00Z' : null, lineItems: { nodes: o.lineItems.map((l) => ({ id: l.id, quantity: l.quantity })) }, transactions: o.transactions, refunds: o.refunds } }; }
     if (query.includes('refundCreate(')) {
       // Required since 2026-04: the same key returns the first answer and makes nothing new.
@@ -143,7 +151,7 @@ export function fakeShopify({ dev = false, searchLag = 0, crashOnce = null, cras
       return out;
     }
     if (query.includes('orders(first: 10,')) { const name = /name:"(.*)"/.exec(v.q)[1]; return { orders: { nodes: [...S.orders.values()].filter((o) => o.name === name && visible(o.id)).map((o) => ({ id: o.id, name: o.name })) } }; }
-    if (query.includes('orders(first: 250')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ name: o.name, processedAt: o.processedAt, totalPriceSet: { shopMoney: amt(o.total) }, totalRefundedSet: { shopMoney: amt(o.refunded) } })), pageInfo: { hasNextPage: false, endCursor: null } } };
+    if (query.includes('orders(first: 250')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ name: o.name, processedAt: o.processedAt, customAttributes: o.customAttributes ?? [], totalPriceSet: { shopMoney: amt(o.total) }, totalRefundedSet: { shopMoney: amt(o.refunded) } })), pageInfo: { hasNextPage: false, endCursor: null } } };
     if (query.includes('orders(first: 100')) return { orders: { nodes: [...S.orders.values()].filter((o) => o.tags.includes('magento-import')).map((o) => ({ id: o.id, cancelledAt: o.cancelled ? 'x' : null })) } };
     if (query.includes('orderDelete(')) {
       const o = S.orders.get(v.id);

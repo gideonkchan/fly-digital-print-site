@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { companyExternalId } from './keys.mjs';
+import { companyExternalId, SHIP_KEY } from './keys.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readJsonl = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
@@ -14,7 +14,7 @@ const Q = {
   subscriber: `query($q: String!) { customers(first: 2, query: $q) { nodes { id emailMarketingConsent { marketingState } } } }`,
   company: `query($q: String!) { companies(first: 5, query: $q) { nodes { externalId } } }`,
   balance: `query($id: ID!) { node(id: $id) { ... on Customer { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } ... on CompanyLocation { storeCreditAccounts(first: 5) { nodes { balance { amount currencyCode } } } } } }`,
-  orders: `query($after: String) { orders(first: 250, after: $after, query: "tag:magento-import") { nodes { name processedAt totalPriceSet { shopMoney { amount } } totalRefundedSet { shopMoney { amount } } } pageInfo { hasNextPage endCursor } } }`,
+  orders: `query($after: String) { orders(first: 250, after: $after, query: "tag:magento-import") { nodes { name processedAt customAttributes { key value } totalPriceSet { shopMoney { amount } } totalRefundedSet { shopMoney { amount } } } pageInfo { hasNextPage endCursor } } }`,
 };
 
 export async function verify({ api, clean, state, includeInProgress = false, skipCredit = false, wait = sleep, retries = 6 }) {
@@ -36,6 +36,7 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   const subscribers = readJsonl(join(clean, 'subscribers.jsonl'));
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl')).filter((o) => includeInProgress || o.status !== 'in-progress');
+  const shipdates = readJsonl(join(clean, 'shipdates.jsonl'));
 
   let dupes = 0;
   const seen = new Set();
@@ -95,6 +96,7 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   } else lines.push('SKIP credit (store credit is not available here)');
 
   const got = new Map();
+  const shipNote = new Map();
   let after = null;
   let n = 0;
   for (let i = 0; i < retries; i++) {
@@ -108,6 +110,7 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
     const page = (await api.gql(Q.orders, { after })).orders;
     for (const o of page.nodes) {
       n++;
+      shipNote.set(o.name, (o.customAttributes ?? []).find((a) => a.key === SHIP_KEY)?.value);
       const m = month(o.processedAt);
       const g = got.get(m) ?? { total: 0, net: 0 };
       g.total += c100(o.totalPriceSet.shopMoney.amount);
@@ -132,6 +135,12 @@ export async function verify({ api, clean, state, includeInProgress = false, ski
   const badNet = months.filter((m) => (got.get(m)?.net ?? 0) !== (want.get(m)?.net ?? 0));
   check('orders: totals by month to the cent', !badTotal.length, badTotal.length ? `differs in ${badTotal.join(', ')}` : `${months.length} months`);
   check('orders: net sales (after refunds) by month to the cent', !badNet.length, badNet.length ? `differs in ${badNet.join(', ')}` : `${months.length} months`);
+  // Ship-date notes: every order in shipdates.jsonl that is in Shopify carries its old ship date (12 Dec).
+  if (shipdates.length) {
+    const inShop = shipdates.filter((sd) => shipNote.has(sd.name));
+    const bad = inShop.filter((sd) => shipNote.get(sd.name) !== sd.shippedAt).length;
+    check('orders: old ship date in Additional details', !bad, `${inShop.length - bad} of ${inShop.length}`);
+  }
   return { ok: lines.every((l) => !l.startsWith('FAIL')), lines };
 }
 

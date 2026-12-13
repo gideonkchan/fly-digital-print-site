@@ -3,7 +3,7 @@
 // It prints counts only. Error details (which can hold customer values) go to <state>/errors.jsonl, beside the data.
 import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { hash, companyExternalId } from './keys.mjs';
+import { hash, companyExternalId, SHIP_KEY } from './keys.mjs';
 import { errorCodes, money } from './shopify.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -43,6 +43,8 @@ const Q = {
   consent: `mutation($input: CustomerEmailMarketingConsentUpdateInput!) { customerEmailMarketingConsentUpdate(input: $input) { customer { id } userErrors { field message } } }`,
   companyByExternalId: `query($q: String!) { companies(first: 5, query: $q) { nodes { id externalId locations(first: 1) { nodes { id } } contactRoles(first: 5) { nodes { id name } } } } }`,
   location: `{ locations(first: 1) { nodes { id } } }`,
+  orderAttributes: `query($id: ID!) { order(id: $id) { customAttributes { key value } } }`,
+  orderUpdate: `mutation($input: OrderInput!) { orderUpdate(input: $input) { order { id } userErrors { field message } } }`,
   orderCreate: `mutation($order: OrderCreateOrderInput!, $options: OrderCreateOptionsInput) { orderCreate(order: $order, options: $options) { order { id lineItems(first: 250) { nodes { id } } transactions { id gateway amountSet { shopMoney { amount } } } } userErrors { field message code } } }`,
   orderCancel: `mutation($orderId: ID!) { orderCancel(orderId: $orderId, reason: OTHER, restock: false, notifyCustomer: false, staffNote: "Cancelled in the old store") { job { id } orderCancelUserErrors { field message code } } }`,
   refundCreate: `mutation($input: RefundInput!, $key: String!) { refundCreate(input: $input) @idempotent(key: $key) { refund { id } userErrors { field message } } }`,
@@ -86,7 +88,7 @@ function customerInput(c) {
   return input;
 }
 
-export async function load({ api, clean, state, steps = ['customers', 'subscribers', 'companies', 'credit', 'orders'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
+export async function load({ api, clean, state, steps = ['customers', 'subscribers', 'companies', 'credit', 'orders', 'shipdates'], dryRun = false, recreatePending = false, termsDays = null, ordersPerMinute = 0, skipCredit = false, includeInProgress = false, recheckAddresses = false, searchWaits = 6, wait = sleep, log = console.log }) {
   const R = {};
   const count = (k, n = 1) => { R[k] = (R[k] ?? 0) + n; };
   const customers = readJsonl(join(clean, 'customers.jsonl'));
@@ -94,6 +96,7 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
   const companies = readJsonl(join(clean, 'companies.jsonl'));
   const credit = readJsonl(join(clean, 'credit.jsonl'));
   const orders = readJsonl(join(clean, 'orders-24m.jsonl'));
+  const shipdates = readJsonl(join(clean, 'shipdates.jsonl'));
   const fail = (kind, old, what, detail) => { count(`${kind}: failed (${what})`); state.error(kind, old, detail); };
   const custId = (key) => state.get(`customer:${key}`)?.gid;
   // Shopify's search index lags behind writes: a record made moments ago may not be found yet.
@@ -443,6 +446,29 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
       if (ok) state.set(k, { gid: rec.gid, done: true });
     }
   }
+
+  // Ship-date notes (12 Dec, owner): the old store's ship date in each loaded order's Additional details. Orders made
+  // after this change carry it from the start; this step adds it to orders loaded before. orderUpdate sends no email.
+  if (steps.includes('shipdates')) {
+    for (const sd of shipdates) {
+      const k = `shipdate:${sd.oldId}`;
+      // Done only for the same date: a rebuilt shipdates.jsonl with another date updates the order again.
+      if (state.get(k)?.done && state.get(k).value === sd.shippedAt) { count('ship dates: skipped (already added)'); continue; }
+      const rec = state.get(`order:${sd.oldId}`);
+      if (!rec?.done || !rec.gid) { count('ship dates: order not loaded yet'); continue; }
+      if (dryRun) { count('ship dates: would add (or find already there)'); continue; }
+      const order = (await api.gql(Q.orderAttributes, { id: rec.gid })).order;
+      if (!order) { fail('ship dates', [sd.oldId], 'order not found in Shopify', null); continue; }
+      const attrs = order.customAttributes ?? [];
+      if (attrs.some((a) => a.key === SHIP_KEY && a.value === sd.shippedAt)) { state.set(k, { done: true, value: sd.shippedAt }); count('ship dates: already there'); continue; }
+      // orderUpdate replaces the whole list, so every other attribute is sent back as it was.
+      const customAttributes = [...attrs.filter((a) => a.key !== SHIP_KEY).map(({ key, value }) => ({ key, value: value ?? '' })), { key: SHIP_KEY, value: sd.shippedAt }];
+      const r = (await api.gql(Q.orderUpdate, { input: { id: rec.gid, customAttributes } })).orderUpdate;
+      if (r.userErrors.length) { fail('ship dates', [sd.oldId], errorCodes(r.userErrors), r.userErrors); continue; }
+      state.set(k, { done: true, value: sd.shippedAt });
+      count('ship dates: added');
+    }
+  }
   return R;
 }
 
@@ -467,6 +493,7 @@ export function orderInput(o, { customerId, companyLocationId, locationId }) {
     taxLines: o.taxCents ? [{ title: 'Sales tax', rate: o.taxRate, priceSet: money(o.taxCents) }] : [],
     billingAddress: addressInput(o.billing), shippingAddress: addressInput(o.shippingAddress),
     tags: o.tags, note: o.note,
+    ...(o.shippedAt ? { customAttributes: [{ key: SHIP_KEY, value: o.shippedAt }] } : {}),
     metafields: [{ namespace: 'migration', key: 'old_id', type: 'single_line_text_field', value: String(o.oldId) }],
     financialStatus: !paid ? 'VOIDED' : o.status === 'in-progress' && !transactions.length ? 'PENDING' : 'PAID',
     transactions,
@@ -527,7 +554,7 @@ function arg(name, def) {
   return i > 0 ? process.argv[i + 1] : def;
 }
 
-// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,subscribers,companies,credit,orders]
+// node scripts/migrate/load.mjs --store <name> --clean <dir> --state <dir> [--dry-run] [--steps customers,subscribers,companies,credit,orders,shipdates]
 //   [--terms-days 30] [--include-in-progress] [--skip-credit] [--orders-per-minute 5] [--confirm-store <name>] [--verify]
 //   [--recheck-addresses] (only with --steps customers: adds missing addresses to unchanged customers; try --dry-run first)
 // Token: --token-file <file from authorize.mjs> (a store outside the app's organization), else SHOPIFY_ADMIN_TOKEN,
@@ -549,7 +576,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const token = await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
-  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,subscribers,companies,credit,orders').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
+  const opts = { api, clean, state, dryRun, recreatePending: process.argv.includes('--recreate-pending'), steps: (arg('--steps') ?? 'customers,subscribers,companies,credit,orders,shipdates').split(','), termsDays: arg('--terms-days') ? Number(arg('--terms-days')) : null,
     includeInProgress: process.argv.includes('--include-in-progress'), skipCredit: process.argv.includes('--skip-credit'), recheckAddresses: process.argv.includes('--recheck-addresses'), ordersPerMinute: Number(arg('--orders-per-minute', '0')) };
   if (!arg('--orders-per-minute')) {
     // Development and trial stores take at most 5 new orders a minute.

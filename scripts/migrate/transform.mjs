@@ -38,7 +38,8 @@ export const COLUMNS = {
   sales_flat_order_address: ['parent_id', 'address_type', 'firstname', 'lastname', 'company', 'street', 'city', 'region', 'region_id', 'postcode', 'country_id', 'telephone'],
   sales_flat_order_payment: ['parent_id', 'method'],
   sales_flat_order_status_history: ['parent_id', 'comment'],
-  sales_flat_shipment_track: ['order_id', 'track_number', 'title', 'carrier_code'],
+  sales_flat_shipment_track: ['order_id', 'track_number', 'title', 'carrier_code', 'created_at'],
+  sales_flat_shipment: ['order_id', 'created_at'],
   sales_flat_creditmemo: ['entity_id', 'order_id', 'created_at', 'base_grand_total', 'state'],
   sales_flat_creditmemo_item: ['parent_id', 'order_item_id', 'qty'],
 };
@@ -67,7 +68,7 @@ export const DEFAULT_CREDIT_MAP = {
 export const SOURCE_TABLES = new Set(['customer_entity', 'customer_entity_varchar', 'customer_entity_int', 'customer_entity_datetime', 'customer_entity_text', 'customer_entity_decimal',
   'eav_attribute', 'eav_entity_type', 'customer_group', 'tax_class', 'customer_address_entity', 'customer_address_entity_varchar', 'customer_address_entity_int', 'customer_address_entity_text',
   'customer_address_entity_decimal', 'customer_address_entity_datetime', 'directory_country_region', 'newsletter_subscriber', 'sales_flat_order', 'sales_flat_order_item', 'sales_flat_order_address',
-  'sales_flat_order_payment', 'sales_flat_order_status_history', 'sales_flat_shipment_track', 'sales_flat_creditmemo', 'sales_flat_creditmemo_item']);
+  'sales_flat_order_payment', 'sales_flat_order_status_history', 'sales_flat_shipment_track', 'sales_flat_shipment', 'sales_flat_creditmemo', 'sales_flat_creditmemo_item']);
 // A credit map from the defaults and an override, merged part by part, so naming one column keeps the others.
 export const creditMapFrom = (override = {}) => ({
   balance: { ...DEFAULT_CREDIT_MAP.balance, ...(override.balance ?? {}) },
@@ -107,6 +108,15 @@ export function normPhone(raw) {
 
 // An address keeps its number: international form when it is a valid US number, else as written.
 const addrPhone = (raw) => normPhone(raw) ?? (String(raw ?? '').trim() || null);
+
+// A Magento time (UTC) as the day it was in the shop's time zone, e.g. "Mar 4, 2025".
+// A zero or unreadable time gives null, so no order ever shows "Invalid Date".
+export const shipDay = (t) => {
+  const d = new Date(String(t).replace(' ', 'T') + 'Z');
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric' });
+};
+// A real Magento time: MySQL's zero date (0000-00-00 ...) would sort first and is no date.
+const realTime = (t) => Boolean(t) && !String(t).startsWith('0000') && shipDay(t) !== null;
 
 function minusMonths(asOf, months) {
   const d = new Date(asOf.replace(' ', 'T') + 'Z');
@@ -353,6 +363,7 @@ export function transform(tables, opts = {}) {
   };
   const orderAddr = groupBy(tables.sales_flat_order_address, 'parent_id');
   const tracks = groupBy(tables.sales_flat_shipment_track, 'order_id');
+  const shipments = groupBy(tables.sales_flat_shipment, 'order_id');
   const comments = groupBy(tables.sales_flat_order_status_history, 'parent_id');
   const memos = groupBy(tables.sales_flat_creditmemo, 'order_id');
   const memoItems = groupBy(tables.sales_flat_creditmemo_item, 'parent_id');
@@ -419,6 +430,9 @@ export function transform(tables, opts = {}) {
     const name = `#M${o.increment_id}`;
     const note = (comments.get(id) ?? []).map((c) => c.comment).filter(Boolean).join('\n') || null;
     const tracking = (tracks.get(id) ?? []).map((t) => ({ number: t.track_number, company: t.title || t.carrier_code }));
+    // The old store's ship date (12 Dec, owner): Shopify can't take a past fulfilment date, so it goes on the order as a
+    // note in Additional details. The first shipment, else the first tracking number, shown as the shop's Pacific day.
+    const shipAt = [shipments.get(id), tracks.get(id)].map((rs) => (rs ?? []).map((r) => r.created_at).filter(realTime).sort()[0]).find(Boolean);
     historyOrders.push({ order: name, placed: o.created_at, status: o.status, email, first_name: o.customer_firstname ?? '', last_name: o.customer_lastname ?? '', company: billing?.company ?? '',
       subtotal: (sub / 100).toFixed(2), fee: (fee / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2), points_used: (points / 100).toFixed(2),
       total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
@@ -474,11 +488,13 @@ export function transform(tables, opts = {}) {
     } else { held.push({ kind: 'order', reason: 'guest order with an invalid email', oldIds: [id] }); return; }
     const customer = acct ?? null;
     if (rounding?.where) count(`orders: one cent of rounding put on ${rounding.where}`);
+    const shippedAt = status === 'finished' && shipAt ? shipDay(shipAt) : null;
+    if (status === 'finished') count(shippedAt ? 'ship dates: finished orders with an old ship date' : 'ship dates: finished orders with no ship date in the export');
     out24.push({
       oldId: id, name, email, customerKey, processedAt: iso(o.created_at), status, financial: refunded && refunded >= grand + credit + gift ? 'refunded' : refunded ? 'partially_refunded' : 'paid',
       lines: lines.map(({ rowCents, qtyOrdered, ...l }) => l), feeCents: fee, shipping: { title: o.shipping_description || 'Shipping', cents: ship }, taxCents: tax, taxRate: sub - discountCents > 0 ? Math.round((tax / (sub - discountCents)) * 1e6) / 1e6 : 0,
       discountCents, discountCode: o.coupon_code || (discountCents ? (points && discountCents === points ? 'OLD-STORE-POINTS' : 'OLD-STORE-DISCOUNT') : null), creditPaidCents: credit, giftCardCents: gift, otherPaidCents: grand,
-      refunds, tracking, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
+      refunds, tracking, shippedAt, note, billing, shippingAddress: shipping ?? billing, toCompany: Boolean(customer?.isCompany), tags: ['magento-import', ...(status === 'in-progress' ? ['in-progress-at-switch'] : [])],
     });
     count(`orders: ${status}`);
     sum24 += grand;
@@ -540,7 +556,8 @@ export function transform(tables, opts = {}) {
   R['orders: total to load ($, grand totals)'] = (sum24 / 100).toFixed(2);
   for (const h of held) count(`held back for the owner: ${h.kind}: ${h.reason}`);
   for (const [name, n] of countBy([...groups.values()].map((g) => g.taxClass))) R[`tax class seen: "${name}" (groups)`] = n;
-  return { customers: [...customers, ...guests], subscribers, companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
+  const shipdates = out24.filter((o) => o.shippedAt).map((o) => ({ oldId: o.oldId, name: o.name, shippedAt: o.shippedAt }));
+  return { customers: [...customers, ...guests], subscribers, shipdates, companies, credit, orders: out24, history: { orders: historyOrders, lines: historyLines }, held, report: R, asOf, cutoff };
 }
 
 function countBy(list) {
@@ -566,17 +583,19 @@ export function reportText(result) {
   return lines.join('\n') + '\n';
 }
 
+// --only <part>: the report lines each part prints.
+const ONLY = { subscribers: ['subscribers:', 'check: newsletter'], shipdates: ['ship dates:'] };
+
 export function writeOutputs(result, dir, { only = null } = {}) {
   mkdirSync(join(dir, 'history'), { recursive: true });
   const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
+  const partReport = (prefixes) => reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => prefixes.some((p) => k.startsWith(p)))) });
+  if (only !== 'subscribers') writeFileSync(join(dir, 'shipdates.jsonl'), jsonl(result.shipdates ?? []));
+  if (only === 'shipdates') { writeFileSync(join(dir, 'report-shipdates.txt'), partReport(ONLY.shipdates)); return; }
   // No newsletter table: an older subscribers file is removed, so load never acts on stale rows.
   if (result.subscribers) writeFileSync(join(dir, 'subscribers.jsonl'), jsonl(result.subscribers));
   else rmSync(join(dir, 'subscribers.jsonl'), { force: true });
-  if (only === 'subscribers') {
-    const r = Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter')));
-    writeFileSync(join(dir, 'report-subscribers.txt'), reportText({ ...result, report: r }));
-    return;
-  }
+  if (only === 'subscribers') { writeFileSync(join(dir, 'report-subscribers.txt'), partReport(ONLY.subscribers)); return; }
   writeFileSync(join(dir, 'customers.jsonl'), jsonl(result.customers));
   writeFileSync(join(dir, 'companies.jsonl'), jsonl(result.companies));
   writeFileSync(join(dir, 'credit.jsonl'), jsonl(result.credit));
@@ -602,12 +621,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','),
     wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
   });
-  // --only subscribers writes subscribers.jsonl alone and leaves the other clean files as they are (12 Dec: the store
-  // is already loaded from them).
+  // --only subscribers or --only shipdates writes that file alone and leaves the other clean files as they are (12 Dec:
+  // the store is already loaded from them).
   const onlyFlag = process.argv.some((a) => a === '--only' || a.startsWith('--only='));
   const only = onlyFlag ? arg('--only') : null;
-  if (onlyFlag && only !== 'subscribers') { console.error('write it as: --only subscribers'); process.exit(2); }
-  if (only && !result.subscribers) { console.error('STOP: the export has no newsletter_subscriber table'); process.exit(2); }
+  if (onlyFlag && !Object.hasOwn(ONLY, only ?? '')) { console.error('write it as: --only subscribers, or --only shipdates'); process.exit(2); }
+  if (only === 'subscribers' && !result.subscribers) { console.error('STOP: the export has no newsletter_subscriber table'); process.exit(2); }
   writeOutputs(result, dir, { only });
-  process.stdout.write(only ? reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => k.startsWith('subscribers:') || k.startsWith('check: newsletter'))) }) : reportText(result)); // counts and totals only
+  process.stdout.write(only ? reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => ONLY[only].some((p) => k.startsWith(p)))) }) : reportText(result)); // counts and totals only
 }

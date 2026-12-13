@@ -1,7 +1,7 @@
 // node --test scripts/migrate/transform.test.mjs (made-up data only; no network)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseDump, writeDump } from './sql.mjs';
@@ -464,4 +464,44 @@ test('newsletter rows with no customer id: an email-only subscriber, or the gues
   assert.deepEqual(before.subscribers, []);
   assert.equal(run((T) => { delete T.newsletter_subscriber; }).subscribers, null);
   assert.ok(before.customers.filter((c) => c.source === 'guest').every((c) => !c.marketingSubscribed));
+});
+
+test('ship dates: the first shipment, else the first tracking number, as the shop\'s Pacific day; finished orders only', () => {
+  let first, done2, done3;
+  const r = run((T) => {
+    const done = T.sales_flat_order.filter((o) => o.state === 'complete');
+    [first, , done2, done3] = done;
+    // A shipment row wins over the tracking time; an evening shipment in Pacific time is still that day.
+    T.sales_flat_shipment = [{ order_id: first.entity_id, created_at: '2025-03-05 06:30:00' }, { order_id: first.entity_id, created_at: '2025-03-09 18:00:00' }];
+    T.sales_flat_shipment_track.find((t) => t.order_id === first.entity_id).created_at = '2025-03-01 12:00:00';
+    // A finished order with no shipment and no tracking time has no ship date.
+    T.sales_flat_shipment_track.find((t) => t.order_id === done[1].entity_id).created_at = null;
+    // MySQL's zero date is no date: the tracking time is used, never "Invalid Date".
+    T.sales_flat_shipment.push({ order_id: done[2].entity_id, created_at: '0000-00-00 00:00:00' });
+    T.sales_flat_shipment_track.find((t) => t.order_id === done[2].entity_id).created_at = '2025-07-01 20:00:00';
+    T.sales_flat_shipment.push({ order_id: done[3].entity_id, created_at: '0000-00-00 00:00:00' });
+    T.sales_flat_shipment_track.find((t) => t.order_id === done[3].entity_id).created_at = '0000-00-00 00:00:00';
+  });
+  assert.equal(r.orders.find((x) => x.oldId === String(done2.entity_id)).shippedAt, 'Jul 1, 2025');
+  assert.equal(r.orders.find((x) => x.oldId === String(done3.entity_id)).shippedAt, null);
+  assert.ok(r.shipdates.every((x) => !/Invalid/.test(x.shippedAt)));
+  const o = r.orders.find((x) => x.oldId === String(first.entity_id));
+  assert.equal(o.shippedAt, 'Mar 4, 2025');
+  assert.ok(r.orders.filter((x) => x.status !== 'finished').every((x) => x.shippedAt === null));
+  assert.deepEqual(r.shipdates.find((x) => x.oldId === o.oldId), { oldId: o.oldId, name: o.name, shippedAt: 'Mar 4, 2025' });
+  assert.equal(r.shipdates.length, r.orders.filter((x) => x.shippedAt).length);
+  assert.equal(r.report['ship dates: finished orders with no ship date in the export'] >= 1, true);
+  assert.equal(r.report['ship dates: finished orders with an old ship date'], r.shipdates.length);
+  const dir = mkdtempSync(join(tmpdir(), 'ship-'));
+  try {
+    writeOutputs(r, dir, { only: 'shipdates' });
+    assert.equal(readFileSync(join(dir, 'shipdates.jsonl'), 'utf8').trim().split('\n').length, r.shipdates.length);
+    assert.match(readFileSync(join(dir, 'report-shipdates.txt'), 'utf8'), /ship dates: finished orders with an old ship date/);
+    assert.equal(existsSync(join(dir, 'customers.jsonl')), false);
+    assert.equal(existsSync(join(dir, 'subscribers.jsonl')), false);
+    // --only subscribers leaves shipdates.jsonl as it was.
+    writeFileSync(join(dir, 'shipdates.jsonl'), 'kept\n');
+    writeOutputs({ ...r, subscribers: [] }, dir, { only: 'subscribers' });
+    assert.equal(readFileSync(join(dir, 'shipdates.jsonl'), 'utf8'), 'kept\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
