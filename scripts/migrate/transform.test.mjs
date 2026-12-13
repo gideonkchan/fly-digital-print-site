@@ -467,16 +467,24 @@ test('newsletter rows with no customer id: an email-only subscriber, or the gues
 });
 
 test('ship dates: the first shipment, else the first tracking number, as the shop\'s Pacific day; finished orders only', () => {
-  let first;
+  let first, done2, done3;
   const r = run((T) => {
     const done = T.sales_flat_order.filter((o) => o.state === 'complete');
-    first = done[0];
+    [first, , done2, done3] = done;
     // A shipment row wins over the tracking time; an evening shipment in Pacific time is still that day.
     T.sales_flat_shipment = [{ order_id: first.entity_id, created_at: '2025-03-05 06:30:00' }, { order_id: first.entity_id, created_at: '2025-03-09 18:00:00' }];
     T.sales_flat_shipment_track.find((t) => t.order_id === first.entity_id).created_at = '2025-03-01 12:00:00';
     // A finished order with no shipment and no tracking time has no ship date.
     T.sales_flat_shipment_track.find((t) => t.order_id === done[1].entity_id).created_at = null;
+    // MySQL's zero date is no date: the tracking time is used, never "Invalid Date".
+    T.sales_flat_shipment.push({ order_id: done[2].entity_id, created_at: '0000-00-00 00:00:00' });
+    T.sales_flat_shipment_track.find((t) => t.order_id === done[2].entity_id).created_at = '2025-07-01 20:00:00';
+    T.sales_flat_shipment.push({ order_id: done[3].entity_id, created_at: '0000-00-00 00:00:00' });
+    T.sales_flat_shipment_track.find((t) => t.order_id === done[3].entity_id).created_at = '0000-00-00 00:00:00';
   });
+  assert.equal(r.orders.find((x) => x.oldId === String(done2.entity_id)).shippedAt, 'Jul 1, 2025');
+  assert.equal(r.orders.find((x) => x.oldId === String(done3.entity_id)).shippedAt, null);
+  assert.ok(r.shipdates.every((x) => !/Invalid/.test(x.shippedAt)));
   const o = r.orders.find((x) => x.oldId === String(first.entity_id));
   assert.equal(o.shippedAt, 'Mar 4, 2025');
   assert.ok(r.orders.filter((x) => x.status !== 'finished').every((x) => x.shippedAt === null));
@@ -491,5 +499,9 @@ test('ship dates: the first shipment, else the first tracking number, as the sho
     assert.match(readFileSync(join(dir, 'report-shipdates.txt'), 'utf8'), /ship dates: finished orders with an old ship date/);
     assert.equal(existsSync(join(dir, 'customers.jsonl')), false);
     assert.equal(existsSync(join(dir, 'subscribers.jsonl')), false);
+    // --only subscribers leaves shipdates.jsonl as it was.
+    writeFileSync(join(dir, 'shipdates.jsonl'), 'kept\n');
+    writeOutputs({ ...r, subscribers: [] }, dir, { only: 'subscribers' });
+    assert.equal(readFileSync(join(dir, 'shipdates.jsonl'), 'utf8'), 'kept\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

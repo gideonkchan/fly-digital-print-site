@@ -110,7 +110,13 @@ export function normPhone(raw) {
 const addrPhone = (raw) => normPhone(raw) ?? (String(raw ?? '').trim() || null);
 
 // A Magento time (UTC) as the day it was in the shop's time zone, e.g. "Mar 4, 2025".
-export const shipDay = (t) => new Date(String(t).replace(' ', 'T') + 'Z').toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric' });
+// A zero or unreadable time gives null, so no order ever shows "Invalid Date".
+export const shipDay = (t) => {
+  const d = new Date(String(t).replace(' ', 'T') + 'Z');
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric' });
+};
+// A real Magento time: MySQL's zero date (0000-00-00 ...) would sort first and is no date.
+const realTime = (t) => Boolean(t) && !String(t).startsWith('0000') && shipDay(t) !== null;
 
 function minusMonths(asOf, months) {
   const d = new Date(asOf.replace(' ', 'T') + 'Z');
@@ -426,7 +432,7 @@ export function transform(tables, opts = {}) {
     const tracking = (tracks.get(id) ?? []).map((t) => ({ number: t.track_number, company: t.title || t.carrier_code }));
     // The old store's ship date (12 Dec, owner): Shopify can't take a past fulfilment date, so it goes on the order as a
     // note in Additional details. The first shipment, else the first tracking number, shown as the shop's Pacific day.
-    const shipAt = [shipments.get(id), tracks.get(id)].map((rs) => (rs ?? []).map((r) => r.created_at).filter(Boolean).sort()[0]).find(Boolean);
+    const shipAt = [shipments.get(id), tracks.get(id)].map((rs) => (rs ?? []).map((r) => r.created_at).filter(realTime).sort()[0]).find(Boolean);
     historyOrders.push({ order: name, placed: o.created_at, status: o.status, email, first_name: o.customer_firstname ?? '', last_name: o.customer_lastname ?? '', company: billing?.company ?? '',
       subtotal: (sub / 100).toFixed(2), fee: (fee / 100).toFixed(2), shipping: (ship / 100).toFixed(2), tax: (tax / 100).toFixed(2), discount: (disc / 100).toFixed(2), credit_used: (credit / 100).toFixed(2), gift_card: (gift / 100).toFixed(2), points_used: (points / 100).toFixed(2),
       total: (grand / 100).toFixed(2), refunded: (refunded / 100).toFixed(2), currency: o.base_currency_code, shipping_method: o.shipping_description ?? '', payment_method: payMethod.get(id) ?? '', tracking: tracking.map((t) => t.number).join(' ') });
@@ -584,7 +590,7 @@ export function writeOutputs(result, dir, { only = null } = {}) {
   mkdirSync(join(dir, 'history'), { recursive: true });
   const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '');
   const partReport = (prefixes) => reportText({ ...result, report: Object.fromEntries(Object.entries(result.report).filter(([k]) => prefixes.some((p) => k.startsWith(p)))) });
-  writeFileSync(join(dir, 'shipdates.jsonl'), jsonl(result.shipdates ?? []));
+  if (only !== 'subscribers') writeFileSync(join(dir, 'shipdates.jsonl'), jsonl(result.shipdates ?? []));
   if (only === 'shipdates') { writeFileSync(join(dir, 'report-shipdates.txt'), partReport(ONLY.shipdates)); return; }
   // No newsletter table: an older subscribers file is removed, so load never acts on stale rows.
   if (result.subscribers) writeFileSync(join(dir, 'subscribers.jsonl'), jsonl(result.subscribers));

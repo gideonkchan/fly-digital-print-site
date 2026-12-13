@@ -452,19 +452,20 @@ export async function load({ api, clean, state, steps = ['customers', 'subscribe
   if (steps.includes('shipdates')) {
     for (const sd of shipdates) {
       const k = `shipdate:${sd.oldId}`;
-      if (state.get(k)?.done) { count('ship dates: skipped (already added)'); continue; }
+      // Done only for the same date: a rebuilt shipdates.jsonl with another date updates the order again.
+      if (state.get(k)?.done && state.get(k).value === sd.shippedAt) { count('ship dates: skipped (already added)'); continue; }
       const rec = state.get(`order:${sd.oldId}`);
       if (!rec?.done || !rec.gid) { count('ship dates: order not loaded yet'); continue; }
       if (dryRun) { count('ship dates: would add (or find already there)'); continue; }
       const order = (await api.gql(Q.orderAttributes, { id: rec.gid })).order;
       if (!order) { fail('ship dates', [sd.oldId], 'order not found in Shopify', null); continue; }
       const attrs = order.customAttributes ?? [];
-      if (attrs.some((a) => a.key === SHIP_KEY && a.value === sd.shippedAt)) { state.set(k, { done: true }); count('ship dates: already there'); continue; }
+      if (attrs.some((a) => a.key === SHIP_KEY && a.value === sd.shippedAt)) { state.set(k, { done: true, value: sd.shippedAt }); count('ship dates: already there'); continue; }
       // orderUpdate replaces the whole list, so every other attribute is sent back as it was.
-      const customAttributes = [...attrs.filter((a) => a.key !== SHIP_KEY).map(({ key, value }) => ({ key, value })), { key: SHIP_KEY, value: sd.shippedAt }];
+      const customAttributes = [...attrs.filter((a) => a.key !== SHIP_KEY).map(({ key, value }) => ({ key, value: value ?? '' })), { key: SHIP_KEY, value: sd.shippedAt }];
       const r = (await api.gql(Q.orderUpdate, { input: { id: rec.gid, customAttributes } })).orderUpdate;
       if (r.userErrors.length) { fail('ship dates', [sd.oldId], errorCodes(r.userErrors), r.userErrors); continue; }
-      state.set(k, { done: true });
+      state.set(k, { done: true, value: sd.shippedAt });
       count('ship dates: added');
     }
   }

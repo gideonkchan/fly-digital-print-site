@@ -472,7 +472,8 @@ test('ship dates: added to orders loaded before, other details kept, then skippe
     await t.run();
     const byName = (n) => [...t.fake.S.orders.values()].find((o) => o.name === n);
     assert.deepEqual(byName(want[0].name).customAttributes, []);
-    byName(want[0].name).customAttributes = [{ key: 'Gift message', value: 'made-up' }];
+    // An attribute whose value Shopify gives as null goes back as empty text (AttributeInput.value is String!).
+    byName(want[0].name).customAttributes = [{ key: 'Gift message', value: 'made-up' }, { key: 'Empty', value: null }];
     // Then only shipdates.jsonl is written, and the step runs on its own.
     writeFileSync(join(clean, 'shipdates.jsonl'), shipFile);
     const run = (o) => load({ api: t.api, clean, state: stateStore(join(t.dir, 'state')), includeInProgress: true, wait: noWait, log: quiet, ...o });
@@ -481,8 +482,15 @@ test('ship dates: added to orders loaded before, other details kept, then skippe
     assert.equal(t.fake.S.orderUpdates ?? 0, 0);
     const real = await run({ steps: ['shipdates'] });
     assert.equal(real['ship dates: added'], want.length, JSON.stringify(real));
-    assert.deepEqual(byName(want[0].name).customAttributes, [{ key: 'Gift message', value: 'made-up' }, { key: 'Shipped on the old store', value: want[0].shippedAt }]);
+    assert.deepEqual(byName(want[0].name).customAttributes, [{ key: 'Gift message', value: 'made-up' }, { key: 'Empty', value: '' }, { key: 'Shipped on the old store', value: want[0].shippedAt }]);
     assert.equal((await run({ steps: ['shipdates'] }))['ship dates: skipped (already added)'], want.length);
+    // A rebuilt file with another date for one order updates that order again; the rest are skipped.
+    writeFileSync(join(clean, 'shipdates.jsonl'), [{ ...want[0], shippedAt: 'Jan 2, 2020' }, ...want.slice(1)].map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const again = await run({ steps: ['shipdates'] });
+    assert.equal(again['ship dates: added'], 1, JSON.stringify(again));
+    assert.equal(byName(want[0].name).customAttributes.at(-1).value, 'Jan 2, 2020');
+    writeFileSync(join(clean, 'shipdates.jsonl'), shipFile);
+    assert.equal((await run({ steps: ['shipdates'] }))['ship dates: added'], 1);
     const v = await t.check();
     assert.equal(v.ok, true, v.lines.join('\n'));
     assert.ok(v.lines.includes(`PASS orders: old ship date in Additional details (${want.length} of ${want.length})`), v.lines.join('\n'));
