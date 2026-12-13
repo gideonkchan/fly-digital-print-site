@@ -66,7 +66,8 @@ test('client rule: reproduces all 8 quoted rows to the cent; row 4 corrected by 
   const differs = rule.rows.map((r, i) => [i + 1, areaPrice(r, rule).lineCents, r.quotedCents]).filter(([, got, want]) => got !== want);
   assert.deepEqual(differs, []);
   assert.ok(!rule.rows[3].pending && rule.rows[3].corrected);
-  assert.deepEqual(rule.rows.map((r, i) => r.pending ? i + 1 : 0).filter(Boolean), [8]);
+  assert.deepEqual(rule.rows.map((r, i) => r.pending ? i + 1 : 0).filter(Boolean), []);
+  assert.ok(rule.rows[7].corrected);
   // Units the draft order carries (qty 25 row: 11.16 each)
   assert.deepEqual(rule.rows.map((r) => areaPrice(r, rule).unitCents), [750, 2250, 3927, 750, 2370, 3570, 12639, 1116]);
   // The minimum is per line, not per piece: one small 4mm piece bills 6 sq ft, 25 do not
