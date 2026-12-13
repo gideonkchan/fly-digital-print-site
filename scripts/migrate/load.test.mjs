@@ -456,3 +456,52 @@ test('subscribers: a customer already in Shopify before the move is left as it i
     assert.equal(Object.keys(r).some((x) => /unsubscribed/.test(x)), false, JSON.stringify(r));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('ship dates: added to orders loaded before, other details kept, then skipped; new orders carry it; no email', async () => {
+  const t = setup();
+  try {
+    const clean = join(t.dir, 'clean');
+    const op = join(clean, 'orders-24m.jsonl');
+    const full = readFileSync(op, 'utf8');
+    const shipFile = readFileSync(join(clean, 'shipdates.jsonl'), 'utf8');
+    const want = shipFile.trim().split('\n').map((l) => JSON.parse(l));
+    assert.ok(want.length >= 2);
+    // As on 12 Dec: the store was loaded from files with no ship dates.
+    writeFileSync(op, full.trim().split('\n').map((l) => JSON.stringify({ ...JSON.parse(l), shippedAt: null })).join('\n') + '\n');
+    rmSync(join(clean, 'shipdates.jsonl'));
+    await t.run();
+    const byName = (n) => [...t.fake.S.orders.values()].find((o) => o.name === n);
+    assert.deepEqual(byName(want[0].name).customAttributes, []);
+    byName(want[0].name).customAttributes = [{ key: 'Gift message', value: 'made-up' }];
+    // Then only shipdates.jsonl is written, and the step runs on its own.
+    writeFileSync(join(clean, 'shipdates.jsonl'), shipFile);
+    const run = (o) => load({ api: t.api, clean, state: stateStore(join(t.dir, 'state')), includeInProgress: true, wait: noWait, log: quiet, ...o });
+    const dry = await run({ steps: ['shipdates'], dryRun: true });
+    assert.equal(dry['ship dates: would add (or find already there)'], want.length, JSON.stringify(dry));
+    assert.equal(t.fake.S.orderUpdates ?? 0, 0);
+    const real = await run({ steps: ['shipdates'] });
+    assert.equal(real['ship dates: added'], want.length, JSON.stringify(real));
+    assert.deepEqual(byName(want[0].name).customAttributes, [{ key: 'Gift message', value: 'made-up' }, { key: 'Shipped on the old store', value: want[0].shippedAt }]);
+    assert.equal((await run({ steps: ['shipdates'] }))['ship dates: skipped (already added)'], want.length);
+    const v = await t.check();
+    assert.equal(v.ok, true, v.lines.join('\n'));
+    assert.ok(v.lines.includes(`PASS orders: old ship date in Additional details (${want.length} of ${want.length})`), v.lines.join('\n'));
+    // A note changed in Shopify since is a FAIL in the check.
+    byName(want[1].name).customAttributes = [];
+    assert.equal((await t.check()).ok, false);
+    assert.deepEqual(t.fake.S.emails, []);
+  } finally { t.done(); }
+});
+
+test('ship dates: an order made after the change carries its ship date; the step finds it already there', async () => {
+  const t = setup();
+  try {
+    await t.run();
+    const want = readFileSync(join(t.dir, 'clean', 'shipdates.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const o = [...t.fake.S.orders.values()].find((x) => x.name === want[0].name);
+    assert.deepEqual(o.customAttributes, [{ key: 'Shipped on the old store', value: want[0].shippedAt }]);
+    assert.equal(t.fake.S.orderUpdates ?? 0, 0);
+    const v = await t.check();
+    assert.equal(v.ok, true, v.lines.join('\n'));
+  } finally { t.done(); }
+});

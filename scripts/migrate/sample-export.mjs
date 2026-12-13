@@ -169,7 +169,7 @@ export function buildSample() {
       if (!l.child) parentItem = itemId;
       l.itemId = itemId;
     }
-    if (o.state === 'complete' || o.state === 'closed') T.sales_flat_shipment_track.push({ entity_id: orderId, parent_id: orderId, order_id: orderId, track_number: `1ZSAMPLE${orderId}`, title: 'UPS', carrier_code: 'ups' });
+    if (o.state === 'complete' || o.state === 'closed') T.sales_flat_shipment_track.push({ entity_id: orderId, parent_id: orderId, order_id: orderId, track_number: `1ZSAMPLE${orderId}`, title: 'UPS', carrier_code: 'ups', created_at: o.at });
     T.sales_flat_order_status_history.push({ entity_id: orderId, parent_id: orderId, comment: o.comment ?? null, status: o.status, created_at: o.at, entity_name: 'order' });
     if (o.refund) {
       memoId++;

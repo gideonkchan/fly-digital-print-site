@@ -6,3 +6,6 @@ import { createHash } from 'node:crypto';
 export const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 // A company's external id: "M-" and a short hash of the customer key, so no email is stored in it.
 export const companyExternalId = (key) => `M-${hash(key)}`;
+
+// The old store's ship date, in the order's Additional details (12 Dec, owner).
+export const SHIP_KEY = 'Shipped on the old store';
