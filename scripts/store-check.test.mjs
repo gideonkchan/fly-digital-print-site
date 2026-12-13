@@ -59,13 +59,14 @@ test('areaPrice: rounds sides up to the inch, applies the minimum, option and br
   assert.throws(() => areaPrice({ sku: '101-1001', widthIn: 0, heightIn: 1, qty: 1 }, rule), /bad size/);
 });
 
-test('client rule: reproduces his 7 non-disputed quoted rows to the cent; row 4 pending', async () => {
+test('client rule: reproduces all 8 quoted rows to the cent; row 4 corrected by the client', async () => {
   const { areaPrice, loadRule } = await import('./area-price.mjs');
   const rule = loadRule();
   assert.equal(rule.rows.length, 8);
   const differs = rule.rows.map((r, i) => [i + 1, areaPrice(r, rule).lineCents, r.quotedCents]).filter(([, got, want]) => got !== want);
-  assert.deepEqual(differs, [[4, 7500, 69400]]);
-  assert.ok(rule.rows[3].pending);
+  assert.deepEqual(differs, []);
+  assert.ok(!rule.rows[3].pending && rule.rows[3].corrected);
+  assert.deepEqual(rule.rows.map((r, i) => r.pending ? i + 1 : 0).filter(Boolean), [8]);
   // Units the draft order carries (qty 25 row: 11.16 each)
   assert.deepEqual(rule.rows.map((r) => areaPrice(r, rule).unitCents), [750, 2250, 3927, 750, 2370, 3570, 12639, 1116]);
   // The minimum is per line, not per piece: one small 4mm piece bills 6 sq ft, 25 do not
