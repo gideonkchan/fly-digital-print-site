@@ -30,7 +30,7 @@
     "formSend": "Send to Fly Digital Print",
     "formInvalid": "Please enter a valid email address.",
     "formMessageRequired": "Please write a message.",
-    "formMock": "Thanks! This form is a demo (Midas Forms mock), so your message was not sent anywhere.",
+    "formMock": "Nothing was sent online. Please use the email button below, or call 626.448.7000.",
     "formSending": "Sending…",
     "formSent": "Thank you. Fly Digital Print has your message and will reply by email or phone.",
     "formFailed": "Sorry, your message could not be sent. Please try again in a moment, or call 626.448.7000.",

@@ -388,7 +388,8 @@ const mailDraft = (to: string, subject: string, data: FormData, labels: Record<s
   const text = body(note);
   let cut = note;
   const link = (b: string) => `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(b)}`;
-  while (cut && link(body(cut)).length > MAIL_HREF_MAX) cut = cut.slice(0, Math.max(0, cut.length - 200));
+  // Cut whole characters (Array.from), never half an emoji: a lone surrogate makes encodeURIComponent throw.
+  while (cut && link(body(cut)).length > MAIL_HREF_MAX) cut = Array.from(cut).slice(0, Math.max(0, Array.from(cut).length - 200)).join('');
   return { href: link(cut === note ? text : body(`${cut}…`)), text, files: files.length > 0 };
 };
 
