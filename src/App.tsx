@@ -346,6 +346,52 @@ const ARTWORK_MAX_FILES = 3;
 const ARTWORK_MAX_BYTES = 50 * 1024 * 1024;
 const ARTWORK_ACCEPT = '.pdf,.ai,.eps,.tif,.tiff,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg,image/tiff';
 
+/**
+ * Email fallback (#1852, Fly Digital Print launch): a site whose labels name `formEmailTo` never shows the demo form.
+ * When the page has no Midas Forms address (forms off, preview, export), or the online send fails, the visitor's own
+ * entries become an email to that address, opened in their email app by a plain link they press. Nothing is said to be
+ * sent: the page says it is not sent until they press Send in their email. Files can't ride a mailto: link, so the
+ * page asks them to attach artwork to that email.
+ */
+type MailDraft = { href: string; text: string; files: boolean };
+const MAIL_FIELDS: [string, string, string][] = [
+  ['name', 'formName', 'Name'],
+  ['quote_business', 'quoteBusiness', 'Business name'],
+  ['sample_business', 'sampleBusiness', 'Business name'],
+  ['email', 'formEmail', 'Email'],
+  ['phone', 'quotePhone', 'Phone'],
+  ['quote_product', 'quoteProduct', 'Product'],
+  ['quote_width', 'quoteWidth', 'Width (in)'],
+  ['quote_height', 'quoteHeight', 'Height (in)'],
+  ['quote_material', 'quoteMaterial', 'Material'],
+  ['quote_quantity', 'quoteQuantity', 'Quantity'],
+  ['quote_finishing', 'quoteFinishing', 'Finishing'],
+  ['quote_wanted_by', 'quoteWantedBy', 'Wanted by'],
+  ['sample_street', 'sampleStreet', 'Street address'],
+  ['sample_street2', 'sampleStreet2', 'Address line 2'],
+  ['sample_city', 'sampleCity', 'City'],
+  ['sample_region', 'sampleRegion', 'State'],
+  ['sample_postcode', 'samplePostcode', 'Zip'],
+  ['sample_country', 'sampleCountry', 'Country'],
+];
+/** Server refusals the visitor fixes on the form itself. Any other (`invalidRequest` when forms are off, 5xx, rate limits) offers email. */
+const FIXABLE_CODES = new Set(['invalidEmail', 'invalidContact', 'invalidQuote', 'invalidSample', 'invalidBooking', 'invalidRsvp', 'captchaFailed']);
+/** Most email apps take a mailto: link up to about 2,000 characters; a longer note is cut there and kept whole in the copy box. */
+const MAIL_HREF_MAX = 1800;
+const mailDraft = (to: string, subject: string, data: FormData, labels: Record<string, string>, notesLabel: string, filesLabel: string): MailDraft => {
+  const value = (k: string) => String(data.get(k) ?? '').trim();
+  const lines = MAIL_FIELDS.flatMap(([k, label, fallback]) => (value(k) ? [`${(labels[label] ?? fallback).replace(/\s*\(optional\)\s*$/i, '')}: ${value(k)}`] : []));
+  const files = data.getAll('artwork').filter((f): f is File => typeof f !== 'string' && f.size > 0).map((f) => f.name);
+  if (files.length) lines.push(`${filesLabel}: ${files.join(', ')}`);
+  const note = value('message');
+  const body = (n: string) => [...lines, ...(n ? ['', `${notesLabel}:`, n] : [])].join('\r\n');
+  const text = body(note);
+  let cut = note;
+  const link = (b: string) => `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(b)}`;
+  while (cut && link(body(cut)).length > MAIL_HREF_MAX) cut = cut.slice(0, Math.max(0, cut.length - 200));
+  return { href: link(cut === note ? text : body(`${cut}…`)), text, files: files.length > 0 };
+};
+
 /** `booking` turns the form into a booking request (flag booking_requests): a date and time, and party size when asked. `rsvp` turns it into a wedding RSVP (flag wedding_theme): yes or no, guests, and a meal note when asked. `quote` makes it a print quote request; with `artwork` it takes up to three files (T-1), and every refusal says to email the artwork instead. `contact="phone_or_email"` adds a phone field: a phone or an email is enough, and a typed email must still be valid (#1665). */
 const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
   const phoneForm = contact === 'phone_or_email';
@@ -358,6 +404,10 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'demo'>('idle');
   const [error, setError] = useState('');
   const [settings, setSettings] = useState<{ endpoint: string; turnstile: string; siteData?: boolean } | null>(null);
+  // Email fallback (see mailDraft): only for a plain, quote or sample form whose site names a real address.
+  const mailTo = !booking && !rsvp && labels.formEmailTo && PLAIN_EMAIL.test(labels.formEmailTo.trim()) ? labels.formEmailTo.trim() : '';
+  const [mail, setMail] = useState<MailDraft | null>(null);
+  const checkFailed = useRef(false);
   const [startedAt, setStartedAt] = useState(0);
   const [token, setToken] = useState('');
   // A guest's earlier RSVP on site data, kept on this device so they can change it (Fable finding 5 on #1715).
@@ -431,7 +481,11 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       (ts) => {
         if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
       },
-      () => active && setError(labels.formFailed ?? ''),
+      () => {
+        if (!active) return;
+        checkFailed.current = true;
+        setError(labels.formFailed ?? '');
+      },
     );
     return () => {
       active = false;
@@ -499,8 +553,29 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       for (const f of files) data.append('artwork', f, f.name);
     }
     setError('');
-    if (!settings) return setState('demo');
-    if (settings.turnstile && !token) return setError(labels.formCaptcha ?? '');
+    const draft = () =>
+      mailDraft(
+        mailTo,
+        (quote ? labels.formEmailSubjectQuote : ship ? labels.formEmailSubjectSample : labels.formEmailSubject) ?? (quote ? 'Quote request' : ship ? 'Sample request' : 'Message from the website'),
+        data,
+        labels,
+        job ? labels.quoteNotes ?? 'Notes' : ship ? labels.sampleNotes ?? 'Notes' : labels.formMessage ?? 'Message',
+        labels.formEmailFilesLine ?? 'Artwork files (attached to this email)',
+      );
+    setMail(null);
+    if (!settings) {
+      if (mailTo) return setMail(draft());
+      return setState('demo');
+    }
+    if (settings.turnstile && !token) {
+      setError(labels.formCaptcha ?? '');
+      // The check could not load (blocked or offline): the visitor still has a way to send, by email.
+      if (mailTo && checkFailed.current) setMail(draft());
+      return;
+    }
+    const offerMail = () => {
+      if (mailTo) setMail(draft());
+    };
     data.set('_t', String(startedAt));
     data.set('_page', `/${page}`);
     data.set('_locale', locale);
@@ -550,10 +625,14 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
         return setState('sent');
       }
       const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+      // A refusal the visitor can fix on the form (a field, a file, the check) keeps them here; anything else (forms
+      // switched off, server error, rate limit) also offers the same entries by email.
+      if (!(code && (FIXABLE_CODES.has(code) || code.startsWith('artwork')))) offerMail();
       if (quote && code?.startsWith('artwork')) refuseArtwork(labels[code] ?? labels.artworkFailed ?? labels.formFailed ?? '');
       else setError(code === 'rateLimited' ? labels.formRateLimited ?? '' : code === 'invalidEmail' ? labels.formInvalid ?? '' : code === 'invalidContact' ? labels.formContactRequired ?? 'Please leave a phone number or an email address.' : code === 'captchaFailed' ? labels.formCaptcha ?? '' : code === 'invalidBooking' ? labels.bookingInvalid ?? '' : code === 'invalidRsvp' ? labels.rsvpInvalid ?? '' : code === 'invalidQuote' ? labels.quoteInvalid ?? labels.formInvalid ?? '' : code === 'invalidSample' ? labels.sampleInvalid ?? labels.formInvalid ?? '' : code === 'collectionFull' ? labels.rsvpClosed ?? labels.formFailed ?? '' : (quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
     } catch {
       setError((quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
+      offerMail();
     }
     setState('idle');
     if (token && widget.current) {
@@ -657,7 +736,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
           <p className="small form-note">{labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
         </>
       )}
-      {collection && (
+      {collection && !(mailTo && startedAt > 0 && !settings) && (
         <div className="small form-note" data-collection="">
           <strong>{collection.heading}</strong>
           <ul style={{ margin: '.35rem 0 0', paddingLeft: '1.1rem' }}>{collection.lines.map((line) => <li key={line}>{line}</li>)}</ul>
@@ -667,6 +746,15 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       <div className="hp" aria-hidden="true"><label>Fax<input name="fax_number" tabIndex={-1} autoComplete="off" /></label></div>
       {settings?.turnstile && <div ref={box} className="form-check" />}
       {error && <p role="alert" className="form-error">{error}</p>}
+      {mailTo && startedAt > 0 && !settings && !mail && labels.formEmailNote && <p className="small form-note" data-email-note="">{labels.formEmailNote}</p>}
+      {mail && (
+        <div role="status" className="notice" data-email-fallback="">
+          <p style={{ marginTop: 0 }}><strong>{settings ? labels.formEmailAfterFail ?? 'Your request was not sent online. You can send it by email instead.' : labels.formEmailReady ?? 'Nothing has been sent yet. Open your email to send it.'}</strong></p>
+          {mail.files && <p>{labels.formEmailFiles ?? 'Please attach your files to the email before you send it.'}</p>}
+          <p><a className="btn btn-primary" href={mail.href}>{labels.formEmailOpen ?? 'Open my email'}</a></p>
+          <label className="small">{labels.formEmailCopy ?? `No email app? Copy this into an email to ${mailTo}.`}<textarea readOnly rows={6} value={mail.text} onFocus={(e) => e.currentTarget.select()} /></label>
+        </div>
+      )}
       <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.formSending ?? labels.formSend : booking ? labels.bookingSend ?? labels.formSend : quote ? labels.quoteSend ?? labels.formSend : rsvp ? (saved?.data ? labels.rsvpUpdate : undefined) ?? labels.rsvpSend ?? labels.formSend : labels.formSend}</button>
       {booking && <p className="small form-note">{labels.bookingNoteConfirm}</p>}
     </form>
