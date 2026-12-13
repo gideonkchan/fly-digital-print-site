@@ -2,6 +2,7 @@
   "name": "Fly Digital Print",
   "tagline": "Wholesale Large Format Printing & Displays.",
   "language": "en",
+  "siteUrl": "https://www.flydigitalprint.com",
   "badge": false,
   "theme": {
     "direction": "bold-playful"
@@ -29,7 +30,7 @@
     "formSend": "Send to Fly Digital Print",
     "formInvalid": "Please enter a valid email address.",
     "formMessageRequired": "Please write a message.",
-    "formMock": "Thanks! This form is a demo (Midas Forms mock), so your message was not sent anywhere.",
+    "formMock": "Nothing was sent online. Please use the email button below, or call 626.448.7000.",
     "formSending": "Sending…",
     "formSent": "Thank you. Fly Digital Print has your message and will reply by email or phone.",
     "formFailed": "Sorry, your message could not be sent. Please try again in a moment, or call 626.448.7000.",
@@ -81,7 +82,18 @@
     "samplePostcode": "Zip",
     "sampleCountry": "Country (optional)",
     "sampleNotes": "Which products or materials, and how many of each",
-    "sampleInvalid": "Please give the street and the city, and check the zip and phone."
+    "sampleInvalid": "Please give the street and the city, and check the zip and phone.",
+    "formEmailTo": "support@flydigitalprint.com",
+    "formEmailNote": "This form opens your own email app with everything you type here, addressed to support@flydigitalprint.com. Nothing is sent until you press Send there. You can also call 626.448.7000.",
+    "formEmailReady": "Nothing has been sent yet. Press “Open my email”, check the email to support@flydigitalprint.com, then press Send in your email app.",
+    "formEmailAfterFail": "Your request was not sent online. You can send the same details by email: press “Open my email”, then press Send in your email app. Or call 626.448.7000.",
+    "formEmailFiles": "Files can’t be added through this link. Please attach your artwork files to the email before you send it.",
+    "formEmailOpen": "Open my email",
+    "formEmailCopy": "No email app on this device? Copy this text into an email to support@flydigitalprint.com, or call 626.448.7000.",
+    "formEmailFilesLine": "Artwork files (attached to this email)",
+    "formEmailSubjectQuote": "Quote request",
+    "formEmailSubjectSample": "Sample request",
+    "formEmailSubject": "Message from the website"
   },
   "pages": [
     {
@@ -3944,7 +3956,12 @@
             {
               "icon": "mail",
               "title": "Email",
-              "text": "support@flydigitalprint.com"
+              "text": "support@flydigitalprint.com",
+              "cta": {
+                "label": "Email support@flydigitalprint.com",
+                "page": "",
+                "href": "mailto:"
+              }
             }
           ],
           "quote": {
@@ -4037,7 +4054,12 @@
             {
               "icon": "mail",
               "title": "Email",
-              "text": "support@flydigitalprint.com"
+              "text": "support@flydigitalprint.com",
+              "cta": {
+                "label": "Email support@flydigitalprint.com",
+                "page": "",
+                "href": "mailto:"
+              }
             }
           ],
           "sample": {
@@ -4364,7 +4386,12 @@
             {
               "icon": "mail",
               "title": "Email",
-              "text": "support@flydigitalprint.com"
+              "text": "support@flydigitalprint.com",
+              "cta": {
+                "label": "Email support@flydigitalprint.com",
+                "page": "",
+                "href": "mailto:"
+              }
             },
             {
               "icon": "map",
