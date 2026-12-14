@@ -4369,29 +4369,103 @@
       "path": "privacy-policy",
       "role": "privacy",
       "title": "Privacy Policy",
-      "description": "How Fly Digital Print uses the details you send us.",
+      "description": "Fly Digital Print privacy policy.",
       "sections": [
         {
           "kind": "text",
           "variant": "document",
           "heading": "Privacy Policy",
-          "paragraphs": [
-            "This page says what we do with the details and files you send us through this site.",
-            "Questions: support@flydigitalprint.com or 626.448.7000."
-          ],
+          "paragraphs": [],
           "blocks": [
             {
-              "title": "Quote, sample and contact forms",
+              "title": "WHAT INFORMATION DO WE COLLECT?",
               "lines": [
-                "What you type into a form is sent to support@flydigitalprint.com so we can answer you.",
-                "It is kept for up to a year, then deleted."
+                "At Fly Digital Print we collect information from you when you register on the site, place an order, enter a contest or sweepstakes, respond to a survey or communication such as e-mail, or participate in another site feature.",
+                "When ordering or registering, we may ask you for your name, e-mail address, mailing address, phone number, credit card information or other information.",
+                "Like many websites, we use \"cookies\" to enhance your experience and gather information about visitors and visits to our websites. Please refer to the \"Do we use 'cookies'?\" section below for information about cookies and how we use them.",
+                "Our priority is serving YOU, our customers, and we promise to never sell, spam, or misuse your personal information"
               ]
             },
             {
-              "title": "Artwork files",
+              "title": "HOW DO WE USE YOUR INFORMATION?",
               "lines": [
-                "Files you upload for a job are used to print that job.",
-                "They are removed 24 months after they are uploaded."
+                "We may use the information we collect from you when you register, purchase products, enter a contest or promotion, respond to a survey or marketing communication, surf the website, or use certain other site features in the following ways:",
+                "To personalize your site experience and to allow us to deliver the type of content and product offerings in which you are most interested.",
+                "To allow us to better service you in responding to your customer service requests.",
+                "To quickly process your transactions.",
+                "To administer a contest, promotion, survey or other site feature.",
+                "If you have opted-in to receive our e-mail newsletter, we may send you periodic e-mails. If you would no longer like to receive promotional e-mail from us, please refer to the \"How can you opt-out, remove or modify information you have provided to us?\" section below. If you have not opted-in to receive e-mail newsletters, you will not receive these e-mails. Visitors who register or participate in other site features such as marketing programs and 'members-only' content will be given a choice whether they would like to be on our e-mail list and receive e-mail communications from us."
+              ]
+            },
+            {
+              "title": "HOW DO WE PROTECT VISITOR INFORMATION?",
+              "lines": [
+                "We implement a variety of security measures to maintain the safety of your personal information. Your personal information is contained behind secured networks and is only accessible by a limited number of persons who have special access rights to such systems, and are required to keep the information confidential. When you place orders or access your personal information, we offer the use of a secure server. All sensitive/credit information you supply is transmitted via Secure Socket Layer (SSL) technology and then encrypted into our databases to be only accessed as stated above."
+              ]
+            },
+            {
+              "title": "DO WE USE “COOKIES”?",
+              "lines": [
+                "Yes. Cookies are small files that a site or its service provider transfers to your computer's hard drive through your Web browser (if you allow) that enables the site's or service provider's systems to recognize your browser and capture and remember certain information. For instance, we use cookies to help us remember and process the items in your shopping cart. They are also used to help us understand your preferences based on previous or current site activity, which enables us to provide you with improved services. We also use cookies to help us compile aggregate data about site traffic and site interaction so that we can offer better site experiences and tools in the future.",
+                "We may contract with third-party service providers to assist us in better understanding our site visitors. These service providers are not permitted to use the information collected on our behalf except to help us conduct and improve our business.",
+                "You can choose to have your computer warn you each time a cookie is being sent, or you can choose to turn off all cookies. You do this through your browser (like Netscape Navigator or Internet Explorer) settings. Each browser is a little different, so look at your browser Help menu to learn the correct way to modify your cookies. If you turn cookies off, you won't have access to many features that make your site experience more efficient and some of our services will not function properly. However, you can still place orders over the telephone by contacting customer service."
+              ]
+            },
+            {
+              "title": "DO WE DISCLOSE THE INFORMATION WE COLLECT TO OUTSIDE PARTIES?",
+              "lines": [
+                "We do not sell, trade, or otherwise transfer to outside parties your personally identifiable information unless we provide you with advance notice, except as described below. The term \"outside parties\" does not include www.flydigitalprint.com. It also does not include website hosting partners and other parties who assist us in operating our website, conducting our business, or servicing you, so long as those parties agree to keep this information confidential. We may also release your information when we believe release is appropriate to comply with the law, enforce our site policies, or protect ours or others' rights, property, or safety.",
+                "However, non-personally identifiable visitor information may be provided to other parties for marketing, advertising, or other uses."
+              ]
+            },
+            {
+              "title": "HOW CAN YOU OPT-OUT, REMOVE OR MODIFY INFORMATION YOU HAVE PROVIDED TO US?",
+              "lines": [
+                "To modify your e-mail subscriptions, please let us know by modifying your preferences in the \"My Account\" section. Please note that due to email production schedules you may receive any emails already in production.",
+                "You can also opt-out by clicking the unsubscribe link available on the emails you receive.",
+                "To delete all of your online account information from our database, sign into the \"My Account\" section of our site and remove your shipping addresses, billing addresses & payment information. Please note that we may maintain information about an individual sales transaction in order to service that transaction and for record keeping."
+              ]
+            },
+            {
+              "title": "THIRD PARTY LINKS",
+              "lines": [
+                "In an attempt to provide you with increased value, we may include third party links on our site. These linked sites have separate and independent privacy policies. We therefore have no responsibility or liability for the content and activities of these linked sites. Nonetheless, we seek to protect the integrity of our site and welcome any feedback about these linked sites (including if a specific link does not work)."
+              ]
+            },
+            {
+              "title": "CHANGES TO OUR POLICY",
+              "lines": [
+                "If we decide to change our privacy policy, we will post those changes on this page. Policy changes will apply only to information collected after the date of the change. This policy was last modified on August 1, 2014."
+              ]
+            },
+            {
+              "title": "QUESTIONS AND FEEDBACK",
+              "lines": [
+                "We welcome your questions, comments, and concerns about privacy. Please send us any and all feedback pertaining to privacy, or any other issue."
+              ]
+            },
+            {
+              "title": "ONLINE POLICY ONLY",
+              "lines": [
+                "This online privacy policy applies only to information collected through our website and not to information collected offline."
+              ]
+            },
+            {
+              "title": "TERMS AND CONDITIONS",
+              "lines": [
+                "Please also visit our Terms and Conditions section establishing the use, disclaimers, and limitations of liability governing the use of our website."
+              ]
+            },
+            {
+              "title": "YOUR CONSENT",
+              "lines": [
+                "By using our site, you consent to our privacy policy."
+              ]
+            },
+            {
+              "title": "Got Questions?",
+              "lines": [
+                "If you have questions abour our privacy policy please contact us at (626) 448-7000 Monday through Friday from 8:30 am to 6:30 pm PST."
               ]
             }
           ]
@@ -4401,43 +4475,185 @@
     {
       "path": "terms-and-conditions",
       "role": "privacy",
-      "title": "Terms & Conditions",
-      "description": "Terms for ordering from Fly Digital Print.",
+      "title": "Terms and Conditions",
+      "description": "Fly Digital Print terms and conditions.",
       "sections": [
         {
           "kind": "text",
           "variant": "document",
-          "heading": "Terms & Conditions",
+          "heading": "Terms and Conditions",
           "paragraphs": [
-            "Fly Digital Print prints for the trade. Trade Only - No Retail Customers Please.",
-            "Please also read our Reprint/Return Policy."
+            "Welcome to our Website (Our or Fly Digital Print or www.flydigitalprint.com or the \"Website\" or “Site”). We provide our Website as a service to our customers. Please review the following basic rules which constitute our \"Terms of Use & Legal Notices,\" which govern your use of our Website. By using our Website you agree to be bound by the terms and conditions set forth below, and our Privacy Policy and all disclaimers or other terms and conditions that appear elsewhere on our Website (collectively the \"Agreement\").",
+            "Although you may \"bookmark\" a particular portion of our Website and thereby bypass the Agreement, your use of (or clicking onto) any portion or page of our Website still binds you to the Agreement. Since we may revise the Agreement at any time, we recommend that you visit these pages periodically to review the Agreement.",
+            "PLEASE READ THE FOLLOWING TERMS AND CONDITIONS OF USE CAREFULLY BEFORE USING THIS WEBSITE. All users of this website agree that the access to and the use of this website are subject to the following terms and conditions and other applicable law. For questions regarding this website please call us at (626) 448-7000.",
+            "If you do not agree to these terms and conditions, please do not use this site.",
+            "The following Terms and Conditions are listed alphabetically."
           ],
           "blocks": [
             {
-              "title": "Orders and proofs",
+              "title": "APPLICABLE LAW & OTHER TERMS",
               "lines": [
-                "Turnaround starts when you approve your proof, not when you place the order.",
-                "Check your artwork, sizes and quantities before you approve your proof."
+                "Our Website is created, operated and controlled in the state California, in the United States of America. The laws of the State of California will govern the Agreement without giving effect to any principles or conflicts of laws. You hereby consent to the exclusive jurisdiction and venue of courts sitting in California, County of Los Angeles and/or Central District of California in all disputes arising out of or relating to the use of our Website. If any part of this Agreement is determined to be invalid or unenforceable pursuant to applicable law including, but not limited to, the warranty disclaimers and liability limitations set forth above, then the invalid or unenforceable provision will be deemed superseded by a valid, enforceable provision that most closely matches the intent of the original provision and the remainder of the Agreement shall continue in effect. Unless otherwise specified herein, this Agreement constitutes the entire agreement between you and us with respect to our Website, and it supersedes all prior or contemporaneous communications and proposals, whether electronic, oral or written, between you and us with respect to our Website. A printed version of this Agreement and of any notice given in electronic form shall be admissible in judicial or administrative proceedings based upon or relating to this Agreement to the same extent and subject to the same conditions as other business documents and records originally generated and maintained in printed form."
               ]
             },
             {
-              "title": "Problems with an order",
+              "title": "COPYRIGHT",
               "lines": [
-                "Report any problem within 5 business days after the delivery date.",
-                "See the Reprint/Return Policy for what we will and will not reprint or refund."
+                "The entire content included in this site, including but not limited to text, graphics or code is copyrighted as a collective work under the United States and other copyright laws, and is the property of Fly Digital Print. The collective work includes works that are licensed to Fly Digital Print. Permission is granted to electronically copy and print hard copy portions of this site for the sole purpose of placing an order with www.flydigitalprint.com or Fly Digital Print. You may display and, subject to any expressly stated restrictions or limitations relating to specific material, download or print portions of the material from the different areas of the site solely for your own non-commercial use, or to place an order with www.flydigitalprint.com or Fly Digital Print. Any other use, including but not limited to the reproduction, distribution, display or transmission of the content of this site is strictly prohibited, unless authorized by Fly Digital Print. You further agree not to change or delete any proprietary notices from materials downloaded from the site."
               ]
             },
             {
-              "title": "Shipping",
+              "title": "CREDIT / INVOICING",
               "lines": [
-                "You are responsible for giving us a correct shipping address.",
-                "Extra shipping charges that come from wrong information are paid by the customer."
+                "All invoices that go beyond terms will accrue monthly finance charges assessed at an annualized rate of 20%. If an invoice goes 60 days beyond terms, it will be submitted to our collections department and the full 20% finance charge will be added to the entire invoice at that time"
               ]
             },
             {
-              "title": "Contact",
+              "title": "GENERAL INFORMATION",
               "lines": [
-                "Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731 · 626.448.7000 · support@flydigitalprint.com"
+                "Any original media (discs, pictures, slides, proofs, etc.) are non-returnable and become our property unless pre-arrangements are made. Preferred file type is Adobe PDF. Acceptable applications for Mac & PC include (but are not limited to) Quark Xpress, Adobe PageMaker, Adobe Illustrator, Adobe InDesign, Adobe Photoshop and Adobe PDF. Additional charges may apply if furnished media are incompatible with our software.",
+                "We cannot guarantee consistent results if files are generated by other applications like Microsoft Publisher. For best results, all rasterized files should be converted to CYMK. All fonts must be included or embedded. Images must be flattened with CMYK in TIFF or EPS format. Turnaround time begins after receipt of final proof approval or waive of a proof. Final approval will only be accepted in written format. No verbal approvals will be accepted.",
+                "Quoted prices do not include any shipping, handling or sales taxes (if applicable). Prices are subject to change without notice. All jobs require payment in full upon acceptance of order. Unless other payment terms have been previously arranged and account is up to date, your credit card will be charged upon placement of order."
+              ]
+            },
+            {
+              "title": "GRAPHIC APPROVAL",
+              "lines": [
+                "Graphic orders will be scheduled to ship by Graphics Department and the order will be processed as ordered unless you notify us to any changes prior to ship date scheduled. Graphics must be pre-approved in writing via email before printing can take place. Please only approve of your graphic art when you are ready to commit to its printing, as this approval is final, and not reversible. Approval must be received by 3 PM PST for that business day to count or else approval date will be following business day."
+              ]
+            },
+            {
+              "title": "INDEMNIFICATION",
+              "lines": [
+                "You agree to indemnify, defend, and hold harmless Fly Digital Print, its officers, directors, employees, agents, licensors and suppliers (collectively the \"Service Providers\") from and against all losses, expenses, damages and costs, including reasonable attorneys' fees, resulting from any violation of these terms and conditions or any activity related to your account (including negligent or wrongful conduct) by you or any other person accessing the site using your Internet account. You specifically agree to defend, indemnify, and hold us harmless from any and all claims arising from the improper use of trademark, copyright, or other protected material, including but not limited to the use of a union bug."
+              ]
+            },
+            {
+              "title": "INFORMATION & CONTENT YOU SUBMIT TO US",
+              "lines": [
+                "By using our Website, you agree that any information (except for information in an actual completed order as applicable), materials, suggestions, ideas or comments you send to us or any other third party using our Website is not confidential. By submitting any solicited or unsolicited information using our Website, you grant to us and our affiliates an irrevocable and unrestricted license to use, modify, reproduce, transmit, display and distribute such materials, information, suggestions, ideas or comments for any purpose whatsoever, to the extent permitted by law.",
+                "We are not responsible for the content you provide to us. Specifically, we are not responsible for any content that violates trademark, copyright, or other intellectual property rights, including but not limited to the use of a union bug. We are not a union shop and are not authorized to print materials with a union bug. If you submit content with a union bug, we will not print any such content if the union bug is observed during our quality control process. Jobs that violate this union bug policy will automatically forfeit monies collected. Refunds, credits, or partial refunds will be at the sole discretion of our company."
+              ]
+            },
+            {
+              "title": "KID’S PRIVACY",
+              "lines": [
+                "Our Website is intended for use by individuals 13 years of age or older. Our Website is not directed to children under the age of 13. Users under the age of 13 must use the assistance of a parent or guardian before they use or visit our Website."
+              ]
+            },
+            {
+              "title": "MISCELLANEOUS",
+              "lines": [
+                "Your use of this site shall be governed in all respects by the laws of the state of California, U.S.A., without regard to choice of law provisions, and not by the 1980 U.N. Convention on contracts for the international sale of goods. You agree that jurisdiction over and venue in any legal proceeding directly or indirectly arising out of or relating to this site (including but not limited to the purchase of Fly Digital Print products) shall be in the state or federal courts located in Los Angeles County, California. Any cause of action or claim you may have with respect to the site (including but not limited to the purchase of Fly Digital Print products) must be commenced within one (1) year after the claim or cause of action arises. Fly Digital Print’s failure to insist upon or enforce strict performance of any provision of these terms and conditions shall not be construed as a waiver of any provision or right. Neither the course of conduct between the parties nor trade practice shall act to modify any of these terms and conditions. Fly Digital Print may assign its rights and duties under this Agreement to any party at any time without notice to you."
+              ]
+            },
+            {
+              "title": "NO WARRANTIES; LIMITATION OF LIABILITY",
+              "lines": [
+                "YOUR USE OF AND RELIANCE UPON ANY AND ALL INFORMATION, INCLUDING BUT NOT LIMITED TO THE CONTENT ON THIS WEBSITE IS AT YOUR SOLE RISK. SUCH INFORMATION IS PROVIDED ON AN \"AS IS\" AND \"AS AVAILABLE\" BASIS. WE MAKE NO EXPRESS OR IMPLIED REPRESENTATIONS, WARRANTIES, OR GUARANTEES WITH REGARD TO THE APPROPRIATENESS, ACCURACY, SUFFICIENCY, CORRECTNESS, VERACITY, VALUE, COMPLETENESS, OR TIMELINESS OF SUCH INFORMATION. WE EXPRESSLY DISCLAIM ALL WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL WE AND/OR OUR SUPPLIERS BE LIABLE FOR ANY DIRECT, INDIRECT, PUNITIVE, INCIDENTAL, SPECIAL, CONSEQUENTIAL DAMAGES INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF USE, DATA OR PROFITS, ARISING OUT OF OR IN ANY WAY CONNECTED WITH THE USE OR PERFORMANCE OF OUR WEBSITE, WITH THE DELAY OR INABILITY TO USE OUR WEBSITE OR RELATED SERVICES, THE PROVISION OF OR FAILURE TO PROVIDE SERVICES, OR FOR ANY INFORMATION, SOFTWARE, PRODUCTS, SERVICES AND RELATED GRAPHICS OBTAINED THROUGH OUR WEBSITE, OR OTHERWISE ARISING OUT OF THE USE OF OUR WEBSITE, WHETHER BASED ON CONTRACT, TORT OR OTHERWISE, EVEN IF WE OR ANY OF OUR SUPPLIERS HAS BEEN ADVISED OF THE POSSIBILITY OF DAMAGES. BECAUSE SOME STATES/JURISDICTIONS DO NOT ALLOW THE EXCLUSION OR LIMITATION OF LIABILITY FOR CONSEQUENTIAL OR INCIDENTAL DAMAGES, THE ABOVE LIMITATION MAY NOT APPLY TO YOU.",
+                "When placing an order with Fly Digital Print the customer agrees to the terms or our limited liability, and return and refund policies. Fly Digital Print’s limit of liability is the purchase price of the print or stand purchased. The customer agrees to hold Fly Digital Print harmless for any other costs other than those associated with the direct purchase price of the print or stand purchased. Fly Digital Print does not refund shipping charges. Customers are responsible for all shipping charges of products. Fly Digital Print is not responsible for products damaged in shipping, missing or redirected products, or any other circumstances out of Fly Digital Print’s control. A print or stand may be either refunded or repaired at Fly Digital Print’s discretion, if it is within the return policy time frame."
+              ]
+            },
+            {
+              "title": "NOTICE",
+              "lines": [
+                "Fly Digital Print may deliver notice to you by means of e-mail, a general notice on the site, or by other reliable method to the address you have provided to Fly Digital Print."
+              ]
+            },
+            {
+              "title": "ORDER CANCELLATION POLICY",
+              "lines": [
+                "Orders that are cancelled are subject to a cancellation fee based on the current production status of your job. The fees are as follows:",
+                "$0 No fee - PRIOR to any work being done. Immediate Cancellation Required.",
+                "$10.00 - PRIOR to a proof being sent.",
+                "$25.00 - AFTER a proof being sent, but PRIOR to customer approval.",
+                "NO REFUND - There will be no refunds AFTER a job has been approved or has been printed.",
+                "ALL REFUNDS WILL BE IN THE FORM OF IN-HOUSE CREDIT!"
+              ]
+            },
+            {
+              "title": "PARTICIPATION DISCLAIMER",
+              "lines": [
+                "Fly Digital Print does not and cannot review all communications and materials posted to or created by users accessing the site, and is not in any manner responsible for the content of these communications and materials. You acknowledge that by providing you with the ability to view and distribute user-generated content on the site, Fly Digital Print is merely acting as a passive conduit for such distribution and is not undertaking any obligation or liability relating to any contents or activities on the site. However, Fly Digital Print reserves the right to block or remove communications or materials that it determines to be (a) abusive, defamatory, or obscene, (b) fraudulent, deceptive, or misleading, (c) in violation of a copyright, trademark or; other intellectual property right of another or (d) offensive or otherwise unacceptable to Fly Digital Print at its sole discretion."
+              ]
+            },
+            {
+              "title": "PROPRIETARY RIGHTS",
+              "lines": [
+                "Unless otherwise noted, all written and/or other materials that are part of our Website, including information, images, illustrations, designs, icons, data, software, photographs, graphs, videos, typefaces, graphics, music, sounds and other material (collectively \"Content\"), are protected by copyright, trademark, patent or other proprietary rights, and these rights are valid and protected in all forms, media and technologies existing now or developed in the future. Except as expressly authorized or licensed, you may not copy, modify, remove, delete, augment, add to, publish, transmit, participate in the transfer or sale, lease or rental of, create derivative works from or in any way exploit any of the Content, in whole or in part. All Content is copyrighted as a collective work under the U.S. and international copyright laws, and we own, to the fullest extent allowed by such laws, the copyright in the selection, coordination, arrangement, and enhancement of all Content. Our trademarks, logos and other trademarks on our Website are the property of their respective owners and are owned by, licensed to, or, where required, used with our permission, and, as such, may not be reproduced, copied, or manipulated in any manner without the express, written approval of the trademark owner."
+              ]
+            },
+            {
+              "title": "RESALE IDENTIFICATION",
+              "lines": [
+                "Prior to accepting orders at Fly Digital Print or on www.flydigitalprint.com, we require all customers to submit one of the following documents which identifies your business as a reseller in the sign, graphics, or advertising industries.",
+                "California customers: Resale certificate",
+                "All other states: Wholesale I.D. * State Sales Tax I.D. * Reseller I.D. Number * Wholesale License * Business License and DBA",
+                "Canada: Vendor Registration Number * Canada Uniform Sale & Use Tax Certificate"
+              ]
+            },
+            {
+              "title": "RETURNS & REFUND POLICY",
+              "lines": [
+                "If you are not satisfied with your purchase of a product, please call 800.688-9495 for a Return Merchandise Authorization (RMA) request within 30 calendar days of the receipt of the product. If the item is returned unopened in the original box, we will exchange it or offer you a refund based on your original method of payment. The product must be returned to the warehouse within 14 calendar days of the issuance of the RMA. Printed graphics are non-refundable due to its custom nature. Shipping costs are non-refundable unless returning due to a defect or damage. All products must be packed in the original, unmarked packaging including any accessories, manuals, documentation and registration that shipped with the product.",
+                "There are NO REFUNDS for printed products.",
+                "However, if your order is incorrect or damaged in shipping please contact us within 48 hours of receiving your order and at our discretion we will make the proper arrangements."
+              ]
+            },
+            {
+              "title": "RIGHT OF REFUSAL",
+              "lines": [
+                "We reserve the right to refuse service or products to any person or organization."
+              ]
+            },
+            {
+              "title": "SECURITY",
+              "lines": [
+                "Tampering with our Website, misrepresenting the identity of a user, using buying agents or conducting fraudulent activities on our Website is prohibited. Users are prohibited from violating or attempting to violate the security of our Website, including, without limitation, (a) accessing data not intended for such user or logging onto a server or an account which the user is not authorized to access; (b) using our Website for unintended purposes or trying to change the behavior of our Website; (c) attempting to probe, scan or test the vulnerability of a system or network or breach security or authentication measures without proper authorization; (d) attempting to interfere with service to any user, host or network, including without limitation via means of submitting a virus to our Website, overloading, \"flooding,\" \"spamming,\" \"mail bombing\" or \"crashing\"; (f) forging any TCP/IP packet header or any part of the header information in any e-mail or newsgroup posting. Violations of system or network security may result in civil or criminal liability; or (g) forging communications on behalf of our Website (impersonating our Website), or to our Website (impersonating as a legitimate user). Sending unsolicited and unauthorized e-mail on our behalf, including promotions and/or advertising of products or services, is expressly prohibited. You agree not to use any device, software or routine or data to interfere or attempt to interfere with the proper working of our Website or any activity being conducted on this site. You agree, further, not to use or attempt to use any engine, software, tool, agent, data or other device or mechanism (including without limitation browsers, spiders, robots, avatars or intelligent agents) to navigate or search our Website other than the search engine and search agents provided by us (if any) or by generally publicly available and acceptable browsers. If and when requested, you agree to provide true, accurate and complete user information to us, and to refrain from impersonating or falsely representing your affiliation with any person or entity."
+              ]
+            },
+            {
+              "title": "TERM; TERMINATION",
+              "lines": [
+                "These terms and conditions are applicable to you upon your accessing the site and/or completing the registration or shopping process. These terms and conditions, or any part of them, may be terminated by Fly Digital Print without notice at any time, for any reason. The provisions relating to Copyrights, Trademark, Disclaimer, Limitation of Liability, Indemnification and Miscellaneous, shall survive any termination."
+              ]
+            },
+            {
+              "title": "THIRD-PARTY LINKS",
+              "lines": [
+                "In an attempt to provide increased value to our visitors, Fly Digital Print may link to sites operated by third parties. However, even if the third party is affiliated with Fly Digital Print, Fly Digital Print has no control over these linked sites, all of which have separate privacy and data collection practices, independent of Fly Digital Print. These linked sites are only for your convenience and therefore you access them at your own risk. Nonetheless, Fly Digital Print seeks to protect the integrity of its web site and the links placed upon it and therefore requests any feedback on not only its own site, but for sites it links to as well (including if a specific link does not work)."
+              ]
+            },
+            {
+              "title": "TRADEMARKS",
+              "lines": [
+                "All trademarks, service marks and trade names of Fly Digital Print used in the site are trademarks or registered trademarks of Fly Digital Print."
+              ]
+            },
+            {
+              "title": "TURNAROUND TIME",
+              "lines": [
+                "Although we make every possible effort to turn jobs around in the estimated times offered, your job may require more time due to unforeseeable or uncontrollable circumstances or finishing services added onto the job. We will not credit customers if a job runs past the estimated turnaround time within reason. Turnaround Times are only an estimate and Not a Guarantee."
+              ]
+            },
+            {
+              "title": "TYPOGRAPHICAL ERRORS",
+              "lines": [
+                "Occasionally there may be information on our Website that contains typographical errors, inaccuracies, or omissions that may relate to product descriptions, pricing, and availability.",
+                "In the event that a Fly Digital Print product is mistakenly listed at an incorrect price, we reserve the right to refuse or cancel any orders placed for product(s) listed at the incorrect price. We reserve the right to refuse or cancel any such orders whether or not the order has been confirmed and your credit card charged. If your credit card has already been charged for the purchase and your order is cancelled, Fly Digital Print shall issue a credit to your credit card account in the amount of the incorrect price."
+              ]
+            },
+            {
+              "title": "USE OF SITE",
+              "lines": [
+                "Harassment in any manner or form on the site, including via e-mail, chat, or by use of obscene or abusive language, is strictly forbidden. Impersonation of others, including a Fly Digital Print or other licensed employee, host, or representative, as well as other members or visitors on the site is prohibited. You may not upload to, distribute, or otherwise publish through the site any content which is libelous, defamatory, obscene, threatening, invasive of privacy or publicity rights, abusive, illegal, or otherwise objectionable which may constitute or encourage a criminal offense, violate the rights of any party or which may otherwise give rise to liability or violate any law. You may not upload commercial content on the site or use the site to solicit others to join or become members of any other commercial online service or other organization.",
+                "Our Website and the Content are intended solely for your personal, non-commercial use. You may download or copy the Content and/or other downloadable materials displayed on the Website for your personal use only; provided that you also retain all copyright, trademark and other proprietary notices contained in the material, do not modify or alter the material and do not copy or post the material on any network computer or broadcast the material in any media. It is strictly prohibited to modify, transmit, distribute, reuse, repost, \"frame\" or use the Content for public or commercial purposes without written permission from an authorized representative. It is also strictly prohibited to download any images of our products which appear on our Website. No right, title or interest in any downloaded materials or software is transferred to you as a result of any such downloading or copying. You may not reproduce (except as noted above), publish, transmit, distribute, display, modify, create derivative works from, sell or participate in any sale of or exploit in any way, in whole or in part, any of the Contents, the Website or any related intellectual property. You agree that if we, in our sole and unfettered discretion, requests in writing that you remove any link or links to our Website, you will promptly do so. You agree that we may, in our sole discretion, and at any time, terminate your access to and use of our Website, or any part thereof, with or without notice."
+              ]
+            },
+            {
+              "title": "Questions?",
+              "lines": [
+                "Contact anytime Monday through Friday from 8:30 am to 6:30 pm PST at (626) 448-7000 or email us at support@flydigitalprint.com"
               ]
             }
           ]
