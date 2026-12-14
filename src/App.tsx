@@ -24,6 +24,8 @@ type Section = {
   itemLinks?: boolean;
   /** Menu sections: a search box over every item on the category pages (words typed, any order). */
   search?: boolean;
+  /** Promo sections: a picture banner that is one link (the offer is in the picture, so `photo.alt` must say it); `srcSmall` is its 900 px copy. */
+  srcSmall?: string;
   bullets?: string[];
   facts?: { icon?: string; text: string }[];
   rows?: Row[];
@@ -1813,8 +1815,26 @@ const Downloads = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   );
 };
 
+const Promo = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const root = useContext(SiteRoot);
+  const photo = typeof section.photo === 'string' ? { subject: section.photo, src: undefined, alt: undefined } : section.photo;
+  if (!photo?.src || !section.cta) return null;
+  const src = resolveSrc(photo.src, root);
+  const small = section.srcSmall ? resolveSrc(section.srcSmall, root) : undefined;
+  return (
+    <section id={section.id} className="promo">
+      <div className="wrap">
+        <a className="promo-link" href={ownHref(section.cta, ctx.href)}>
+          <img src={src} srcSet={small ? `${small} 900w, ${src} 1800w` : undefined} sizes="(min-width: 75rem) 72rem, 100vw" width={1800} height={600} alt={photo.alt ?? photo.subject} decoding="async" />
+        </a>
+      </div>
+    </section>
+  );
+};
+
 const SectionView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   switch (section.kind) {
+    case 'promo': return <Promo section={section} ctx={ctx} />;
     case 'hero': return <Hero section={section} ctx={ctx} />;
     case 'highlights': case 'features': case 'cards':
       return <Highlights section={{ ...section, variant: section.variant ?? (section.kind === 'highlights' ? 'strip' : 'grid') }} ctx={ctx} />;

@@ -140,6 +140,20 @@
           }
         },
         {
+          "kind": "promo",
+          "id": "offer",
+          "photo": {
+            "subject": "Special sale: 8ft straight pop up display",
+            "src": "/images/fly-promo-popup.jpg",
+            "alt": "Special sale, 50% off: 8ft straight pop up display with graphic (dye sublimated), a professional trade show display. Includes aluminum frame, premium tension fabric (8.8 oz) and a trolley case. Limited-time offer, until further notice. Shop now."
+          },
+          "srcSmall": "/images/fly-promo-popup-900.jpg",
+          "cta": {
+            "label": "Shop now: pop up displays",
+            "page": "displays-and-prints"
+          }
+        },
+        {
           "kind": "highlights",
           "variant": "grid",
           "heading": "How we print",
