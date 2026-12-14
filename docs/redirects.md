@@ -29,8 +29,8 @@ until the owner moves the domain (his go only; rule 4).
 | 10 | `/reprint_policy_fly_dp/` | `/reprint-policy/` | info |  |
 | 11 | `/sample-request` | `/samples/` | form |  |
 | 12 | `/templates/` | `/artwork-setup/` | 404 today (menu link is broken) | 404 today; a /templates page only once he gives files |
-| 13 | `/white-privacy-policy` | `/contact/` | info | no Privacy page in V1 (stock text of the old platform, #1852); the forms carry their own line |
-| 14 | `/white-terms-conditions` | `/reprint-policy/` | info | no Terms page in V1 (#1852); his reprint/return policy is the nearest page |
+| 13 | `/white-privacy-policy` | `/privacy-policy/` | info | new page, plain words from what the shop already states |
+| 14 | `/white-terms-conditions` | `/terms-and-conditions/` | info | new page, built from his reprint/return policy and turnaround rule |
 | 15 | `/wholesale-3m-products.html` | `/3m-products/` | category | his category page |
 | 16 | `/wholesale-3m-products/wholesale-floors-sidewalk.html` | `/3m-products/` | subcategory | subcategory: a section of its category page |
 | 17 | `/wholesale-3m-products/wholesale-vehicle-graphics.html` | `/3m-products/` | subcategory | subcategory: a section of its category page |
@@ -114,4 +114,4 @@ until the owner moves the domain (his go only; rule 4).
 
 `/`, `/products/`, `/banners/`, `/3m-products/`, `/adhesives/`, `/paper-and-other/`, `/textiles/`, `/rigids/`,
 `/displays-and-prints/`, `/hardware-only/`, `/get-a-quote/`, `/samples/`, `/about/`, `/faq/`, `/artwork-setup/`,
-`/reprint-policy/`, `/contact/`.
+`/reprint-policy/`, `/privacy-policy/`, `/terms-and-conditions/`, `/contact/`.

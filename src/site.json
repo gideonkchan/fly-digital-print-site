@@ -94,7 +94,8 @@
     "formEmailFilesLine": "Artwork files (attached to this email)",
     "formEmailSubjectQuote": "Quote request",
     "formEmailSubjectSample": "Sample request",
-    "formEmailSubject": "Message from the website"
+    "formEmailSubject": "Message from the website",
+    "formPrivacy": "How we use your details"
   },
   "pages": [
     {
@@ -4361,6 +4362,85 @@
             "page": "",
             "href": "tel:+16264487000"
           }
+        }
+      ]
+    },
+    {
+      "path": "privacy-policy",
+      "role": "privacy",
+      "title": "Privacy Policy",
+      "description": "How Fly Digital Print uses the details you send us.",
+      "sections": [
+        {
+          "kind": "text",
+          "variant": "document",
+          "heading": "Privacy Policy",
+          "paragraphs": [
+            "This page says what we do with the details and files you send us through this site.",
+            "Questions: support@flydigitalprint.com or 626.448.7000."
+          ],
+          "blocks": [
+            {
+              "title": "Quote, sample and contact forms",
+              "lines": [
+                "What you type into a form is sent to support@flydigitalprint.com so we can answer you.",
+                "It is kept for up to a year, then deleted."
+              ]
+            },
+            {
+              "title": "Artwork files",
+              "lines": [
+                "Files you upload for a job are used to print that job.",
+                "They are removed 24 months after they are uploaded."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "terms-and-conditions",
+      "role": "privacy",
+      "title": "Terms & Conditions",
+      "description": "Terms for ordering from Fly Digital Print.",
+      "sections": [
+        {
+          "kind": "text",
+          "variant": "document",
+          "heading": "Terms & Conditions",
+          "paragraphs": [
+            "Fly Digital Print prints for the trade. Trade Only - No Retail Customers Please.",
+            "Please also read our Reprint/Return Policy."
+          ],
+          "blocks": [
+            {
+              "title": "Orders and proofs",
+              "lines": [
+                "Turnaround starts when you approve your proof, not when you place the order.",
+                "Check your artwork, sizes and quantities before you approve your proof."
+              ]
+            },
+            {
+              "title": "Problems with an order",
+              "lines": [
+                "Report any problem within 5 business days after the delivery date.",
+                "See the Reprint/Return Policy for what we will and will not reprint or refund."
+              ]
+            },
+            {
+              "title": "Shipping",
+              "lines": [
+                "You are responsible for giving us a correct shipping address.",
+                "Extra shipping charges that come from wrong information are paid by the customer."
+              ]
+            },
+            {
+              "title": "Contact",
+              "lines": [
+                "Fly Digital Print, 11400 Ramona Blvd. El Monte, CA 91731 · 626.448.7000 · support@flydigitalprint.com"
+              ]
+            }
+          ]
         }
       ]
     },
