@@ -4376,8 +4376,8 @@
           "variant": "document",
           "heading": "Privacy Policy",
           "paragraphs": [
-            "Fly Digital Print sells to the trade. This page says what we do with the details you give us on this site.",
-            "Questions about any of this: support@flydigitalprint.com or 626.448.7000."
+            "This page says what we do with the details and files you send us through this site.",
+            "Questions: support@flydigitalprint.com or 626.448.7000."
           ],
           "blocks": [
             {
@@ -4388,24 +4388,10 @@
               ]
             },
             {
-              "title": "Orders and accounts",
-              "lines": [
-                "Your name, address, phone, email and order history are kept to make and ship your orders and to look after your account.",
-                "We use them only for your orders and for questions about them."
-              ]
-            },
-            {
               "title": "Artwork files",
               "lines": [
                 "Files you upload for a job are used to print that job.",
                 "They are removed 24 months after they are uploaded."
-              ]
-            },
-            {
-              "title": "Your choices",
-              "lines": [
-                "Ask us to correct or delete your details and we will, unless we must keep a record of an order.",
-                "Email or call us using the details above."
               ]
             }
           ]
@@ -4424,14 +4410,14 @@
           "heading": "Terms & Conditions",
           "paragraphs": [
             "Fly Digital Print prints for the trade. Trade Only - No Retail Customers Please.",
-            "By placing an order you agree to the points below. Our Reprint/Return Policy is part of these terms."
+            "Please also read our Reprint/Return Policy."
           ],
           "blocks": [
             {
               "title": "Orders and proofs",
               "lines": [
                 "Turnaround starts when you approve your proof, not when you place the order.",
-                "Check your artwork, sizes and quantities before you approve. We print what you approve."
+                "Check your artwork, sizes and quantities before you approve your proof."
               ]
             },
             {
