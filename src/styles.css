@@ -505,3 +505,8 @@ a { color: inherit; }
 .nav-row:has(.nav-shop-links) .nav-links { flex-wrap: nowrap; flex-shrink: 0; white-space: nowrap; gap: .25rem clamp(.75rem, 1.6vw, 1.5rem); }
 .nav-row:has(.nav-shop-links) .nav-shop-links { gap: .25rem clamp(.75rem, 1.4vw, 1.25rem); }
 @media (max-width: 1200px) { .nav-row:has(.nav-shop-links) .nav-links { display: none; } .nav-row:has(.nav-shop-links) .nav-menu { display: block; } .nav-row:has(.nav-shop-links) .nav-shop-links { display: none; } .nav-row:has(.nav-shop-links) .nav-cta { margin-left: auto; } }
+
+/* The shop's logo picture in the header. */
+.brand-logo { display: block; height: 4rem; width: auto; }
+@media (max-width: 860px) { .brand-logo { height: 3rem; } }
+main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5rem); }

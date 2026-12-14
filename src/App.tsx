@@ -75,6 +75,8 @@ type Site = {
   badge: boolean;
   theme: Record<string, string | undefined>;
   navCta?: Cta;
+  /** The shop's logo picture for the header, in place of the name in text (`alt` is its name for screen readers; width and height are its real pixels). */
+  logo?: { src: string; alt: string; width: number; height: number };
   /** The online store: the header shows Cart and Sign in / My orders as links to it. Only an https address is used. */
   shop?: { url: string; cart?: string; account?: string };
   footerVariant?: string;
@@ -1985,7 +1987,9 @@ export const App = ({ path }: { path: string }) => {
   const dropping = dropsUnfilled();
   const unfilledOut = dropping ? shown.filter((s) => !unfilled(s)) : shown;
   const sections = ownerOnlyHidden() ? unfilledOut.filter((s) => !s.ownerNote) : unfilledOut;
-  const hasHero = sections[0]?.kind === 'hero';
+  // A picture banner (promo) may sit above the page's real first section; the heading levels follow that section.
+  const leadIndex = Math.max(0, sections.findIndex((x) => x.kind !== 'promo'));
+  const hasHero = sections[leadIndex]?.kind === 'hero';
   const links = (
     <>
       {menuPages.map((p) => (
@@ -2005,7 +2009,7 @@ export const App = ({ path }: { path: string }) => {
       <a href="#main" className="skip">{labels.skip}</a>
       <header className="nav">
         <nav aria-label={labels.nav} className="wrap nav-row">
-          <a href={href(sameLocale[0]?.path ?? '')} className="brand" {...(site.monogram ? { style: MONOGRAM_BRAND } : {})}>{site.monogram ? <><Monogram letters={site.monogram} /><span>{labels.brand ?? site.name}</span></> : labels.brand ?? site.name}</a>
+          <a href={href(sameLocale[0]?.path ?? '')} className="brand" {...(site.monogram ? { style: MONOGRAM_BRAND } : {})}>{site.logo ? <img src={resolveSrc(site.logo.src, siteRoot)} alt={site.logo.alt} width={site.logo.width} height={site.logo.height} className="brand-logo" decoding="async" /> : site.monogram ? <><Monogram letters={site.monogram} /><span>{labels.brand ?? site.name}</span></> : labels.brand ?? site.name}</a>
           <div className="nav-links">{links}</div>
           {shopLinks && <div className="nav-shop-links">{shopLinks}</div>}
           {site.navCta && <a href={href(navCtaPage)} className="btn btn-primary btn-small nav-cta">{labels.navCta ?? site.navCta.label}</a>}
@@ -2020,10 +2024,10 @@ export const App = ({ path }: { path: string }) => {
           <section className="wrap"><aside className="note note-review" data-review="">{labels.privacyReview}</aside></section>
         )}
         {sections.map((section, index) => (
-          <SubLevel.Provider key={index} value={!section.heading || (!hasHero && index === 0) ? 'h2' : 'h3'}>
+          <SubLevel.Provider key={index} value={!section.heading || (!hasHero && index === leadIndex) ? 'h2' : 'h3'}>
             {/* The section's place in site.json, so the builder's editor can find what was clicked in its preview. */}
             <div className="midas-section" data-midas-section={page.sections.indexOf(section)} {...(unfilled(section) ? { 'data-midas-drop': '' } : {})} {...(section.ownerNote ? { 'data-midas-owner-note': '' } : {})}>
-              <SectionView section={section} ctx={{ href, labels, level: !hasHero && index === 0 ? 1 : 2, page: page.path, locale, privacy }} />
+              <SectionView section={section} ctx={{ href, labels, level: !hasHero && index === leadIndex ? 1 : 2, page: page.path, locale, privacy }} />
             </div>
           </SubLevel.Provider>
         ))}
