@@ -22,6 +22,8 @@ type Section = {
   groups?: Group[];
   /** Menu sections: each item's `cta` is shown as a link under it (flag print_category_pages, gap C3). */
   itemLinks?: boolean;
+  /** Menu sections: a search box over every item on the category pages (words typed, any order). */
+  search?: boolean;
   bullets?: string[];
   facts?: { icon?: string; text: string }[];
   rows?: Row[];
@@ -1016,6 +1018,48 @@ const markEm = (mark: string) =>
 
 // A dotted leader only runs to something: a price or the price-to-add dash. A plain list of names (no price,
 // not a placeholder) gets none, so it never reads like a price list with the prices taken out.
+/** Every named item on the category pages, for the Products search. */
+const searchIndex = () =>
+  site.pages.filter((p) => p.role === 'detail').flatMap((p) =>
+    p.sections.filter((sec) => sec.kind === 'menu').flatMap((sec) =>
+      (sec.groups ?? []).flatMap((g) => g.items.map((item) => ({ page: p, group: g.title, item }))),
+    ),
+  );
+
+const ProductSearch = ({ ctx }: { ctx: Ctx }) => {
+  const [query, setQuery] = useState('');
+  const [index] = useState(searchIndex);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // An item matches when every typed word is in its name, its item number, its group or its category.
+  const found = words.length === 0 ? [] : index.filter(({ page, group, item }) => {
+    const text = `${page.title} ${group} ${item.title} ${item.text ?? ''}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+  const shown = found.slice(0, 40);
+  const L = ctx.labels;
+  return (
+    <div className="menu-search">
+      <label htmlFor="menu-search-box">{L.searchLabel ?? 'Search every item'}</label>
+      <input id="menu-search-box" type="search" value={query} placeholder={L.searchPlaceholder ?? 'Name or item number'} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+      <p className="menu-note" role="status" aria-live="polite">
+        {words.length === 0 ? '' : found.length === 0 ? (L.searchNone ?? 'Nothing matches. Ask us and we will find it.') : `${found.length} ${found.length === 1 ? (L.searchOne ?? 'match') : (L.searchMany ?? 'matches')}${found.length > shown.length ? ` (${L.searchFirst ?? 'showing the first'} ${shown.length})` : ''}`}
+      </p>
+      {shown.length > 0 && (
+        <ul className="search-results">
+          {shown.map(({ page, group, item }) => (
+            <li key={`${page.path}/${group}/${item.title}`} className="menu-item">
+              <span className="menu-name">{item.title}</span>
+              {item.text && <p>{item.text}</p>}
+              <p className="menu-note"><a href={ctx.href(page.path)}>{page.title}</a> · {group}</p>
+              <TextLink cta={item.cta} href={ctx.href} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const groups = (
     <div className="menu">
@@ -1039,6 +1083,7 @@ const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     <section id={section.id} className={band(section)}>
       <div className="wrap">
         <Heading section={section} level={ctx.level}><TextLink cta={section.link} href={ctx.href} /></Heading>
+        {section.search && <ProductSearch ctx={ctx} />}
         {section.variant === 'photo' ? (
           <div className="menu-photo">
             <Photo photo={section.photo ?? section.heading} n={2} className="story-photo reveal" label={ctx.labels.photo} />

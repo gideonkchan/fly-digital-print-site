@@ -95,7 +95,13 @@
     "formEmailSubjectQuote": "Quote request",
     "formEmailSubjectSample": "Sample request",
     "formEmailSubject": "Message from the website",
-    "formPrivacy": "How we use your details"
+    "formPrivacy": "How we use your details",
+    "searchLabel": "Search every item",
+    "searchPlaceholder": "Name or item number, e.g. pennant or 101-1021",
+    "searchNone": "Nothing matches. Ask us for a quote and we will find it.",
+    "searchOne": "match",
+    "searchMany": "matches",
+    "searchFirst": "showing the first"
   },
   "pages": [
     {
@@ -877,7 +883,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "search": true
         }
       ]
     },
