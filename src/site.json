@@ -4,6 +4,7 @@
   "language": "en",
   "siteUrl": "https://www.flydigitalprint.com",
   "badge": false,
+  "noindex": true,
   "theme": {
     "direction": "bold-playful"
   },
