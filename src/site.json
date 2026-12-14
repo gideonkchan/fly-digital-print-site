@@ -12,6 +12,11 @@
     "label": "Request a quote",
     "page": "get-a-quote"
   },
+  "shop": {
+    "url": "https://jk8019-7e.myshopify.com",
+    "cart": "Cart",
+    "account": "Sign in / My orders"
+  },
   "footerVariant": "simple",
   "footerLines": [
     "Trade Only - No Retail Customers Please",
