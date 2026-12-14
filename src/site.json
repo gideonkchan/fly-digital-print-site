@@ -17,6 +17,12 @@
     "cart": "Cart",
     "account": "Sign in / My orders"
   },
+  "logo": {
+    "src": "/images/fly-logo.png",
+    "alt": "Fly Digital Print",
+    "width": 200,
+    "height": 96
+  },
   "footerVariant": "simple",
   "footerLines": [
     "Trade Only - No Retail Customers Please",
@@ -115,6 +121,20 @@
       "description": "Trade-only wholesale large format printing for resellers: banners, 3M products, adhesives, rigids, textiles, displays and hardware. El Monte, CA.",
       "sections": [
         {
+          "kind": "promo",
+          "id": "offer",
+          "photo": {
+            "subject": "Special sale: 8ft straight pop up display",
+            "src": "/images/fly-promo-popup.jpg",
+            "alt": "Special sale, 50% off: 8ft straight pop up display with graphic (dye sublimated), a professional trade show display. Includes aluminum frame, premium tension fabric (8.8 oz) and a trolley case. Limited-time offer, until further notice. Shop now."
+          },
+          "srcSmall": "/images/fly-promo-popup-900.jpg",
+          "cta": {
+            "label": "Shop now: pop up displays",
+            "page": "displays-and-prints"
+          }
+        },
+        {
           "kind": "hero",
           "variant": "collage",
           "photo": {
@@ -142,20 +162,6 @@
           "secondaryCta": {
             "label": "See all products",
             "page": "products"
-          }
-        },
-        {
-          "kind": "promo",
-          "id": "offer",
-          "photo": {
-            "subject": "Special sale: 8ft straight pop up display",
-            "src": "/images/fly-promo-popup.jpg",
-            "alt": "Special sale, 50% off: 8ft straight pop up display with graphic (dye sublimated), a professional trade show display. Includes aluminum frame, premium tension fabric (8.8 oz) and a trolley case. Limited-time offer, until further notice. Shop now."
-          },
-          "srcSmall": "/images/fly-promo-popup-900.jpg",
-          "cta": {
-            "label": "Shop now: pop up displays",
-            "page": "displays-and-prints"
           }
         },
         {
