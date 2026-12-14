@@ -489,3 +489,9 @@ a { color: inherit; }
 .menu-search .menu-note { min-height: 1.4em; margin: .5rem 0 0; }
 .search-results { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
 .search-results .menu-item { padding: .75rem 1rem; border: 1px solid currentColor; border-radius: .5rem; }
+
+/* The sale banner under the home hero: one picture, one link. */
+.promo { padding-block: 0 clamp(1.5rem, 4vw, 2.5rem); }
+.promo-link { display: block; border-radius: .75rem; overflow: hidden; }
+.promo-link img { display: block; width: 100%; height: auto; }
+.promo-link:focus-visible { outline: 3px solid var(--accent, currentColor); outline-offset: 3px; }
