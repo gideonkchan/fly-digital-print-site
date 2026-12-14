@@ -75,6 +75,8 @@ type Site = {
   badge: boolean;
   theme: Record<string, string | undefined>;
   navCta?: Cta;
+  /** The online store: the header shows Cart and Sign in / My orders as links to it. Only an https address is used. */
+  shop?: { url: string; cart?: string; account?: string };
   footerVariant?: string;
   footerLines?: string[];
   photoCredits?: { photographer: string; photographerUrl?: string; provider: string; providerUrl?: string }[];
@@ -1949,6 +1951,14 @@ export const App = ({ path }: { path: string }) => {
     return inLocale.find((p) => basePath(p) === base) ?? inLocale[0]!;
   };
   // The header button points at the visitor's language when that page has a translation.
+  // Cart and account live on the online store (its own address; one place to change it at the switch).
+  const shopUrl = site.shop && /^https:\/\/[a-z0-9.-]+\/?$/i.test(site.shop.url) ? site.shop.url.replace(/\/$/, '') : '';
+  const shopLinks = shopUrl ? (
+    <>
+      <a href={`${shopUrl}/cart`} className="nav-shop">{site.shop?.cart ?? 'Cart'}</a>
+      <a href={`${shopUrl}/account`} className="nav-shop">{site.shop?.account ?? 'Sign in / My orders'}</a>
+    </>
+  ) : null;
   const navCtaPage = site.navCta ? pageIn(locale, site.navCta.page).path : '';
 
   useEffect(() => {
@@ -1997,10 +2007,11 @@ export const App = ({ path }: { path: string }) => {
         <nav aria-label={labels.nav} className="wrap nav-row">
           <a href={href(sameLocale[0]?.path ?? '')} className="brand" {...(site.monogram ? { style: MONOGRAM_BRAND } : {})}>{site.monogram ? <><Monogram letters={site.monogram} /><span>{labels.brand ?? site.name}</span></> : labels.brand ?? site.name}</a>
           <div className="nav-links">{links}</div>
+          {shopLinks && <div className="nav-shop-links">{shopLinks}</div>}
           {site.navCta && <a href={href(navCtaPage)} className="btn btn-primary btn-small nav-cta">{labels.navCta ?? site.navCta.label}</a>}
           <details className="nav-menu">
             <summary aria-label={labels.menu ?? labels.nav}><Icon name="menu" /></summary>
-            <div className="nav-drop">{links}</div>
+            <div className="nav-drop">{links}{shopLinks}</div>
           </details>
         </nav>
       </header>
