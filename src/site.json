@@ -23,6 +23,29 @@
     "width": 200,
     "height": 96
   },
+  "notice": {
+    "label": "Turnaround and artwork notice",
+    "groups": [
+      {
+        "small": true,
+        "lines": [
+          "Turnaround time is based off of when artworks are received, not by order date/time."
+        ]
+      },
+      {
+        "lines": [
+          "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm",
+          "*Rigids Turnaround 2-3 Business Days"
+        ]
+      },
+      {
+        "lines": [
+          "Artworks must be in CMYK color mode to get accurate printing.",
+          "We Cannot Guarantee RGB and Pantone color accuracy!!"
+        ]
+      }
+    ]
+  },
   "footerVariant": "simple",
   "footerLines": [
     "Trade Only - No Retail Customers Please",

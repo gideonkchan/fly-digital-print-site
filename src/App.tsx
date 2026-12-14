@@ -79,6 +79,8 @@ type Site = {
   logo?: { src: string; alt: string; width: number; height: number };
   /** The online store: the header shows Cart and Sign in / My orders as links to it. Only an https address is used. */
   shop?: { url: string; cart?: string; account?: string };
+  /** A notice bar under the header on every page: groups of lines, each group a block (`small` for a lead-in line). */
+  notice?: { label?: string; groups: { small?: boolean; lines: string[] }[] };
   footerVariant?: string;
   footerLines?: string[];
   photoCredits?: { photographer: string; photographerUrl?: string; provider: string; providerUrl?: string }[];
@@ -2019,6 +2021,17 @@ export const App = ({ path }: { path: string }) => {
           </details>
         </nav>
       </header>
+      {site.notice && site.notice.groups.length > 0 && (
+        <aside className="notice" aria-label={site.notice.label ?? 'Notice'}>
+          <div className="wrap">
+            {site.notice.groups.map((group, g) => (
+              <div key={g} className={`notice-group${group.small ? ' notice-small' : ''}`}>
+                {group.lines.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
       <main id="main">
         {page.review && labels.privacyReview && (
           <section className="wrap"><aside className="note note-review" data-review="">{labels.privacyReview}</aside></section>
