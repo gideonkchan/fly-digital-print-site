@@ -4,6 +4,8 @@
 //   npx vite build --ssr src/entry-server.tsx --outDir dist-products   (writes the item list and its handles; a build before each run)
 //   node scripts/migrate/products.mjs --store <name> --state <dir> [--prices <file>] [--include-size-priced] [--dry-run] [--confirm-store <name>] [--token-file <file>]
 // --prices: a JSON file { "<item number>": "12.50" } for fixed-price products; it comes from the old store's catalog and stays out of the repo.
+// --regular: the same shape, each item's regular price; it becomes the compare-at price (shown struck through) when higher than the price.
+// --size-rates: a JSON file whose keys are the item numbers priced by width x height; those are left out (see below).
 // A product with no price is made at 0.00 and tagged needs-price. A size-priced product (width x height) is left out unless
 // --include-size-priced: its price comes from the pricing app, which is not installed until the PM decides the plan.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -15,7 +17,7 @@ import { stateStore, TEST_STORE } from './load.mjs';
 const VENDOR = 'Fly Digital Print';
 
 // Item numbers of the products priced by size (pricing-client.json), and any item named "Custom Size".
-export const isSizePriced = (p, rule) => (p.sku && rule?.products?.[p.sku]) || /custom size/i.test(p.title);
+export const isSizePriced = (p, rule, sizeSkus = null) => Boolean((p.sku && (sizeSkus?.has(p.sku) || rule?.products?.[p.sku])) || (!sizeSkus && /custom size/i.test(p.title)));
 
 /** The distinct products from the site's category pages. `site` is site.json, `handles` the Map the site builds (item -> handle). */
 export function catalog(site, handles) {
@@ -38,7 +40,7 @@ export function catalog(site, handles) {
   return [...byHandle.values()].map((p) => ({ ...p, categories: [...p.categories], groups: [...p.groups] }));
 }
 
-export function productInput(p, price) {
+export function productInput(p, price, regular = null) {
   return {
     title: p.title,
     handle: p.handle,
@@ -47,7 +49,7 @@ export function productInput(p, price) {
     productType: p.categories[0],
     tags: [...p.categories, ...(price == null ? ['needs-price'] : [])],
     productOptions: [{ name: 'Title', position: 1, values: [{ name: 'Default Title' }] }],
-    variants: [{ optionValues: [{ optionName: 'Title', name: 'Default Title' }], price: price ?? '0.00', ...(p.sku ? { sku: p.sku } : {}) }],
+    variants: [{ optionValues: [{ optionName: 'Title', name: 'Default Title' }], price: price ?? '0.00', ...(regular && price != null && Number(regular) > Number(price) ? { compareAtPrice: String(regular) } : {}), ...(p.sku ? { sku: p.sku } : {}) }],
   };
 }
 
@@ -58,7 +60,7 @@ const Q = {
   publish: `mutation($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }`,
 };
 
-export async function loadProducts({ api, products, prices = {}, state, dryRun = false, includeSizePriced = false, rule = null }) {
+export async function loadProducts({ api, products, prices = {}, regular = {}, sizeSkus = null, state, dryRun = false, includeSizePriced = false, rule = null }) {
   const c = {};
   const count = (k) => { c[k] = (c[k] ?? 0) + 1; };
   let onlineStore = null;
@@ -67,7 +69,7 @@ export async function loadProducts({ api, products, prices = {}, state, dryRun =
     if (!onlineStore) throw new Error('the store has no Online Store sales channel');
   }
   for (const p of products) {
-    if (!includeSizePriced && isSizePriced(p, rule)) { count('left out: priced by size (needs the pricing app)'); continue; }
+    if (!includeSizePriced && isSizePriced(p, rule, sizeSkus)) { count('left out: priced by size (needs the pricing app)'); continue; }
     const price = p.sku && prices[p.sku] != null ? String(prices[p.sku]) : null;
     if (price == null) count('no price yet (made at 0.00, tagged needs-price)');
     if (dryRun) { count('would make'); continue; }
@@ -84,7 +86,7 @@ export async function loadProducts({ api, products, prices = {}, state, dryRun =
     if (saved) { if (await publish(saved.id, saved.status)) count('published (made by an earlier run)'); continue; }
     const found = (await api.gql(Q.byHandle, { h: p.handle })).productByIdentifier;
     if (found) { if (await publish(found.id, found.status)) count('already in the store'); continue; }
-    const r = (await api.gql(Q.set, { input: productInput(p, price) }, { retryServerErrors: false })).productSet;
+    const r = (await api.gql(Q.set, { input: productInput(p, price, p.sku ? regular[p.sku] : null) }, { retryServerErrors: false })).productSet;
     if (r.userErrors?.length || !r.product) { count('failed'); state.error('product', p.handle, errorCodes(r.userErrors)); continue; }
     state.set(k, { id: r.product.id, status: r.product.status, published: false });
     if (await publish(r.product.id, r.product.status)) count('made');
@@ -108,6 +110,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const server = await import(pathToFileURL(join(process.cwd(), 'dist-products', 'entry-server.js')).href);
   const rule = JSON.parse(readFileSync(new URL('../pricing-client.json', import.meta.url), 'utf8'));
   const prices = arg('--prices') ? JSON.parse(readFileSync(arg('--prices'), 'utf8')) : {};
+  const regular = arg('--regular') ? JSON.parse(readFileSync(arg('--regular'), 'utf8')) : {};
+  const sizeSkus = arg('--size-rates') ? new Set(Object.keys(JSON.parse(readFileSync(arg('--size-rates'), 'utf8')))) : null;
   const products = catalog(server.site, server.shopHandles());
   const { client } = await import('./shopify.mjs');
   const { resolveToken } = await import('./token.mjs');
@@ -115,7 +119,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const token = dryRun && !arg('--token-file') && !process.env.SHOPIFY_ADMIN_TOKEN ? '' : await resolveToken({ store, tokenFile: arg('--token-file'), getToken });
   const api = client({ store, token, log: console.log });
   const state = stateStore(stateDir);
-  const r = await loadProducts({ api, products, prices, state, dryRun, includeSizePriced: process.argv.includes('--include-size-priced'), rule });
+  const r = await loadProducts({ api, products, prices, regular, sizeSkus, state, dryRun, includeSizePriced: process.argv.includes('--include-size-priced'), rule });
   console.log(`products in the site: ${products.length}`);
   for (const [k, v] of Object.entries(r).sort()) console.log(`${k}: ${v}`);
   if (!dryRun) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, 'created.json'), JSON.stringify(createdList(products, state), null, 1)); console.log('wrote created.json (handles and status)'); }

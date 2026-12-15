@@ -134,3 +134,16 @@ test('a product whose publish failed is published on the next run, and not made 
   assert.equal(third.made, undefined);
   assert.equal(f.S.published.length, 2);
 });
+
+test('compare-at price only when the regular price is higher; size-rates file decides what is size-priced', async () => {
+  const [m] = catalog(site, handles);
+  assert.equal(productInput(m, '10.00', '15.00').variants[0].compareAtPrice, '15.00');
+  assert.equal(productInput(m, '10.00', '10.00').variants[0].compareAtPrice, undefined);
+  assert.equal(productInput(m, null, '15.00').variants[0].compareAtPrice, undefined);
+  assert.ok(isSizePriced({ sku: '101-1001', title: 'Matte Banner' }, rule, new Set(['101-1001'])));
+  assert.ok(!isSizePriced({ sku: null, title: 'Pennant Custom Size' }, rule, new Set(['101-1001'])));
+  const f = fake(); const { api, state } = setup(f);
+  const r = await loadProducts({ api, products: catalog(site, handles), prices: { '101-1001': '10.00' }, regular: { '101-1001': '15.00' }, sizeSkus: new Set(['601-1022']), state, rule });
+  assert.equal(r.made, 2);
+  assert.equal(f.S.products.get('matte-banner').input.variants[0].compareAtPrice, '15.00');
+});
