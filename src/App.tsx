@@ -5,7 +5,7 @@ import siteJson from './site.json';
 /** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`). */
 type Cta = { label: string; page: string; href?: string; product?: string };
 const ctaHref = (cta: Cta, href: (target: string) => string) => (cta.product ? `${href(cta.page)}?product=${encodeURIComponent(cta.product)}` : href(cta.page));
-type Item = { icon?: string; title: string; text?: string; price?: string; photo?: PhotoInput; meta?: string; featured?: boolean; bullets?: string[]; cta?: Cta; example?: boolean; exampleNoted?: boolean; exampleQuiet?: string; noPhoto?: boolean };
+type Item = { handle?: string; icon?: string; title: string; text?: string; price?: string; photo?: PhotoInput; meta?: string; featured?: boolean; bullets?: string[]; cta?: Cta; example?: boolean; exampleNoted?: boolean; exampleQuiet?: string; noPhoto?: boolean };
 type Group = { title: string; note?: string; items: Item[] };
 type Channel = { kind: 'whatsapp' | 'wechat'; value: string; qr?: PhotoInput; message?: string };
 type Row = { label: string; value: string; day?: number };
@@ -78,7 +78,7 @@ type Site = {
   /** The shop's logo picture for the header, in place of the name in text (`alt` is its name for screen readers; width and height are its real pixels). */
   logo?: { src: string; alt: string; width: number; height: number };
   /** The online store: the header shows Cart and Sign in / My orders as links to it. Only an https address is used. */
-  shop?: { url: string; cart?: string; account?: string };
+  shop?: { url: string; cart?: string; account?: string; orderOnline?: string; live?: string[] };
   /** A notice bar under the header on every page: groups of lines, each group a block (`small` for a lead-in line). */
   notice?: { label?: string; groups: { small?: boolean; lines: string[] }[] };
   footerVariant?: string;
@@ -1026,6 +1026,38 @@ const markEm = (mark: string) =>
 
 // A dotted leader only runs to something: a price or the price-to-add dash. A plain list of names (no price,
 // not a placeholder) gets none, so it never reads like a price list with the prices taken out.
+/** A product's name in the online store (its "handle"): the item's own `handle` if it has one, else its name in lower case
+ *  with dashes. A second item with the same name takes its item number, then a count. The list of every handle is printed by
+ *  the build, so the store loader makes products with exactly these. */
+const slug = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+export const shopHandles = (): Map<Item, string> => {
+  const out = new Map<Item, string>();
+  const taken = new Set<string>();
+  const items = site.pages.filter((p) => p.role === 'detail').flatMap((p) =>
+    p.sections.filter((sec) => sec.kind === 'menu').flatMap((sec) => (sec.groups ?? []).flatMap((g) => g.items)));
+  for (const item of items) if (item.handle) { out.set(item, item.handle); taken.add(item.handle); }
+  for (const item of items) {
+    if (out.has(item)) continue;
+    const number = slug((item.text ?? '').replace(/^Item\s*/i, ''));
+    let h = slug(item.title) || 'item';
+    if (taken.has(h) && number) h = slug(`${item.title} ${number}`);
+    for (let n = 2; taken.has(h); n++) h = `${slug(item.title)}-${n}`;
+    taken.add(h);
+    out.set(item, h);
+  }
+  return out;
+};
+const handleOf = shopHandles();
+const shopBase = site.shop && /^https:\/\/[a-z0-9.-]+\/?$/i.test(site.shop.url) ? site.shop.url.replace(/\/$/, '') : '';
+const liveHandles = new Set(site.shop?.live ?? []);
+/** "Order online" on an item, only once the store loader has reported its product as created and active. */
+const OrderOnline = ({ item }: { item: Item }) => {
+  const h = handleOf.get(item);
+  return shopBase && h && liveHandles.has(h) ? (
+    <a className="order-online" href={`${shopBase}/products/${h}`}>{site.shop?.orderOnline ?? 'Order online'}</a>
+  ) : null;
+};
+
 /** Every named item on the category pages, for the Products search. */
 const searchIndex = () =>
   site.pages.filter((p) => p.role === 'detail').flatMap((p) =>
@@ -1060,6 +1092,7 @@ const ProductSearch = ({ ctx }: { ctx: Ctx }) => {
               {item.text && <p>{item.text}</p>}
               <p className="menu-note"><a href={ctx.href(page.path)}>{page.title}</a> · {group}</p>
               <TextLink cta={item.cta} href={ctx.href} />
+              <OrderOnline item={item} />
             </li>
           ))}
         </ul>
@@ -1081,6 +1114,7 @@ const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
               <div className="menu-line"><span className="menu-name">{item.title}</span>{(item.price || section.placeholder) && <span className="menu-dots" aria-hidden="true" />}{item.price ? <span className="price">{item.price}</span> : section.placeholder && <PricePending />}</div>
               {item.text && <p>{item.text}</p>}
               {section.itemLinks && <TextLink cta={item.cta} href={ctx.href} />}
+              {section.itemLinks && <OrderOnline item={item} />}
             </div>
           ))}
         </div>

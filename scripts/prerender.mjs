@@ -14,7 +14,17 @@ const server = await import(pathToFileURL(join(process.cwd(), 'dist-ssr', 'entry
 const escapeHtml = (s) =>
   String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-const { site, render, langTag } = server;
+const { site, render, langTag, shopHandles } = server;
+
+// Online-store links: every handle the loader reports live must be a real item here, so no link points to a product that
+// does not exist. The full handle list is written to dist/shop-handles.json for the store loader.
+{
+  const handles = [...shopHandles().values()];
+  if (new Set(handles).size !== handles.length) throw new Error('Two items share one store handle');
+  const unknown = (site.shop?.live ?? []).filter((h) => !handles.includes(h));
+  if (unknown.length) throw new Error(`site.shop.live names handles that are not items: ${unknown.join(', ')}`);
+  writeFileSync(join(dist, 'shop-handles.json'), JSON.stringify(handles, null, 1));
+}
 const origin = typeof site.siteUrl === 'string' && /^https?:\/\/[^/\s]+/.test(site.siteUrl) ? site.siteUrl.replace(/\/+$/, '') : '';
 const url = (path) => `${origin}/${path}${path ? '/' : ''}`;
 const localeOf = (page) => page.locale ?? site.language;
