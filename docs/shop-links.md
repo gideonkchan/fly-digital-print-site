@@ -2,6 +2,18 @@
 
 Each item on the category pages can show an "Order online" link to its product in the online store. The link is hidden until the store has that product.
 
-- **Handle:** the product's short name in the store. An item's own `handle` is used if it has one. Otherwise the handle is the item's name in lower case with dashes. If two items share a name, the second adds its item number, then a count. `npm run build` writes every handle to `dist/shop-handles.json`; the store loader makes its products with exactly these.
+- **Handle:** the product's short name in the store. An item's own `handle` is used if it has one. Otherwise the handle is the item's name in lower case with dashes. The same product listed under several categories (same name and item number) is one store product and shares one handle; a different product with the same name adds its item number, then a count. Handles follow the order of the items, so a rename or a new same-name item can change a later handle: give an item its own `handle` once its product exists in the store. `npm run build` writes every handle to `dist/shop-handles.json`; the store loader makes its products with exactly these.
 - **Showing a link:** add the handle to `shop.live` in `src/site.json` once the loader reports the product created and active. Items not listed keep "Ask for a quote".
 - **Safety check:** the build fails if a `live` handle is not an item here, or if two items share a handle.
+
+## Making the products in the store
+
+`scripts/migrate/products.mjs` makes one store product per distinct item (195 now, from 220 listings). Run it on the owner's computer like the order move: test store first (`--dry-run` first), then the real store with `--confirm-store`.
+
+1. `npx vite build --ssr src/entry-server.tsx --outDir dist-products`
+2. `node scripts/migrate/products.mjs --store midas-print-test --state <folder> --prices <file> --dry-run`, then the same without `--dry-run`.
+
+- Products are made as Draft, published to the Online Store only, with no email sent. A product already in the store is left as it is, so a second run changes nothing.
+- `--prices` is a private JSON file `{ "<item number>": "12.50" }` from the old store's catalog. Keep it out of the repo. A product with no price is made at 0.00 and tagged `needs-price`; it must not be activated until it has one.
+- Products priced by size (the two in `pricing-client.json` and any "Custom Size" item) are left out until the pricing app is chosen; `--include-size-priced` makes them.
+- It writes `created.json` (handle and status) in the state folder. Add only handles that are Active to `shop.live`.

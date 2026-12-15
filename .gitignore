@@ -4,3 +4,4 @@ dist-ssr/
 
 # migration tokens (authorize.mjs); keep them outside the checkout anyway
 *.token.json
+dist-products
