@@ -21,8 +21,8 @@ const site = { pages: [
 const handles = new Map([[a, 'matte-banner'], [a2, 'matte-banner'], [b, 'custom-sign-custom-size'], [c, 'window-shades']]);
 const rule = { products: { '601-1022': {} } };
 
-function fake({ failHandle = null } = {}) {
-  const S = { products: new Map(), published: [], calls: [] };
+function fake({ failHandle = null, failPublish = 0 } = {}) {
+  const S = { products: new Map(), published: [], calls: [], failPublish };
   const fetchImpl = async (_url, init) => {
     const { query, variables: v } = JSON.parse(init.body);
     S.calls.push(query);
@@ -32,7 +32,7 @@ function fake({ failHandle = null } = {}) {
     else if (query.includes('productSet(')) {
       if (v.input.handle === failHandle) data = { productSet: { product: null, userErrors: [{ field: ['title'], code: 'INVALID', message: 'secret value' }] } };
       else { const p = { id: `gid://product/${S.products.size + 1}`, handle: v.input.handle, status: v.input.status, input: v.input }; S.products.set(v.input.handle, p); data = { productSet: { product: p, userErrors: [] } }; }
-    } else if (query.includes('publishablePublish(')) { S.published.push([v.id, v.input]); data = { publishablePublish: { userErrors: [] } }; }
+    } else if (query.includes('publishablePublish(')) { if (S.failPublish > 0) { S.failPublish--; data = { publishablePublish: { userErrors: [{ field: ['x'], message: 'secret' }] } }; } else { S.published.push([v.id, v.input]); data = { publishablePublish: { userErrors: [] } }; } }
     else throw new Error('unexpected query');
     return { ok: true, status: 200, json: async () => ({ data }) };
   };
@@ -116,4 +116,21 @@ test('isSizePriced: the rule list and "Custom Size" names', () => {
   assert.ok(isSizePriced({ sku: '601-1022', title: 'x' }, rule));
   assert.ok(isSizePriced({ sku: null, title: 'Pennant Banner Custom Size' }, rule));
   assert.ok(!isSizePriced({ sku: '101-1001', title: 'Matte Banner' }, rule));
+});
+
+test('a product whose publish failed is published on the next run, and not made twice', async () => {
+  const f = fake({ failPublish: 1 }); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  const first = await loadProducts({ api, products, state, rule });
+  assert.equal(first['publish failed (run again)'], 1);
+  assert.equal(f.S.products.size, 2);
+  assert.equal(f.S.published.length, 1);
+  const second = await loadProducts({ api, products, state, rule });
+  assert.equal(second['published (made by an earlier run)'], 1);
+  assert.equal(f.S.products.size, 2);
+  assert.equal(f.S.published.length, 2);
+  assert.doesNotMatch(JSON.stringify([first, second]), /secret/);
+  const third = await loadProducts({ api, products, state, rule });
+  assert.equal(third.made, undefined);
+  assert.equal(f.S.published.length, 2);
 });

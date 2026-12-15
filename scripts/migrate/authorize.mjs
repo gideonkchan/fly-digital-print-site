@@ -20,6 +20,7 @@ export const SCOPES = [
   'read_customers', 'write_customers', 'read_orders', 'write_orders', 'read_all_orders', 'read_companies',
   'write_companies', 'read_store_credit_accounts', 'read_store_credit_account_transactions',
   'write_store_credit_account_transactions', 'read_locations', 'read_payment_terms',
+  'read_products', 'write_products', 'read_publications', 'write_publications',
 ];
 
 export function buildAuthorizeUrl({ store, clientId, scopes = SCOPES, redirectUri, state }) {

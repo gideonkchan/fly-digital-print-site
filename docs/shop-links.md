@@ -13,7 +13,7 @@ Each item on the category pages can show an "Order online" link to its product i
 1. `npx vite build --ssr src/entry-server.tsx --outDir dist-products`
 2. `node scripts/migrate/products.mjs --store midas-print-test --state <folder> --prices <file> --dry-run`, then the same without `--dry-run`.
 
-- Products are made as Draft, published to the Online Store only, with no email sent. A product already in the store is left as it is, so a second run changes nothing.
+- Products are made as Draft, published to the Online Store only, with no email sent. A product already in the store is left as it is; one whose publish step failed is published on the next run. Run `authorize.mjs` again if the token was made before 15 Dec: it now asks for the product and sales-channel permissions.
 - `--prices` is a private JSON file `{ "<item number>": "12.50" }` from the old store's catalog. Keep it out of the repo. A product with no price is made at 0.00 and tagged `needs-price`; it must not be activated until it has one.
 - Products priced by size (the two in `pricing-client.json` and any "Custom Size" item) are left out until the pricing app is chosen; `--include-size-priced` makes them.
 - It writes `created.json` (handle and status) in the state folder. Add only handles that are Active to `shop.live`.
