@@ -1,0 +1,45 @@
+# Backend tour for Patrick
+
+For: the owner, to walk Patrick through his new Shopify backend (store `jk8019-7e`) and his Midas site. Each step says what Patrick does, where, and what he sees. The store password stays on for the whole tour, nothing is paid, and nothing is sent to anyone. This page holds no prices and no customer data: the demo uses one made-up customer named DEMO Reseller, and every demo item has DEMO in its name.
+
+Before the tour, the owner runs these once (they are in the run sheet, [products-run-sheet.md](migration/products-run-sheet.md), steps 4d and 4e, and in the demo setup prompt): the product load, the categories and pictures run, and the demo setup. If a step below shows something different, mark it "not yet" and skip it with Patrick.
+
+## The tour
+
+1. **His store.** Patrick signs in at admin.shopify.com and picks his store. **Where:** Home. **He sees:** his store name, and the note that the store is password protected, so customers can't see it yet.
+2. **His catalog.** **Where:** Products. **He sees:** 195 products with his item numbers, each with his site's photo where the site has one. All are Draft except the demo ones. The filter tag `needs-price` lists the products still waiting for a price.
+3. **His categories.** **Where:** Products > Collections. **He sees:** the 8 categories from his site, each with its photo and description. A collection fills itself: any product tagged with the category's name joins it.
+4. **Change a product himself.** He opens the banner (item 101-1001). **Where:** Products > the product. **He sees:** title, description, photo, tags and status he can change and save on his own, with no developer.
+5. **The size calculator.** **Where:** Online Store > Themes > Customize (the admin preview, which works with the password on), then the banner product page. He types a width and height and picks a material. **He sees:** the price worked out from the area, with the minimum area applied, and the same price in the cart. The coroplast and the three 3M films work the same way.
+6. **His price rules.** **Where:** Apps > FormulaPrice. **He sees:** the 3 rules the free plan allows (banner, coroplast, 3M film), and where to change a rate. The other size-priced products need the paid plan, which is his choice (see "his steps at the switch").
+7. **Fixed sizes.** He opens item 801-1018. **Where:** Products > the product > Variants. **He sees:** one choice per size, each with its own price.
+8. **Order stages.** **Where:** Orders, the saved views at the top: Proof sent, In production, Ready to ship. **He sees:** the demo order under Proof sent. Changing the order's tag moves it to the next view.
+9. **Due date.** **Where:** Orders > the demo order (or Orders > Drafts if it is still a draft). **He sees:** the Due date field on the order page, which his staff set when the job is booked.
+10. **Purchase-order customers.** **Where:** Orders > Drafts > the DEMO order. **He sees:** an order made by staff for a customer, with payment terms (Net 30) instead of payment at checkout. This is how a "Pre-Authorized Order" customer is handled on his plan.
+11. **A reseller's account.** **Where:** Customers > DEMO Reseller. **He sees:** the tag `demo-reseller`, tax not collected for this customer, the store credit balance and the order history. Real customers are in the same list; the tour doesn't open them.
+12. **Loyalty discount.** **Where:** Customers > Segments > DEMO resellers, then Discounts > DEMO loyalty 10%. **He sees:** a discount that only that group of customers gets.
+13. **The customer's side.** The owner signs in as the demo customer in the store preview. **He sees:** the customer's orders, "Buy again" on a past order and the store credit offered at checkout. (If the demo order is still a draft, Buy again shows only after a real order.)
+14. **Shipping, emails and tax.** **Where:** Settings > Shipping and delivery, Settings > Notifications, Settings > Taxes and duties. **He sees:** UPS calculated rates for the United States, the order emails with his logo, and the tax settings.
+15. **His site's words (Midas).** **Where:** the published preview of his site, and the Settings tab on a staging copy of his project. **He sees:** the Cart and Sign in links in the header, "Order online" on priced products, and where he changes his site's text himself.
+
+## Not yet
+
+- **Prices for the rest:** 77 products are still at 0.00 with the `needs-price` tag, and most size-priced products need the paid FormulaPrice plan.
+- **The base price line:** the theme still shows the product's base price above the calculator; hiding it is a theme change still to make.
+- **Cutting and over-size fees:** not set up; the amounts are still to come from Patrick. The PDF proof fee is an option on the calculator.
+- **Stage emails:** moving an order through stages doesn't email the customer yet; that needs an app.
+- **Due date at checkout:** customers can't choose a due date yet; staff set it on the order.
+- **The customer's own carrier account:** no checkout field yet (Ask 8 in [parity.md](parity.md)).
+- **Upload file check and the print-floor feed:** left out unless Patrick asks.
+- **Settings tab on his live Midas project:** shown on staging only for now.
+- **"Order online" links:** they appear only on products that have a price and are listed in the shop links.
+- The full list is under "Not yet" and "Ask Patrick" in [parity.md](parity.md).
+
+## His steps at the switch
+
+- **Payments:** turning on Shopify Payments, and a manual payment method named "Pre-Authorized Order" if he keeps it, are his own steps.
+- **FormulaPrice paid plan:** his choice and his bill, for the rest of the size-priced products.
+- **His answers to the "Ask Patrick" list** in [parity.md](parity.md), including loyalty discounts and pay-later customers.
+- **Staff sign-ins:** who gets a staff account.
+- **Going live:** removing the store password, pointing his domain and mail, and publishing his site, each only when he says yes.
+- **Cleanup:** removing everything with DEMO in its name before launch.
