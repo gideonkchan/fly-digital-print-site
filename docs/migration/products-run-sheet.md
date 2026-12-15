@@ -2,7 +2,7 @@
 
 Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
-Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Not built yet: size add-ons (about 7) as one variant per size, and a price or item number for the 3 listings with none (they load at 0.00, tagged needs-price).
+Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Size add-ons are built (step 4c). Not built yet: a price or item number for the 3 listings with none (they load at 0.00, tagged needs-price).
 
 ## Before you start
 - The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names, which is always on main: `git fetch https://github.com/gideonkchan/fly-digital-print-site main` then `git checkout <commit>`.
@@ -35,11 +35,18 @@ Same command without `--dry-run`, with the saved sign-in added: `--token-file $e
 ## 4b. The 74 size-priced products (done on the test store 15 Dec, 17:33Z)
 Practice run: the step 3 command with `--include-size-priced` added. It doesn't read what is already in the store, so expect `products in the site: 195`, `would make: 195`, `no price yet (made at 0.00, tagged needs-price): 77`. Real run: the step 4 command with `--include-size-priced` added. Expect `already made (from the saved list): 121`, `made: 74`, `no price yet (made at 0.00, tagged needs-price): 77` (the 74 plus the 3 made in step 4, counted again), no `failed:` line, `wrote created.json (handles and status)`. A run after this, with the flag, expects `already made (from the saved list): 195`, `no price yet …: 77` and no `made:` line; these counts replace step 4's. Without the flag it prints `left out: priced by size` for the 74 instead; nothing in the store changes either way.
 
+## 4c. Size choices for the items sold in fixed sizes
+A fourth private file, `sizes.json`, in the same folder: item number -> a list of `{ "size": name, "add": amount }`, the amount added to the item's price for that size (0 for the base size). The session gives it as a paste block that saves it as UTF-8; never type it with `>`. It holds 5 items on the site (15 sizes in all).
+
+Practice run: the step 4b practice command with `--sizes $env:USERPROFILE\fly-migration\private\sizes.json` added. Expect the 4b lines plus `with size choices: 5`.
+
+Real run: the step 4b real command with `--sizes $env:USERPROFILE\fly-migration\private\sizes.json --update-sizes` added. Expect `already made (from the saved list): 195`, `with size choices: 5`, `size choices set: 5`, no `failed:` line. It changes only those 5 products' options and variants (their status and tags stay). Run it again: expect `size choices already set: 5` and no `size choices set:` line. Without `--update-sizes`, it prints `size choices not set (made before; run with --update-sizes): 5` and changes nothing.
+
 ## 5. Send back
 Paste the printed counts only. Never send the price files or the token file.
 
 ## Stops
 - A count differs from the expected one.
-- A `failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back).
+- A `failed:`, `size choices failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back).
 - The sign-in asks for a store other than midas-print-test.
 - A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The loader never prints the file's text.

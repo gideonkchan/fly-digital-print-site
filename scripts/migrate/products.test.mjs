@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { client } from './shopify.mjs';
 import { stateStore } from './load.mjs';
-import { catalog, productInput, loadProducts, createdList, isSizePriced, readJsonFile } from './products.mjs';
+import { catalog, productInput, loadProducts, createdList, isSizePriced, readJsonFile, checkSizes } from './products.mjs';
 
 const mkItem = (title, text) => ({ title, ...(text ? { text } : {}) });
 const a = mkItem('Matte Banner', 'Item 101-1001');
@@ -30,7 +30,12 @@ function fake({ failHandle = null, failPublish = 0 } = {}) {
     let data;
     if (query.includes('publications(')) data = { publications: { nodes: [{ id: 'gid://pub/1', name: 'Online Store' }, { id: 'gid://pub/2', name: 'Shop' }] } };
     else if (query.includes('productByIdentifier')) data = { productByIdentifier: S.products.get(v.h) ?? null };
-    else if (query.includes('productSet(')) {
+    else if (query.includes('productSet(') && query.includes('identifier: {id: $id}')) {
+      const p = [...S.products.values()].find((x) => x.id === v.id);
+      S.updates = [...(S.updates ?? []), [v.id, v.input]];
+      if (p) Object.assign(p.input, v.input);
+      data = { productSet: { product: p ? { id: p.id, handle: p.handle, status: p.status } : null, userErrors: p ? [] : [{ field: ['id'], code: 'NOT_FOUND', message: 'secret' }] } };
+    } else if (query.includes('productSet(')) {
       if (v.input.handle === failHandle) data = { productSet: { product: null, userErrors: [{ field: ['title'], code: 'INVALID', message: 'secret value' }] } };
       else { const p = { id: `gid://product/${S.products.size + 1}`, handle: v.input.handle, status: v.input.status, input: v.input }; S.products.set(v.input.handle, p); data = { productSet: { product: p, userErrors: [] } }; }
     } else if (query.includes('publishablePublish(')) { if (S.failPublish > 0) { S.failPublish--; data = { publishablePublish: { userErrors: [{ field: ['x'], message: 'secret' }] } }; } else { S.published.push([v.id, v.input]); data = { publishablePublish: { userErrors: [] } }; } }
@@ -200,4 +205,54 @@ test('a private file is read with a clear reason: missing, not JSON, or not an o
   const nul = run('--size-rates', w('null.json', 'null'));
   assert.equal(nul.status, 2);
   assert.match(nul.stderr, /--size-rates: the file is not a JSON object/);
+});
+
+test('sizes: one variant per size, priced base + add-on in cents, same SKU; the file is checked without printing it', async () => {
+  const sizes = { '101-1001': [{ size: '24"', add: '0.00' }, { size: '36"', add: '3.10' }] };
+  const i = productInput(catalog(site, handles)[0], '12.20', '15.00', sizes['101-1001']);
+  assert.deepEqual(i.productOptions, [{ name: 'Size', position: 1, values: [{ name: '24"' }, { name: '36"' }] }]);
+  assert.deepEqual(i.variants.map((v) => [v.optionValues[0].name, v.price, v.compareAtPrice, v.sku]), [['24"', '12.20', '15.00', '101-1001'], ['36"', '15.30', '18.10', '101-1001']]);
+  assert.ok(productInput(catalog(site, handles)[0], null, null, sizes['101-1001']).tags.includes('needs-price'));
+  assert.equal(checkSizes(sizes), null);
+  for (const bad of [{ x: 'no' }, { x: [] }, { x: [{ size: '', add: '1' }] }, { x: [{ size: 'a', add: '-1' }] }, { x: [{ size: 'a', add: 'x' }] }, { x: [{ size: 'a', add: '1' }, { size: 'a', add: '2' }] }, { x: [{ size: 'a' }] }]) {
+    assert.equal(checkSizes(bad), 'each entry must be a list of { "size": name, "add": amount of 0 or more }, with no size twice', JSON.stringify(bad));
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'sz-'));
+  writeFileSync(join(dir, 's.json'), JSON.stringify({ x: [{ size: 'SECRET', add: 'SECRET' }] }));
+  const r = spawnSync(process.execPath, ['scripts/migrate/products.mjs', '--store', 'midas-print-test', '--state', dir, '--sizes', join(dir, 's.json'), '--dry-run'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /^--sizes: each entry must be a list/);
+  assert.doesNotMatch(r.stderr + r.stdout, /SECRET/);
+});
+
+test('sizes on a product already made: changed only with --update-sizes, options and variants only, once', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  const prices = { '101-1001': '12.20' };
+  const sizes = { '101-1001': [{ size: '24"', add: '0.00' }, { size: '36"', add: '3.10' }] };
+  await loadProducts({ api, products, prices, state, rule });
+  const plain = await loadProducts({ api, products, prices, sizes, state, rule });
+  assert.equal(f.S.updates, undefined);
+  assert.equal(plain['size choices not set (made before; run with --update-sizes)'], 1);
+  const up = await loadProducts({ api, products, prices, sizes, state, rule, updateSizes: true });
+  assert.equal(up['size choices set'], 1);
+  assert.equal(f.S.updates.length, 1);
+  assert.deepEqual(Object.keys(f.S.updates[0][1]).sort(), ['productOptions', 'variants']);
+  assert.equal(f.S.updates[0][1].variants[1].price, '15.30');
+  const again = await loadProducts({ api, products, prices, sizes, state, rule, updateSizes: true });
+  assert.equal(again['size choices already set'], 1);
+  assert.equal(f.S.updates.length, 1);
+  const changed = await loadProducts({ api, products, prices: { '101-1001': '13.00' }, sizes, state, rule, updateSizes: true });
+  assert.equal(changed['size choices set'], 1);
+  assert.equal(f.S.updates.length, 2);
+  const dry = await loadProducts({ api, products, prices, sizes, state, rule, dryRun: true });
+  assert.equal(dry['with size choices'], 1);
+});
+
+test('sizes on a new product: made with its size choices in one call', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const r = await loadProducts({ api, products: catalog(site, handles), prices: { '101-1001': '12.20' }, sizes: { '101-1001': [{ size: 'S', add: '0' }, { size: 'L', add: '1' }] }, state, rule });
+  assert.equal(r['with size choices'], 1);
+  assert.equal(f.S.products.get('matte-banner').input.variants.length, 2);
+  assert.equal(f.S.updates, undefined);
 });
