@@ -1,5 +1,5 @@
 // Makes the site's products in a Shopify store, one per distinct product (the same product listed under several categories
-// is one). Safe to run again: a product that already has its handle is left as it is. Sends no email. Prints counts only.
+// is one). Safe to run again: a product that already has its handle is left as it is (except its sizes, with --update-sizes). Sends no email. Prints counts only.
 // Every product is made as a Draft (not for sale), published to the Online Store only, behind the store password.
 //   npx.cmd vite build --ssr src/entry-server.tsx --outDir dist-products   (writes the item list and its handles; a build before each run)
 //   node scripts/migrate/products.mjs --store <name> --state <dir> [--prices <file>] [--regular <file>] [--size-rates <file>] [--include-size-priced] [--sizes <file> [--update-sizes]] [--dry-run] [--confirm-store <name>] [--token-file <file>]
@@ -46,7 +46,7 @@ export function catalog(site, handles) {
 
 const cents = (x) => Math.round(Number(x) * 100);
 const money = (c) => (c / 100).toFixed(2);
-const SIZE_SHAPE = 'each entry must be a list of { "size": name, "add": amount of 0 or more }, with no size twice';
+const SIZE_SHAPE = 'each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice';
 
 /** A --sizes file: item number -> [{ size, add }]. Returns null when it is right, or the one reason (never the file's text). */
 export function checkSizes(sizes) {
@@ -54,10 +54,10 @@ export function checkSizes(sizes) {
     if (!Array.isArray(list) || !list.length) return SIZE_SHAPE;
     const names = new Set();
     for (const e of list) {
-      const ok = e && typeof e === 'object' && typeof e.size === 'string' && e.size.trim() && !names.has(e.size)
-        && (typeof e.add === 'string' || typeof e.add === 'number') && String(e.add).trim() !== '' && Number.isFinite(Number(e.add)) && Number(e.add) >= 0;
+      const name = typeof e?.size === 'string' ? e.size.trim().toLowerCase() : '';
+      const ok = name && !names.has(name) && (typeof e.add === 'string' || typeof e.add === 'number') && /^\d+(\.\d{1,2})?$/.test(String(e.add));
       if (!ok) return SIZE_SHAPE;
-      names.add(e.size);
+      names.add(name);
     }
   }
   return null;
@@ -69,7 +69,7 @@ function optionsAndVariants(p, price, regular, sizes) {
   const base = cents(price ?? '0.00');
   const compare = regular && price != null && Number(regular) > Number(price) ? cents(regular) : null;
   const variant = (optionName, name, add) => ({ optionValues: [{ optionName, name }], price: money(base + add), ...(compare != null ? { compareAtPrice: money(compare + add) } : {}), ...(p.sku ? { sku: p.sku } : {}) });
-  if (!sizes) return { productOptions: [{ name: 'Title', position: 1, values: [{ name: 'Default Title' }] }], variants: [variant('Title', 'Default Title', 0)] };
+  if (!sizes) return { productOptions: [{ name: 'Title', position: 1, values: [{ name: 'Default Title' }] }], variants: [{ optionValues: [{ optionName: 'Title', name: 'Default Title' }], price: price ?? '0.00', ...(compare != null ? { compareAtPrice: String(regular) } : {}), ...(p.sku ? { sku: p.sku } : {}) }] };
   return { productOptions: [{ name: 'Size', position: 1, values: sizes.map((e) => ({ name: e.size })) }], variants: sizes.map((e) => variant('Size', e.size, cents(e.add))) };
 }
 
@@ -105,7 +105,9 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     if (!includeSizePriced && isSizePriced(p, rule, sizeSkus)) { count('left out: priced by size (needs the pricing app)'); continue; }
     const price = p.sku && prices[p.sku] != null ? String(prices[p.sku]) : null;
     if (price == null) count('no price yet (made at 0.00, tagged needs-price)');
-    const sz = p.sku ? sizes[p.sku] ?? null : null;
+    // Sizes are priced from the item's own price, so an item with no price gets none (its sizes would read as the add-on alone).
+    let sz = p.sku ? sizes[p.sku] ?? null : null;
+    if (sz && price == null) { count('size choices left out (no price for the item)'); sz = null; }
     if (sz) count('with size choices');
     if (dryRun) { count('would make'); continue; }
     const k = `product:${p.handle}`;
@@ -130,7 +132,7 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     const saved = state.get(k);
     if (saved?.published) { count('already made (from the saved list)'); await setSizes(saved.id); continue; }
     // A product made by an earlier run that stopped before publishing is published now.
-    if (saved) { if (await publish(saved.id, saved.status)) count('published (made by an earlier run)'); continue; }
+    if (saved) { if (await publish(saved.id, saved.status)) { count('published (made by an earlier run)'); await setSizes(saved.id); } continue; }
     const found = (await api.gql(Q.byHandle, { h: p.handle })).productByIdentifier;
     if (found) { if (await publish(found.id, found.status)) { count('already in the store'); await setSizes(found.id); } continue; }
     const r = (await api.gql(Q.set, { input: productInput(p, price, p.sku ? regular[p.sku] : null, sz) }, { retryServerErrors: false })).productSet;
@@ -170,6 +172,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const prices = arg('--prices') ? readJsonFlag('--prices') : {};
   const regular = arg('--regular') ? readJsonFlag('--regular') : {};
   const sizeSkus = arg('--size-rates') ? new Set(Object.keys(readJsonFlag('--size-rates'))) : null;
+  if (process.argv.includes('--update-sizes') && !arg('--sizes')) { console.error('--update-sizes needs --sizes <file>'); process.exit(2); }
   const sizes = arg('--sizes') ? readJsonFlagFile('--sizes', arg('--sizes'), ' (item -> sizes)') : {};
   const sizesError = checkSizes(sizes);
   if (sizesError) { console.error(`--sizes: ${sizesError}`); process.exit(2); }

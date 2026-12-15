@@ -212,10 +212,11 @@ test('sizes: one variant per size, priced base + add-on in cents, same SKU; the 
   const i = productInput(catalog(site, handles)[0], '12.20', '15.00', sizes['101-1001']);
   assert.deepEqual(i.productOptions, [{ name: 'Size', position: 1, values: [{ name: '24"' }, { name: '36"' }] }]);
   assert.deepEqual(i.variants.map((v) => [v.optionValues[0].name, v.price, v.compareAtPrice, v.sku]), [['24"', '12.20', '15.00', '101-1001'], ['36"', '15.30', '18.10', '101-1001']]);
-  assert.ok(productInput(catalog(site, handles)[0], null, null, sizes['101-1001']).tags.includes('needs-price'));
+  assert.equal(checkSizes({ x: [{ size: 'a', add: 3 }, { size: 'b', add: '3.5' }] }), null);
+  assert.equal(productInput(catalog(site, handles)[0], '12.5').variants[0].price, '12.5', 'a product without sizes keeps its price as given');
   assert.equal(checkSizes(sizes), null);
-  for (const bad of [{ x: 'no' }, { x: [] }, { x: [{ size: '', add: '1' }] }, { x: [{ size: 'a', add: '-1' }] }, { x: [{ size: 'a', add: 'x' }] }, { x: [{ size: 'a', add: '1' }, { size: 'a', add: '2' }] }, { x: [{ size: 'a' }] }]) {
-    assert.equal(checkSizes(bad), 'each entry must be a list of { "size": name, "add": amount of 0 or more }, with no size twice', JSON.stringify(bad));
+  for (const bad of [{ x: 'no' }, { x: [] }, { x: [{ size: '', add: '1' }] }, { x: [{ size: 'a', add: '-1' }] }, { x: [{ size: 'a', add: 'x' }] }, { x: [{ size: 'a', add: '1' }, { size: 'a', add: '2' }] }, { x: [{ size: 'a' }] }, { x: [{ size: 'a', add: '1.005' }] }, { x: [{ size: 'a', add: '0x10' }] }, { x: [{ size: 'a', add: '1' }, { size: 'A ', add: '2' }] }]) {
+    assert.equal(checkSizes(bad), 'each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice', JSON.stringify(bad));
   }
   const dir = mkdtempSync(join(tmpdir(), 'sz-'));
   writeFileSync(join(dir, 's.json'), JSON.stringify({ x: [{ size: 'SECRET', add: 'SECRET' }] }));
@@ -255,4 +256,24 @@ test('sizes on a new product: made with its size choices in one call', async () 
   assert.equal(r['with size choices'], 1);
   assert.equal(f.S.products.get('matte-banner').input.variants.length, 2);
   assert.equal(f.S.updates, undefined);
+});
+
+test('sizes: an item with no price gets none; a product published by a later run gets its sizes; --update-sizes needs --sizes', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  const sizes = { '101-1001': [{ size: 'S', add: '0' }, { size: 'L', add: '1' }] };
+  const r = await loadProducts({ api, products, sizes, state, rule });
+  assert.equal(r['size choices left out (no price for the item)'], 1);
+  assert.equal(r['with size choices'], undefined);
+  assert.equal(f.S.products.get('matte-banner').input.variants.length, 1);
+  const g = fake({ failPublish: 1 }); const s2 = setup(g);
+  const first = await loadProducts({ api: s2.api, products, prices: { '101-1001': '5.00' }, state: s2.state, rule });
+  assert.equal(first['publish failed (run again)'], 1);
+  const second = await loadProducts({ api: s2.api, products, prices: { '101-1001': '5.00' }, sizes, state: s2.state, rule, updateSizes: true });
+  assert.equal(second['published (made by an earlier run)'], 1);
+  assert.equal(second['size choices set'], 1);
+  const dir = mkdtempSync(join(tmpdir(), 'us-'));
+  const u = spawnSync(process.execPath, ['scripts/migrate/products.mjs', '--store', 'midas-print-test', '--state', dir, '--update-sizes', '--dry-run'], { encoding: 'utf8' });
+  assert.equal(u.status, 2);
+  assert.match(u.stderr, /--update-sizes needs --sizes/);
 });
