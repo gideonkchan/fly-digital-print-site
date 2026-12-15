@@ -96,14 +96,22 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
 
 /** The handles now in the store, with their status: the list the site's `shop.live` is set from (active products only). */
 export function createdList(products, state) {
-  return products.map((p) => ({ handle: p.handle, status: state.get(`product:${p.handle}`)?.status ?? null })).filter((r) => r.status);
+  // Only a product that was also published to the Online Store counts: the site must not link to one a guest cannot reach.
+  return products.map((p) => { const s = state.get(`product:${p.handle}`); return { handle: p.handle, status: s?.published ? s.status ?? null : null }; }).filter((r) => r.status);
 }
 
 // A private file that is not valid JSON is reported by flag name only: Node's own message would print part of the file.
 const readJsonFlag = (flag) => {
   try { return JSON.parse(readFileSync(arg(flag), 'utf8')); } catch { console.error(`${flag}: the file could not be read as JSON`); process.exit(2); }
 };
-const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
+// A flag that takes a value but has none (last on the line, or followed by another flag) is a usage error, never ignored.
+const arg = (name, def) => {
+  const i = process.argv.indexOf(name);
+  if (i < 1) return def;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith('--')) { console.error(`${name} needs a value`); process.exit(2); }
+  return v;
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const store = arg('--store');

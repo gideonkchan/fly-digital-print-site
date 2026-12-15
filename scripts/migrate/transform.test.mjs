@@ -505,3 +505,20 @@ test('ship dates: the first shipment, else the first tracking number, as the sho
     assert.equal(readFileSync(join(dir, 'shipdates.jsonl'), 'utf8'), 'kept\n');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('--credit-map that is not valid JSON, or has no value, stops without printing the file', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { writeFileSync, mkdtempSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'cm-'));
+  const bad = join(dir, 'map.json');
+  writeFileSync(bad, '{"order": SECRETTEXT');
+  const script = new URL('./transform.mjs', import.meta.url).pathname;
+  const base = [script, join(dir, 'x.sql'), join(dir, 'out'), '--as-of', '2026-01-01 00:00:00'];
+  const r = spawnSync(process.execPath, [...base, '--credit-map', bad], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--credit-map: the file could not be read as JSON/);
+  assert.doesNotMatch(r.stderr + r.stdout, /SECRETTEXT/);
+  const r2 = spawnSync(process.execPath, [...base, '--credit-map'], { encoding: 'utf8' });
+  assert.equal(r2.status, 2);
+  assert.match(r2.stderr, /--credit-map needs a value/);
+});
