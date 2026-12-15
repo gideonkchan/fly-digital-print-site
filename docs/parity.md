@@ -2,7 +2,7 @@
 
 Source: a review of the old store's jobs, December 2026. Plain jobs only; no technical detail is recorded here.
 
-"Used?" means used in the last 12 months (yes / no / unclear). "Patrick's decision" is what he or the owner decided; anything not dropped is keep or ask.
+"Used?" means used in the last 12 months (yes / no / unclear). "Patrick's decision" is what he or the owner decided; anything not dropped is keep, ask or not used.
 
 | # | Area | Job someone does today | Used? | Who uses it | Patrick's decision | New home | Gap and lane |
 |---|---|---|---|---|---|---|---|
@@ -15,7 +15,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 7 | Orders | Refund an order (to the card or as store credit) | yes | staff | keep | Shopify admin | Refund as store credit: see the store credit row. |
 | 8 | Orders | Print an order from the admin | unclear | staff | keep | Shopify admin | An order-printing app covers it. |
 | 9 | Orders | Unused checkout extras | no | nobody | not used | none | None. |
-| 10 | Payments | Pay with a card saved for repeat orders | yes | customers | keep (customers re-enter their card once) | Shopify admin | None. |
+| 10 | Payments | Pay with a saved card | yes | customers | keep | Shopify admin | None. |
 | 11 | Payments | Pay with a card without saving it | yes | customers | keep | Shopify admin | None. |
 | 12 | Payments | Pay-later arrangements for some customers | unclear | some customers | ask | not yet | Needs a decision. Ask 1. |
 | 13 | Payments | Check out with nothing to pay when store credit covers the total | unclear | customers | keep (follows store credit) | Shopify admin | None. |
@@ -23,7 +23,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 15 | Shipping | Let a customer enter their own carrier account number so the carrier bills them | unclear | customers | keep | not yet | Optional checkout field. Ask 8. |
 | 16 | Shipping | Offer free pickup, and mark orders ready for pickup and picked up | yes | customers | keep | Shopify admin | Local pickup. |
 | 17 | Shipping | Quote shipping rates at checkout | unclear | customers | keep | Shopify admin | The new store's calculated rates replace it. Compare with the old figures before launch. |
-| 18 | Customers | Sign in to an account; prices and checkout only after sign-in (no guest checkout) | yes | customers | keep | Shopify admin | Check the theme hides prices until sign-in. |
+| 18 | Customers | Customers sign in to order | yes | customers | keep | Shopify admin | Check sign-in works as before. |
 | 19 | Customers | Approve a reseller account by hand | yes | staff, customers | keep | Midas forms + Shopify app | An approval step with its emails. |
 | 20 | Customers | Collect reseller details at sign-up | yes | customers | keep | Midas forms | Map each detail to a customer field. |
 | 21 | Customers | Mark a customer tax exempt | unclear | staff | keep | Shopify admin | Customer tax exemption. |
@@ -43,7 +43,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify app | Check the options on a sample of products. |
 | 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | ask | not yet | Only if Patrick wants it. Ask 6. |
 | 37 | Catalogue | Send order details to the print floor automatically | unclear | unclear | ask | not yet | Only if Patrick wants it. Ask 6. |
-| 38 | Catalogue | Let customers leave reviews and ratings | no (old reviews only) | customers | keep | Shopify app | Move the approved reviews; leave out the spam. |
+| 38 | Catalogue | Let customers leave reviews and ratings | no (old reviews only) | customers | keep | Shopify app | Move the approved reviews. |
 | 39 | Catalogue | Keep old web addresses working | yes | search engines | keep | Shopify admin | Import the old addresses as redirects. |
 | 40 | Catalogue | Search the catalogue, and see what customers searched for | yes | customers | keep | Shopify admin + a search box on the new Products page | None. |
 | 41 | Catalogue | List the site for search engines (sitemap) | no | search engines | keep | Shopify admin | Automatic. |
@@ -59,12 +59,12 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 51 | Email | Send order, invoice, shipment and refund emails and their comment emails | yes | customers, staff | keep | Shopify admin | None. |
 | 52 | Email | Send follow-up emails after an order ships (and abandoned cart, review request, birthday templates) | yes (low) | customers | keep | Shopify admin | Shopify's own follow-up emails. |
 | 53 | Email | Send the store's emails from the shop's own domain | yes | customers | keep | Shopify admin | Set up the sending domain. |
-| 54 | Checkout | Check out in one step with an account required | yes | customers | keep | Shopify admin | Checkout with accounts required. |
+| 54 | Checkout | Check out in one step | yes | customers | keep | Shopify admin | None. |
 | 55 | Checkout | Charge sales tax correctly | yes | customers | keep | Shopify admin | Check the tax rates. |
 | 56 | Reports | See sales, tax, refund, coupon, abandoned cart and search reports | yes | staff | keep | Shopify admin | None. |
 | 57 | Staff | Give staff their own sign-ins | yes | staff | keep | Shopify admin | Decide who needs a sign-in. Ask 7. |
 | 58 | Staff | Import or export products and orders in bulk by file | no | nobody | not used | none | None. |
-| 59 | Store | Sell in US dollars from one store | yes | everyone | keep | Shopify admin | None. |
+| 59 | Store | Sell in US dollars | yes | everyone | keep | Shopify admin | None. |
 
 ## Totals
 
@@ -78,6 +78,8 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 
 ## Not yet (each needs a build)
 
+Also partly open inside their new homes: reseller approval, quote requests and their emails.
+
 1. Move an order through production stages. Suggested: order tags plus a status app that sends the stage emails.
 2. Show and set a due date on every order. Suggested: a due-date field at checkout saved on the order.
 3. Pay-later arrangements for some customers. Suggested: decide with Patrick first (Ask 1).
@@ -85,7 +87,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 5. Add paid extras at the cart (cutting, over-size, PDF proof fees). Suggested: paid product add-ons through an options app.
 6. Check an uploaded file before accepting it. Suggested: leave it out unless Patrick asks.
 7. Send order details to the print floor automatically. Suggested: leave it out unless Patrick asks.
-Also partly open inside their new homes: reseller approval, quote requests and their emails.
+
 
 ## Ask Patrick (recommended answer in brackets)
 
