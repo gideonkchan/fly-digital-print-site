@@ -517,3 +517,5 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .notice-group:last-child { margin-bottom: 0; }
 .notice p { margin: 0; font-weight: 700; font-size: clamp(1.05rem, 2.4vw, 1.5rem); line-height: 1.35; text-wrap: balance; }
 .notice .notice-small p { font-weight: 500; font-size: clamp(.875rem, 1.8vw, 1rem); }
+
+.order-online{display:inline-block;margin:.25rem 0 0 .9rem;font-weight:600}

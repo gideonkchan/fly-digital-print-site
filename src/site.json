@@ -15,7 +15,9 @@
   "shop": {
     "url": "https://jk8019-7e.myshopify.com",
     "cart": "Cart",
-    "account": "Sign in / My orders"
+    "account": "Sign in / My orders",
+    "live": [],
+    "orderOnline": "Order online"
   },
   "logo": {
     "src": "/images/fly-logo.png",
