@@ -1,7 +1,7 @@
 // node --test scripts/migrate/catalog-look.test.mjs (made-up data and a small fake Shopify; no network)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,24 +53,27 @@ test('collectionInput: filled by the category tag, description escaped', () => {
   assert.equal(j.ruleSet.rules[0].condition, 'Paper & Other');
 });
 
-function fake({ failCollection = null, failMedia = null, existingCollection = null, withMedia = [] } = {}) {
-  const S = { collections: new Map(), published: [], media: new Map(withMedia.map((id) => [id, ['m']])), creates: 0, mediaAdds: 0 };
-  if (existingCollection) S.collections.set(existingCollection, 'gid://collection/old');
+function fake({ failCollection = null, failMedia = null, existingCollection = null, foreignCollection = null, withMedia = [], failedMedia = [], password = true, failPublish = 0 } = {}) {
+  const S = { collections: new Map(), published: [], media: new Map([...withMedia.map((id) => [id, ['READY']]), ...failedMedia.map((id) => [id, ['FAILED']])]), creates: 0, mediaAdds: 0, failPublish };
+  const ruleFor = (title) => ({ appliedDisjunctively: false, rules: [{ column: 'TAG', relation: 'EQUALS', condition: title }] });
+  if (existingCollection) S.collections.set(existingCollection, { id: 'gid://collection/old', ruleSet: ruleFor('Banners') });
+  if (foreignCollection) S.collections.set(foreignCollection, { id: 'gid://collection/hand', ruleSet: null });
   const fetchImpl = async (_url, init) => {
     const { query, variables: v } = JSON.parse(init.body);
     let data;
-    if (query.includes('publications(')) data = { publications: { nodes: [{ id: 'gid://pub/1', name: 'Online Store' }] } };
-    else if (query.includes('collectionByIdentifier')) data = { collectionByIdentifier: S.collections.has(v.h) ? { id: S.collections.get(v.h) } : null };
+    if (query.includes('onlineStore')) data = { onlineStore: { passwordProtection: { enabled: password } } };
+    else if (query.includes('publications(')) data = { publications: { nodes: [{ id: 'gid://pub/1', name: 'Online Store' }] } };
+    else if (query.includes('collectionByIdentifier')) data = { collectionByIdentifier: S.collections.get(v.h) ?? null };
     else if (query.includes('collectionCreate(')) {
       S.creates++;
       if (v.input.handle === failCollection) data = { collectionCreate: { collection: null, userErrors: [{ field: ['title'], message: 'secret value' }] } };
-      else { const id = `gid://collection/${S.collections.size + 1}`; S.collections.set(v.input.handle, id); S.lastInput = v.input; data = { collectionCreate: { collection: { id }, userErrors: [] } }; }
-    } else if (query.includes('publishablePublish(')) { S.published.push(v.id); data = { publishablePublish: { userErrors: [] } }; }
-    else if (query.includes('product(id:')) data = { product: v.id === 'gid://product/gone' ? null : { id: v.id, media: { nodes: (S.media.get(v.id) ?? []).map((m) => ({ id: m })) } } };
+      else { const id = `gid://collection/${S.collections.size + 1}`; S.collections.set(v.input.handle, { id, ruleSet: v.input.ruleSet }); S.lastInput = v.input; data = { collectionCreate: { collection: { id }, userErrors: [] } }; }
+    } else if (query.includes('publishablePublish(')) { if (S.failPublish > 0) { S.failPublish--; data = { publishablePublish: { userErrors: [{ field: ['id'], message: 'secret value' }] } }; } else { S.published.push(v.id); data = { publishablePublish: { userErrors: [] } }; } }
+    else if (query.includes('product(id:')) data = { product: v.id === 'gid://product/gone' ? null : { id: v.id, media: { nodes: (S.media.get(v.id) ?? []).map((m) => ({ id: 'gid://media/1', status: m })) } } };
     else if (query.includes('productUpdate(')) {
       S.mediaAdds++;
       if (v.product.id === failMedia) data = { productUpdate: { product: null, userErrors: [{ field: ['media'], message: 'secret value' }] } };
-      else { S.media.set(v.product.id, [v.media[0].originalSource]); data = { productUpdate: { product: { id: v.product.id }, userErrors: [] } }; }
+      else { S.media.set(v.product.id, ['UPLOADED']); S.lastMedia = v.media[0]; data = { productUpdate: { product: { id: v.product.id }, userErrors: [] } }; }
     } else throw new Error('unexpected query');
     return { ok: true, status: 200, json: async () => ({ data }) };
   };
@@ -98,9 +101,11 @@ test('loadLook: makes and publishes the collections, adds pictures once, and a s
   const r = await loadLook({ api: api(f), look, state });
   assert.deepEqual(r, { 'collections: made': 2, 'pictures: added': 2 });
   assert.equal(f.S.published.length, 2);
-  assert.equal(f.S.media.get('gid://product/2')[0], `${BASE}/images/mesh.jpg`);
+  assert.deepEqual(f.S.lastMedia, { originalSource: `${BASE}/images/mesh.jpg`, mediaContentType: 'IMAGE', alt: 'Mesh banner on a fence' });
   const again = await loadLook({ api: api(f), look, state });
   assert.deepEqual(again, { 'collections: already made': 2, 'pictures: already added': 2 });
+  const dry = await loadLook({ api: api(f), look, state, dryRun: true });
+  assert.deepEqual(dry, { 'collections: already made': 2, 'pictures: already added': 2 }, 'a practice run after a real run reads the saved list');
   assert.equal(f.S.creates, 2);
   assert.equal(f.S.mediaAdds, 2);
 });
@@ -123,6 +128,41 @@ test('loadLook: failures are counted and run again later, with no error text pri
   assert.equal(JSON.stringify(r).includes('secret'), false);
   assert.equal(state.get('collection:other'), undefined);
   assert.equal(state.get('picture:mesh-banner'), undefined);
+});
+
+test('loadLook: the error log keeps no error text', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'look-err-'));
+  const state = stateStore(dir);
+  state.set('product:mesh-banner', { id: 'gid://product/2', status: 'DRAFT', published: true });
+  const f = fake({ failCollection: 'other', failMedia: 'gid://product/2', failPublish: 1 });
+  const r = await loadLook({ api: api(f), look: siteLook(site, handles, BASE), state });
+  assert.equal(r['collections: publish failed (run again)'], 1);
+  assert.equal(readFileSync(join(dir, 'errors.jsonl'), 'utf8').includes('secret'), false);
+});
+
+test('loadLook: a collection made but not yet published is published on the next run, not made again', async () => {
+  const f = fake({ failPublish: 1 });
+  const look = siteLook(site, handles, BASE);
+  const state = mkState();
+  const r1 = await loadLook({ api: api(f), look, state });
+  assert.deepEqual(r1, { 'collections: made': 1, 'collections: publish failed (run again)': 1, 'pictures: product not made yet (run products.mjs first)': 2 });
+  const r2 = await loadLook({ api: api(f), look, state });
+  assert.deepEqual(r2, { 'collections: already made': 1, 'collections: published (made by an earlier run)': 1, 'pictures: product not made yet (run products.mjs first)': 2 });
+  assert.equal(f.S.creates, 2);
+});
+
+test('loadLook: stops before any write when the store password is off', async () => {
+  const f = fake({ password: false });
+  await assert.rejects(loadLook({ api: api(f), look: siteLook(site, handles, BASE), state: mkState() }), /password is off/);
+  assert.equal(f.S.creates, 0);
+});
+
+test('loadLook: a hand-made collection on the same handle is left untouched; a picture Shopify could not load is reported, not added again', async () => {
+  const f = fake({ foreignCollection: 'banners', failedMedia: ['gid://product/1'] });
+  const r = await loadLook({ api: api(f), look: siteLook(site, handles, BASE), state: mkState({ 'matte-banner': 'gid://product/1' }) });
+  assert.deepEqual(r, { 'collections: handle taken by another collection (left as is)': 1, 'collections: made': 1, 'pictures: Shopify could not load it (check in admin)': 1, 'pictures: product not made yet (run products.mjs first)': 1 });
+  assert.equal(f.S.published.includes('gid://collection/hand'), false);
+  assert.equal(f.S.mediaAdds, 0);
 });
 
 const cli = (...args) => spawnSync(process.execPath, ['scripts/migrate/catalog-look.mjs', ...args], { encoding: 'utf8' });

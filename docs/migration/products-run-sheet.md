@@ -1,6 +1,6 @@
 # Product load: run sheet (test store first)
 
-Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
+Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only: steps 4d and 4e write to Patrick's own store, but only Drafts and collections behind his store password, nothing for sale. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
 Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Size add-ons are built (step 4c). Not built yet: a price or item number for the 3 listings with none (they load at 0.00, tagged needs-price).
 
@@ -58,19 +58,17 @@ Expect `already made (from the saved list): 195`, `no price yet (made at 0.00, t
 
 It replaces only those 5 products' options and variants; their status and tags stay. Anything changed by hand on those 5 products' variants in Shopify is replaced, including a sale price that was ended by hand (the compare-at price comes back from `regular.json`), so run it before anyone edits them. Today none of the 5 has a regular price.
 
-## 5. Send back
-Paste the printed counts only. Never send the price files or the token file.
+## 4d. Patrick's store (jk8019-7e), with the owner's yes
+The same load on Patrick's own store, all Drafts, behind his store password; done 15 Dec ~20:20Z on the owner's yes. Its own state folder, `state-jk8019-7e-products`, because the saved list is keyed by product handle only: the test store's folder would make the loader skip all 195. Its own token file, from step 1 with `--store jk8019-7e --out $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json`, opened signed in as the store's collaborator.
 
-## Stops
-- A count differs from the expected one.
-- A `failed:`, `size choices failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back). A `size choices left out (no price for the item):` line, or the run stopping with a long error, means stop and send the output back.
-- The sign-in asks for a store other than midas-print-test.
-- A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The same reasons come with `--sizes:` for the sizes file, which can also say `each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice`. The loader never prints the file's text.
+    node scripts\migrate\products.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --prices $env:USERPROFILE\fly-migration\private\prices.json --regular $env:USERPROFILE\fly-migration\private\regular.json --size-rates $env:USERPROFILE\fly-migration\private\size-rates.json --include-size-priced --sizes $env:USERPROFILE\fly-migration\private\sizes.json --dry-run
 
-## 5. Categories and pictures (after the products are made)
-One collection per category page on the site (its title, description and picture), filled automatically by the category tag each product already has, and each product's picture from the site (its own, else its section's). It reads the product ids from the same `--state` folder as the product load, so use the folder of the store you loaded. Shopify copies each picture from this repository's public files at a fixed commit. The products stay Drafts and the collections are published to the Online Store only, behind the store password. The site has no description for single products, so products get only their picture.
+Expect `products in the site: 195`, `no price yet …: 77`, `with size choices: 5`, `would make: 195`. The real run is the same without `--dry-run`, with `--token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e`: expect `made: 195`, no `failed:` line; run again, `already made (from the saved list): 195`.
 
-Practice run (changes nothing), on Patrick's store:
+## 4e. Categories and pictures (after the products are made)
+One collection per category page on the site (its title, description and picture), filled automatically by the category tag each product already has, and each product's picture from the site (its own, else its section's). It reads the product ids from the same `--state` folder as the product load, so use the folder of the store you loaded. Shopify copies each picture from this repository's public files at a fixed commit. The products stay Drafts and the collections are published to the Online Store only; the script stops before any write if the store password is off. A collection with the same handle that someone made by hand is left as it is (`collections: handle taken by another collection (left as is)`). The site has no description for single products, so products get only their picture.
+
+Practice run (changes nothing), on Patrick's store (the test store works the same with its own folder and token):
 
     node scripts\migrate\catalog-look.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --dry-run
 
@@ -80,4 +78,14 @@ Real run:
 
     node scripts\migrate\catalog-look.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e
 
-Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Run it again: expect `collections: already made: 8`, `pictures: already added: 171`. Shopify fetches the pictures after the run, so they can take a minute to show in the admin. The 24 products with no picture on the site get none.
+Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Run it again: expect `collections: already made: 8`, `pictures: already added: 171`. Shopify fetches the pictures after the run, so they can take a minute to show in the admin. A `pictures: Shopify could not load it (check in admin)` line on a later run means a picture failed to load: delete it on that product in the admin and run again. The 24 products with no picture on the site get none.
+
+## 5. Send back
+Paste the printed counts only. Never send the price files or the token file.
+
+## Stops
+- A count differs from the expected one.
+- A `failed:`, `size choices failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back). A `size choices left out (no price for the item):` line, or the run stopping with a long error, means stop and send the output back.
+- The sign-in asks for a store other than midas-print-test (or jk8019-7e in 4d and 4e).
+- A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The same reasons come with `--sizes:` for the sizes file, which can also say `each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice`. The loader never prints the file's text.
+
