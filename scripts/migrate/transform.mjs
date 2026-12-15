@@ -5,10 +5,11 @@
 // Usage: node scripts/migrate/transform.mjs <dump.sql> <out-dir> [--as-of "YYYY-MM-DD HH:MM:SS"]
 //   [--prefix mage_] [--po-methods purchaseorder]
 //   [--wholesale-groups "wholesale"] [--credit-map credit-map.json]
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDumpFile } from './sql.mjs';
 import { lineOptions } from './php.mjs';
+import { readJsonFlagFile } from './jsonfile.mjs';
 
 // The old store adds each custom option's code to a line's SKU (401-1003-<option codes>); Shopify gets the product code
 // (401-1003), as the old admin shows it (spot check, 12 Dec). A SKU in another form is kept as it is.
@@ -615,10 +616,8 @@ function arg(name, def) {
   return v;
 }
 
-// A private file that is not valid JSON is reported by flag name only: Node's own message would print part of the file.
-function readJsonFlag(flag) {
-  try { return JSON.parse(readFileSync(arg(flag), 'utf8')); } catch { console.error(`${flag}: the file could not be read as JSON`); process.exit(2); }
-}
+// A private file is reported by flag name and a short reason only (jsonfile.mjs): Node's own message would print part of the file.
+const readJsonFlag = (flag) => readJsonFlagFile(flag, arg(flag));
 
 // Compared as URLs so it also holds on Windows (backslashes, drive letter).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

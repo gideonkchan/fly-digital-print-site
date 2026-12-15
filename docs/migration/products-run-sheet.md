@@ -18,7 +18,7 @@ The migration app's two values are set in this PowerShell window (`$env:SHOPIFY_
     $s = Read-Host "Migration app client secret" -AsSecureString
     $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); $env:SHOPIFY_DEV_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)
     node scripts\migrate\authorize.mjs --store midas-print-test --out $env:USERPROFILE\fly-migration\state\midas-print-test.token.json
-    Remove-Item Env:SHOPIFY_DEV_CLIENT_SECRET; Remove-Variable s, b
+    Remove-Item Env:SHOPIFY_DEV_CLIENT_SECRET -ErrorAction SilentlyContinue; Remove-Variable s, b -ErrorAction SilentlyContinue
 Open the printed link (it holds the app's public id, no secret) signed in as the store owner and approve. Expect: `Saved a token for midas-print-test (N scopes) to the file you named.` and no `NOT GRANTED:` line. N can be below 16: Shopify reports only the write permission where it grants both read and write; the script checks all 16 itself.
 
 ## 2. Build the item list

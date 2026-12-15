@@ -1,7 +1,7 @@
 // Makes the site's products in a Shopify store, one per distinct product (the same product listed under several categories
 // is one). Safe to run again: a product that already has its handle is left as it is. Sends no email. Prints counts only.
 // Every product is made as a Draft (not for sale), published to the Online Store only, behind the store password.
-//   npx vite build --ssr src/entry-server.tsx --outDir dist-products   (writes the item list and its handles; a build before each run)
+//   npx.cmd vite build --ssr src/entry-server.tsx --outDir dist-products   (writes the item list and its handles; a build before each run)
 //   node scripts/migrate/products.mjs --store <name> --state <dir> [--prices <file>] [--regular <file>] [--size-rates <file>] [--include-size-priced] [--dry-run] [--confirm-store <name>] [--token-file <file>]
 // --prices: a JSON file { "<item number>": "12.50" } for fixed-price products; it comes from the old store's catalog and stays out of the repo.
 // --regular: the same shape, each item's regular price; it becomes the compare-at price (shown struck through) when higher than the price.
@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readJsonFile as readJsonFileShared, readJsonFlagFile } from './jsonfile.mjs';
 import { errorCodes } from './shopify.mjs';
 import { stateStore, TEST_STORE } from './load.mjs';
 
@@ -100,25 +101,9 @@ export function createdList(products, state) {
   return products.map((p) => { const s = state.get(`product:${p.handle}`); return { handle: p.handle, status: s?.published ? s.status ?? null : null }; }).filter((r) => r.status);
 }
 
-// A private file is read with a short reason and never echoed: Node's own JSON message would print part of the file.
-// A leading UTF-8 byte-order mark (Windows editors add one) is accepted; a UTF-16 file is named as such. The value must be an object (item -> value).
-export function readJsonFile(path) {
-  let buf;
-  try { buf = readFileSync(path); } catch (e) { return { error: e?.code === 'ENOENT' ? 'no file at that path' : 'the file could not be opened' }; }
-  // Windows PowerShell 5 (> and Out-File) saves UTF-16: a byte-order mark FF FE / FE FF, or zero bytes between letters.
-  if ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff) || buf.includes(0)) return { error: 'the file is saved as UTF-16; save it as UTF-8' };
-  let value;
-  let text;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return { error: 'the file is not UTF-8; save it as UTF-8' }; }
-  try { value = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { error: 'the file is not a JSON object (item -> value)' };
-  return { value };
-}
-const readJsonFlag = (flag) => {
-  const r = readJsonFile(arg(flag));
-  if (r.error) { console.error(`${flag}: ${r.error}`); process.exit(2); }
-  return r.value;
-};
+// Private files are read by jsonfile.mjs: a short reason, never the file's text.
+export const readJsonFile = (path) => readJsonFileShared(path, ' (item -> value)');
+const readJsonFlag = (flag) => readJsonFlagFile(flag, arg(flag), ' (item -> value)');
 // A flag that takes a value but has none (last on the line, or followed by another flag) is a usage error, never ignored.
 const arg = (name, def) => {
   const i = process.argv.indexOf(name);

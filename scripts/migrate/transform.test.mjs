@@ -518,6 +518,13 @@ test('--credit-map that is not valid JSON, or has no value, stops without printi
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--credit-map: the file could not be read as JSON/);
   assert.doesNotMatch(r.stderr + r.stdout, /SECRETTEXT/);
+  const r3 = spawnSync(process.execPath, [...base, '--credit-map', join(dir, 'nope.json')], { encoding: 'utf8' });
+  assert.equal(r3.status, 2);
+  assert.match(r3.stderr, /--credit-map: no file at that path/);
+  writeFileSync(join(dir, 'null.json'), 'null');
+  const r4 = spawnSync(process.execPath, [...base, '--credit-map', join(dir, 'null.json')], { encoding: 'utf8' });
+  assert.equal(r4.status, 2);
+  assert.match(r4.stderr, /--credit-map: the file is not a JSON object/);
   const r2 = spawnSync(process.execPath, [...base, '--credit-map'], { encoding: 'utf8' });
   assert.equal(r2.status, 2);
   assert.match(r2.stderr, /--credit-map needs a value/);
