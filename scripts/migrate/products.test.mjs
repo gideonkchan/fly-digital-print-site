@@ -1,7 +1,8 @@
 // node --test scripts/migrate/products.test.mjs (made-up data and a small fake Shopify; no network)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { client } from './shopify.mjs';
@@ -146,4 +147,16 @@ test('compare-at price only when the regular price is higher; size-rates file de
   const r = await loadProducts({ api, products: catalog(site, handles), prices: { '101-1001': '10.00' }, regular: { '101-1001': '15.00' }, sizeSkus: new Set(['601-1022']), state, rule });
   assert.equal(r.made, 2);
   assert.equal(f.S.products.get('matte-banner').input.variants[0].compareAtPrice, '15.00');
+});
+
+test('a price file that is not valid JSON is refused by flag name, without printing any of its text', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bad-'));
+  const bad = join(dir, 'prices.json');
+  writeFileSync(bad, '{"701-1001": "79,00" SECRETTEXT');
+  for (const flag of ['--prices', '--regular', '--size-rates']) {
+    const r = spawnSync(process.execPath, [new URL('./products.mjs', import.meta.url).pathname, '--store', 'midas-print-test', '--state', join(dir, 's'), '--dry-run', flag, bad], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, new RegExp(`${flag}: the file could not be read as JSON`));
+    assert.doesNotMatch(r.stderr + r.stdout, /SECRETTEXT|701-1001|79,00/);
+  }
 });

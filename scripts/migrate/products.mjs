@@ -2,10 +2,10 @@
 // is one). Safe to run again: a product that already has its handle is left as it is. Sends no email. Prints counts only.
 // Every product is made as a Draft (not for sale), published to the Online Store only, behind the store password.
 //   npx vite build --ssr src/entry-server.tsx --outDir dist-products   (writes the item list and its handles; a build before each run)
-//   node scripts/migrate/products.mjs --store <name> --state <dir> [--prices <file>] [--include-size-priced] [--dry-run] [--confirm-store <name>] [--token-file <file>]
+//   node scripts/migrate/products.mjs --store <name> --state <dir> [--prices <file>] [--regular <file>] [--size-rates <file>] [--include-size-priced] [--dry-run] [--confirm-store <name>] [--token-file <file>]
 // --prices: a JSON file { "<item number>": "12.50" } for fixed-price products; it comes from the old store's catalog and stays out of the repo.
 // --regular: the same shape, each item's regular price; it becomes the compare-at price (shown struck through) when higher than the price.
-// --size-rates: a JSON file whose keys are the item numbers priced by width x height; those are left out (see below).
+// --size-rates: a JSON file whose keys are the item numbers priced by width x height; those (and the two in pricing-client.json) are left out (see below).
 // A product with no price is made at 0.00 and tagged needs-price. A size-priced product (width x height) is left out unless
 // --include-size-priced: its price comes from the pricing app, which is not installed until the PM decides the plan.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -99,6 +99,10 @@ export function createdList(products, state) {
   return products.map((p) => ({ handle: p.handle, status: state.get(`product:${p.handle}`)?.status ?? null })).filter((r) => r.status);
 }
 
+// A private file that is not valid JSON is reported by flag name only: Node's own message would print part of the file.
+const readJsonFlag = (flag) => {
+  try { return JSON.parse(readFileSync(arg(flag), 'utf8')); } catch { console.error(`${flag}: the file could not be read as JSON`); process.exit(2); }
+};
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -107,11 +111,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!store || !stateDir) { console.error('usage: products.mjs --store <name> --state <dir> [options]'); process.exit(2); }
   const dryRun = process.argv.includes('--dry-run');
   if (store !== TEST_STORE && !dryRun && arg('--confirm-store') !== store) { console.error(`writing to ${store}: type its name again with --confirm-store`); process.exit(2); }
-  const server = await import(pathToFileURL(join(process.cwd(), 'dist-products', 'entry-server.js')).href);
   const rule = JSON.parse(readFileSync(new URL('../pricing-client.json', import.meta.url), 'utf8'));
-  const prices = arg('--prices') ? JSON.parse(readFileSync(arg('--prices'), 'utf8')) : {};
-  const regular = arg('--regular') ? JSON.parse(readFileSync(arg('--regular'), 'utf8')) : {};
-  const sizeSkus = arg('--size-rates') ? new Set(Object.keys(JSON.parse(readFileSync(arg('--size-rates'), 'utf8')))) : null;
+  const prices = arg('--prices') ? readJsonFlag('--prices') : {};
+  const regular = arg('--regular') ? readJsonFlag('--regular') : {};
+  const sizeSkus = arg('--size-rates') ? new Set(Object.keys(readJsonFlag('--size-rates'))) : null;
+  const server = await import(pathToFileURL(join(process.cwd(), 'dist-products', 'entry-server.js')).href);
   const products = catalog(server.site, server.shopHandles());
   const { client } = await import('./shopify.mjs');
   const { resolveToken } = await import('./token.mjs');
