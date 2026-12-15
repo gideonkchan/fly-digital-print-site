@@ -1,0 +1,119 @@
+// node --test scripts/migrate/products.test.mjs (made-up data and a small fake Shopify; no network)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { client } from './shopify.mjs';
+import { stateStore } from './load.mjs';
+import { catalog, productInput, loadProducts, createdList, isSizePriced } from './products.mjs';
+
+const mkItem = (title, text) => ({ title, ...(text ? { text } : {}) });
+const a = mkItem('Matte Banner', 'Item 101-1001');
+const b = mkItem('Custom Sign - Custom Size', 'Item 601-1022');
+const a2 = mkItem('Matte Banner', 'Item 101-1001'); // the same product under a second category
+const c = mkItem('Window Shades');
+const site = { pages: [
+  { path: 'banners', role: 'detail', title: 'Banners', sections: [{ kind: 'menu', groups: [{ title: 'Vinyl', items: [a, b] }] }] },
+  { path: 'other', role: 'detail', title: 'Other', sections: [{ kind: 'menu', groups: [{ title: 'More', items: [a2, c] }] }] },
+  { path: 'home', role: 'home', title: 'Home', sections: [] },
+] };
+const handles = new Map([[a, 'matte-banner'], [a2, 'matte-banner'], [b, 'custom-sign-custom-size'], [c, 'window-shades']]);
+const rule = { products: { '601-1022': {} } };
+
+function fake({ failHandle = null } = {}) {
+  const S = { products: new Map(), published: [], calls: [] };
+  const fetchImpl = async (_url, init) => {
+    const { query, variables: v } = JSON.parse(init.body);
+    S.calls.push(query);
+    let data;
+    if (query.includes('publications(')) data = { publications: { nodes: [{ id: 'gid://pub/1', name: 'Online Store' }, { id: 'gid://pub/2', name: 'Shop' }] } };
+    else if (query.includes('productByIdentifier')) data = { productByIdentifier: S.products.get(v.h) ?? null };
+    else if (query.includes('productSet(')) {
+      if (v.input.handle === failHandle) data = { productSet: { product: null, userErrors: [{ field: ['title'], code: 'INVALID', message: 'secret value' }] } };
+      else { const p = { id: `gid://product/${S.products.size + 1}`, handle: v.input.handle, status: v.input.status, input: v.input }; S.products.set(v.input.handle, p); data = { productSet: { product: p, userErrors: [] } }; }
+    } else if (query.includes('publishablePublish(')) { S.published.push([v.id, v.input]); data = { publishablePublish: { userErrors: [] } }; }
+    else throw new Error('unexpected query');
+    return { ok: true, status: 200, json: async () => ({ data }) };
+  };
+  return { S, fetchImpl };
+}
+const setup = (f) => ({ api: client({ store: 'midas-print-test', token: 't', fetchImpl: f.fetchImpl }), state: stateStore(mkdtempSync(join(tmpdir(), 'prod-'))) });
+
+test('catalog: one product per distinct item, all its categories, item number as SKU', () => {
+  const list = catalog(site, handles);
+  assert.equal(list.length, 3);
+  const m = list.find((p) => p.handle === 'matte-banner');
+  assert.deepEqual(m.categories, ['Banners', 'Other']);
+  assert.equal(m.sku, '101-1001');
+  assert.equal(list.find((p) => p.handle === 'window-shades').sku, null);
+});
+
+test('catalog refuses two different products on one handle', () => {
+  const bad = new Map(handles); bad.set(c, 'matte-banner');
+  assert.throws(() => catalog(site, bad), /two different products/);
+});
+
+test('productInput: a Draft with the price, the SKU and no email-sending fields', () => {
+  const i = productInput(catalog(site, handles)[0], '12.50');
+  assert.equal(i.status, 'DRAFT');
+  assert.equal(i.variants[0].price, '12.50');
+  assert.equal(i.variants[0].sku, '101-1001');
+  assert.ok(!i.tags.includes('needs-price'));
+  assert.ok(productInput(catalog(site, handles)[0], null).tags.includes('needs-price'));
+});
+
+test('size-priced products are left out by default; every other product is made as a Draft and published to the Online Store only', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const r = await loadProducts({ api, products: catalog(site, handles), prices: { '101-1001': '12.50' }, state, rule });
+  assert.equal(r.made, 2);
+  assert.equal(r['left out: priced by size (needs the pricing app)'], 1);
+  assert.equal(r['no price yet (made at 0.00, tagged needs-price)'], 1);
+  assert.ok([...f.S.products.values()].every((p) => p.status === 'DRAFT'));
+  assert.deepEqual(f.S.published.map((x) => x[1]), [[{ publicationId: 'gid://pub/1' }], [{ publicationId: 'gid://pub/1' }]]);
+  assert.equal(f.S.products.has('custom-sign-custom-size'), false);
+});
+
+test('a second run makes nothing and changes nothing; a lost saved list is rebuilt from the store', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  await loadProducts({ api, products, state, rule });
+  const again = await loadProducts({ api, products, state, rule });
+  assert.equal(again.made, undefined);
+  assert.equal(again['already made (from the saved list)'], 2);
+  const fresh = setup(f);
+  const third = await loadProducts({ api: fresh.api, products, state: fresh.state, rule });
+  assert.equal(third['already in the store'], 2);
+  assert.equal(f.S.products.size, 2);
+});
+
+test('--include-size-priced makes them too; a dry run writes nothing', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const r = await loadProducts({ api, products: catalog(site, handles), state, rule, includeSizePriced: true });
+  assert.equal(r.made, 3);
+  const g = fake(); const s2 = setup(g);
+  const d = await loadProducts({ api: s2.api, products: catalog(site, handles), state: s2.state, rule, dryRun: true });
+  assert.equal(d['would make'], 2);
+  assert.equal(g.S.calls.length, 0);
+});
+
+test('a refused product is counted, its error details stay out of the output, and the run goes on', async () => {
+  const f = fake({ failHandle: 'matte-banner' }); const { api, state } = setup(f);
+  const r = await loadProducts({ api, products: catalog(site, handles), state, rule });
+  assert.equal(r.failed, 1);
+  assert.equal(r.made, 1);
+  assert.doesNotMatch(JSON.stringify(r), /secret/);
+});
+
+test('createdList gives the handles that exist, with their status', async () => {
+  const f = fake(); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  await loadProducts({ api, products, state, rule });
+  assert.deepEqual(createdList(products, state).map((x) => [x.handle, x.status]), [['matte-banner', 'DRAFT'], ['window-shades', 'DRAFT']]);
+});
+
+test('isSizePriced: the rule list and "Custom Size" names', () => {
+  assert.ok(isSizePriced({ sku: '601-1022', title: 'x' }, rule));
+  assert.ok(isSizePriced({ sku: null, title: 'Pennant Banner Custom Size' }, rule));
+  assert.ok(!isSizePriced({ sku: '101-1001', title: 'Matte Banner' }, rule));
+});

@@ -1027,22 +1027,29 @@ const markEm = (mark: string) =>
 // A dotted leader only runs to something: a price or the price-to-add dash. A plain list of names (no price,
 // not a placeholder) gets none, so it never reads like a price list with the prices taken out.
 /** A product's name in the online store (its "handle"): the item's own `handle` if it has one, else its name in lower case
- *  with dashes. A second item with the same name takes its item number, then a count. The list of every handle is printed by
+ *  with dashes. The same product under several categories shares one handle; a different product with the same name takes its item number, then a count. The list of every handle is printed by
  *  the build, so the store loader makes products with exactly these. */
 const slug = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 export const shopHandles = (): Map<Item, string> => {
   const out = new Map<Item, string>();
   const taken = new Set<string>();
+  const byProduct = new Map<string, string>();
   const items = site.pages.filter((p) => p.role === 'detail').flatMap((p) =>
     p.sections.filter((sec) => sec.kind === 'menu').flatMap((sec) => (sec.groups ?? []).flatMap((g) => g.items)));
-  for (const item of items) if (item.handle) { out.set(item, item.handle); taken.add(item.handle); }
+  // The same product listed under several categories (same name and item number) is one product in the store, so its items share one handle.
+  const productKey = (item: Item) => `${item.title}|${item.text ?? ''}`;
+  for (const item of items) if (item.handle) { out.set(item, item.handle); taken.add(item.handle); byProduct.set(productKey(item), item.handle); }
   for (const item of items) {
     if (out.has(item)) continue;
+    const key = productKey(item);
+    const known = byProduct.get(key);
+    if (known) { out.set(item, known); continue; }
     const number = slug((item.text ?? '').replace(/^Item\s*/i, ''));
     let h = slug(item.title) || 'item';
     if (taken.has(h) && number) h = slug(`${item.title} ${number}`);
     for (let n = 2; taken.has(h); n++) h = `${slug(item.title)}-${n}`;
     taken.add(h);
+    byProduct.set(key, h);
     out.set(item, h);
   }
   return out;
