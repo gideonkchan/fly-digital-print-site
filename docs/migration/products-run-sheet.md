@@ -2,12 +2,12 @@
 
 Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
-Not yet decided (so this sheet stops before them): the pricing app for the 74 size-priced products (the PM and CA decide on #969), quantity-break prices (11 products), size add-ons (about 7), the 3 listings with no item number, the sale end dates.
+Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 with `--include-size-priced` (step 4, run again with that flag) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Still open, so this sheet stops before them: the 10 quantity-break products load at their single price and 701-1128 goes to Patrick, size add-ons (about 7) become one variant per size, the 3 listings with no item number, and the sale end dates (Patrick ends them himself).
 
 ## Before you start
 - The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names, which is always on main: `git fetch https://github.com/gideonkchan/fly-digital-print-site main` then `git checkout <commit>`.
 - The build tools are installed once with `npm.cmd ci` in that folder. PowerShell often blocks the plain `npm` and `npx` shortcuts ("running scripts is disabled"); `npm.cmd` and `npx.cmd` do the same job with no setting change.
-- The three price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price; the old-store notes call it regular-prices.json), `size-rates.json` (the item numbers priced by width x height; the notes call it custom-size-media-rates.json). Make the folder once with `New-Item -ItemType Directory -Force $env:USERPROFILE\fly-migration\private`, copy the files in (Copy-Item or by hand, never with `>`, which saves them as UTF-16), and check with `Get-ChildItem $env:USERPROFILE\fly-migration\private`.
+- The three price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price; the old-store notes call it regular-prices.json), `size-rates.json` (the item numbers priced by width x height; the notes call it custom-size-media-rates.json). Make the folder once with `New-Item -ItemType Directory -Force $env:USERPROFILE\fly-migration\private`, copy the files in (Copy-Item or by hand, never with `>`, which saves them as UTF-16), and check with `Get-ChildItem $env:USERPROFILE\fly-migration\private`. `min-area.json` (minimum billed square feet) is kept there too; the loader doesn't read it, the pricing app setup does.
 - Store: `midas-print-test` (the test store). A real store name needs `--confirm-store <name>` and the owner's yes in chat.
 
 ## 1. Sign in again (16 permissions)
