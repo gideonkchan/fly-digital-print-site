@@ -2,7 +2,7 @@
 
 Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
-Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 with `--include-size-priced` (step 4, run again with that flag) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Still open, so this sheet stops before them: the 10 quantity-break products load at their single price and 701-1128 goes to Patrick, size add-ons (about 7) become one variant per size, the 3 listings with no item number, and the sale end dates (Patrick ends them himself).
+Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 with `--include-size-priced` (step 4, run again with that flag) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price (already loaded) and 701-1128 goes to Patrick; the sale end dates are Patrick's to end himself. Not built yet, so this sheet stops before them: size add-ons (about 7) as one variant per size, and the 3 listings with no item number.
 
 ## Before you start
 - The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names, which is always on main: `git fetch https://github.com/gideonkchan/fly-digital-print-site main` then `git checkout <commit>`.
