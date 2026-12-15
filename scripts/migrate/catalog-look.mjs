@@ -2,7 +2,7 @@
 // description and picture), filled automatically by the category tag the product loader already put on each product,
 // and each product's picture from the site. Run it after products.mjs, with the same --state folder (it reads the
 // product ids from there). Safe to run again: a collection already made is left as it is, and a product that has any
-// picture gets no other. Sends no email. Prints counts only. Collections are published to the Online Store only, and the
+// picture gets no other (a later run checks that Shopify loaded each picture). Sends no email. Prints counts only. Collections are published to the Online Store only, and the
 // script stops before any write if the store's password is off; the products stay Drafts, so nothing shows to the public.
 // A collection with the same handle made by someone else (not filled by the category tag) is left untouched.
 //   npx.cmd vite build --ssr src/entry-server.tsx --outDir dist-products   (the item list, as for products.mjs)
@@ -84,13 +84,15 @@ export async function loadLook({ api, look, state, dryRun = false }) {
     state.set(key, { id, published: true });
     return true;
   };
-  const ours = (found, col) => found.ruleSet && !found.ruleSet.appliedDisjunctively && found.ruleSet.rules.length === 1
-    && found.ruleSet.rules[0].column === 'TAG' && found.ruleSet.rules[0].relation === 'EQUALS' && found.ruleSet.rules[0].condition === col.title;
+  // Shopify matches tags without regard to case, and may give the condition back trimmed or re-cased.
+  const norm = (x) => String(x ?? '').trim().toLowerCase();
+  const ours = (found, col) => found.ruleSet && !found.ruleSet.appliedDisjunctively && found.ruleSet.rules?.length === 1
+    && norm(found.ruleSet.rules[0].column) === 'tag' && norm(found.ruleSet.rules[0].relation) === 'equals' && norm(found.ruleSet.rules[0].condition) === norm(col.title);
   for (const col of look.categories) {
     const k = `collection:${col.handle}`;
     const saved = state.get(k);
     if (saved?.published) { count('collections: already made'); continue; }
-    if (dryRun) { count('collections: would make'); continue; }
+    if (dryRun) { count(saved ? 'collections: would publish (made by an earlier run)' : 'collections: would make'); continue; }
     if (saved) { if (await publish(k, saved.id)) count('collections: published (made by an earlier run)'); continue; }
     const found = (await api.gql(Q.collectionByHandle, { h: col.handle })).collectionByIdentifier;
     if (found && !ours(found, col)) { count('collections: handle taken by another collection (left as is)'); continue; }
@@ -104,17 +106,20 @@ export async function loadLook({ api, look, state, dryRun = false }) {
     const product = state.get(`product:${handle}`);
     if (!product?.id) { count('pictures: product not made yet (run products.mjs first)'); continue; }
     const k = `picture:${handle}`;
-    if (state.get(k)) { count('pictures: already added'); continue; }
-    if (dryRun) { count('pictures: would add'); continue; }
-    // A run that stopped after adding the picture but before saving it finds the picture here, so it is never added twice.
+    const saved = state.get(k);
+    if (saved?.ready) { count('pictures: already added'); continue; }
+    if (dryRun) { count(saved ? 'pictures: would check (added by an earlier run)' : 'pictures: would add'); continue; }
+    // Shopify fetches a picture after the call, so a run reads the product's pictures first: one added before (by this
+    // script, or by a run that stopped before saving) is checked, never added again.
     const has = (await api.gql(Q.productMedia, { id: product.id })).product;
     if (!has) { count('pictures: product not in the store'); continue; }
-    // Shopify fetches a picture after the call; one it could not fetch stays as FAILED. That is reported, never added again.
-    if (has.media.nodes.length && has.media.nodes.every((m) => m.status === 'FAILED')) { count('pictures: Shopify could not load it (check in admin)'); continue; }
-    if (has.media.nodes.length) { state.set(k, { done: true }); count('pictures: already there'); continue; }
+    const nodes = has.media.nodes;
+    if (nodes.some((m) => m.status === 'READY')) { state.set(k, { ready: true }); count(saved ? 'pictures: already added' : 'pictures: already there'); continue; }
+    if (nodes.length && nodes.every((m) => m.status === 'FAILED')) { count('pictures: Shopify could not load it (send back the output)'); continue; }
+    if (nodes.length) { state.set(k, { ready: false }); count('pictures: still loading (run again in a minute)'); continue; }
     const r = (await api.gql(Q.addMedia, { product: { id: product.id }, media: [{ originalSource: photo.url, mediaContentType: 'IMAGE', alt: photo.alt }] }, { retryServerErrors: false })).productUpdate;
     if (r.userErrors?.length || !r.product) { count('pictures: failed'); state.error('picture', handle, errorCodes(r.userErrors)); continue; }
-    state.set(k, { done: true });
+    state.set(k, { ready: false });
     count('pictures: added');
   }
   return c;

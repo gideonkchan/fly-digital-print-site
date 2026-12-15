@@ -78,7 +78,7 @@ Real run:
 
     node scripts\migrate\catalog-look.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e
 
-Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Run it again: expect `collections: already made: 8`, `pictures: already added: 171`. Shopify fetches the pictures after the run, so they can take a minute to show in the admin. A `pictures: Shopify could not load it (check in admin)` line on a later run means a picture failed to load: delete it on that product in the admin and run again. The 24 products with no picture on the site get none.
+Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Shopify fetches the pictures after the run, so run it again after a minute: expect `collections: already made: 8` and `pictures: already added: 171` (a `pictures: still loading (run again in a minute)` line means wait and run again). A `pictures: Shopify could not load it (send back the output)` line means stop and send the output back. A `collections: handle taken by another collection (left as is)` line means a collection with that name was already made by hand: it is left alone, so send the output back. The run stops before any write with `the store password is off` if the storefront password is off. The 24 products with no picture on the site get none.
 
 ## 5. Send back
 Paste the printed counts only. Never send the price files or the token file.

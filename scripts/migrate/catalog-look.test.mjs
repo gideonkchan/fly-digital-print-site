@@ -102,6 +102,9 @@ test('loadLook: makes and publishes the collections, adds pictures once, and a s
   assert.deepEqual(r, { 'collections: made': 2, 'pictures: added': 2 });
   assert.equal(f.S.published.length, 2);
   assert.deepEqual(f.S.lastMedia, { originalSource: `${BASE}/images/mesh.jpg`, mediaContentType: 'IMAGE', alt: 'Mesh banner on a fence' });
+  const loading = await loadLook({ api: api(f), look, state });
+  assert.deepEqual(loading, { 'collections: already made': 2, 'pictures: still loading (run again in a minute)': 2 }, 'Shopify has not fetched them yet');
+  for (const id of f.S.media.keys()) f.S.media.set(id, ['READY']);
   const again = await loadLook({ api: api(f), look, state });
   assert.deepEqual(again, { 'collections: already made': 2, 'pictures: already added': 2 });
   const dry = await loadLook({ api: api(f), look, state, dryRun: true });
@@ -160,7 +163,7 @@ test('loadLook: stops before any write when the store password is off', async ()
 test('loadLook: a hand-made collection on the same handle is left untouched; a picture Shopify could not load is reported, not added again', async () => {
   const f = fake({ foreignCollection: 'banners', failedMedia: ['gid://product/1'] });
   const r = await loadLook({ api: api(f), look: siteLook(site, handles, BASE), state: mkState({ 'matte-banner': 'gid://product/1' }) });
-  assert.deepEqual(r, { 'collections: handle taken by another collection (left as is)': 1, 'collections: made': 1, 'pictures: Shopify could not load it (check in admin)': 1, 'pictures: product not made yet (run products.mjs first)': 1 });
+  assert.deepEqual(r, { 'collections: handle taken by another collection (left as is)': 1, 'collections: made': 1, 'pictures: Shopify could not load it (send back the output)': 1, 'pictures: product not made yet (run products.mjs first)': 1 });
   assert.equal(f.S.published.includes('gid://collection/hand'), false);
   assert.equal(f.S.mediaAdds, 0);
 });
@@ -178,4 +181,28 @@ test('CLI: a real store needs its name typed again; a bad --image-base and a fla
   r = cli('--store', 'midas-print-test', '--state', dir, '--dry-run', '--image-base');
   assert.equal(r.status, 2);
   assert.match(r.stderr, /needs a value/);
+});
+
+test('loadLook: a picture Shopify fails to fetch after the run is reported on the next run, never added again', async () => {
+  const f = fake();
+  const look = siteLook(site, handles, BASE);
+  const state = mkState({ 'mesh-banner': 'gid://product/2', 'matte-banner': 'gid://product/1' });
+  await loadLook({ api: api(f), look, state });
+  f.S.media.set('gid://product/2', ['FAILED']);
+  f.S.media.set('gid://product/1', ['FAILED', 'READY']);
+  const r = await loadLook({ api: api(f), look, state });
+  assert.deepEqual(r, { 'collections: already made': 2, 'pictures: Shopify could not load it (send back the output)': 1, 'pictures: already added': 1 });
+  assert.equal(f.S.mediaAdds, 2);
+  assert.deepEqual(state.get('picture:matte-banner'), { k: 'picture:matte-banner', ready: true });
+});
+
+test('loadLook: our own collection found after a crash is adopted even if Shopify re-cased the tag, and saved as published', async () => {
+  const f = fake();
+  f.S.collections.set('banners', { id: 'gid://collection/9', ruleSet: { appliedDisjunctively: false, rules: [{ column: 'TAG', relation: 'EQUALS', condition: ' banners ' }] } });
+  const state = mkState();
+  const r = await loadLook({ api: api(f), look: siteLook(site, handles, BASE), state });
+  assert.equal(r['collections: already in the store'], 1);
+  assert.equal(state.get('collection:banners').published, true);
+  const dry = await loadLook({ api: api(f), look: siteLook(site, handles, BASE), state: (() => { const st = mkState(); st.set('collection:banners', { id: 'x', published: false }); return st; })(), dryRun: true });
+  assert.equal(dry['collections: would publish (made by an earlier run)'], 1);
 });
