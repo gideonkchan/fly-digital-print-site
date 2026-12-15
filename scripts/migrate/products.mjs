@@ -100,9 +100,20 @@ export function createdList(products, state) {
   return products.map((p) => { const s = state.get(`product:${p.handle}`); return { handle: p.handle, status: s?.published ? s.status ?? null : null }; }).filter((r) => r.status);
 }
 
-// A private file that is not valid JSON is reported by flag name only: Node's own message would print part of the file.
+// A private file is read with a short reason and never echoed: Node's own JSON message would print part of the file.
+// A leading byte-order mark (Windows editors add one) is accepted. The value must be an object (item -> value).
+export function readJsonFile(path) {
+  let text;
+  try { text = readFileSync(path, 'utf8'); } catch (e) { return { error: e?.code === 'ENOENT' ? 'no file at that path' : 'the file could not be opened' }; }
+  let value;
+  try { value = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { error: 'the file is not a JSON object (item -> value)' };
+  return { value };
+}
 const readJsonFlag = (flag) => {
-  try { return JSON.parse(readFileSync(arg(flag), 'utf8')); } catch { console.error(`${flag}: the file could not be read as JSON`); process.exit(2); }
+  const r = readJsonFile(arg(flag));
+  if (r.error) { console.error(`${flag}: ${r.error}`); process.exit(2); }
+  return r.value;
 };
 // A flag that takes a value but has none (last on the line, or followed by another flag) is a usage error, never ignored.
 const arg = (name, def) => {

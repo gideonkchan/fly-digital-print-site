@@ -5,19 +5,23 @@ Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every 
 Not yet decided (so this sheet stops before them): the pricing app for the 74 size-priced products (the PM and CA decide on #969), quantity-break prices (11 products), size add-ons (about 7), the 3 listings with no item number, the sale end dates.
 
 ## Before you start
-- The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names.
-- The three price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price), `size-rates.json` (the item numbers priced by width x height).
+- The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names: `git fetch https://github.com/gideonkchan/fly-digital-print-site main` then `git checkout <commit>`.
+- The build tools are installed once with `npm.cmd ci` in that folder. PowerShell often blocks the plain `npm` and `npx` shortcuts ("running scripts is disabled"); `npm.cmd` and `npx.cmd` do the same job with no setting change.
+- The three price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price; the old-store notes call it regular-prices.json), `size-rates.json` (the item numbers priced by width x height; the notes call it custom-size-media-rates.json). Check with `Get-ChildItem $env:USERPROFILE\fly-migration\private`.
 - Store: `midas-print-test` (the test store). A real store name needs `--confirm-store <name>` and the owner's yes in chat.
 
 ## 1. Sign in again (16 permissions)
-The migration app's two values are set in this PowerShell window the same way as for the earlier loads (`$env:SHOPIFY_DEV_CLIENT_ID` and `$env:SHOPIFY_DEV_CLIENT_SECRET`); never paste them anywhere else.
+The migration app's two values are set in this PowerShell window (`$env:SHOPIFY_DEV_CLIENT_ID` and `$env:SHOPIFY_DEV_CLIENT_SECRET`); they are typed here only, the secret hidden, and never pasted anywhere else. Without them the script stops with `FAIL: store, client id, client secret and out are required`.
 
     cd $env:USERPROFILE\fly-migration-code\site
+    $env:SHOPIFY_DEV_CLIENT_ID = Read-Host "Migration app client ID"
+    $s = Read-Host "Migration app client secret" -AsSecureString
+    $env:SHOPIFY_DEV_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringAuth([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
     node scripts\migrate\authorize.mjs --store midas-print-test --out $env:USERPROFILE\fly-migration\state\midas-print-test.token.json
 Open the printed link (it holds the app's public id, no secret) signed in as the store owner and approve. Expect: `Saved a token for midas-print-test (N scopes) to the file you named.` and no `NOT GRANTED:` line. N can be below 16: Shopify reports only the write permission where it grants both read and write; the script checks all 16 itself.
 
 ## 2. Build the item list
-    npx vite build --ssr src/entry-server.tsx --outDir dist-products
+    npx.cmd vite build --ssr src/entry-server.tsx --outDir dist-products
 Run it again before every load. Expect: the build finishes, `dist-products\entry-server.js` exists.
 
 ## 3. Practice run (changes nothing)
@@ -34,3 +38,4 @@ Paste the printed counts only. Never send the price files or the token file.
 - A count differs from the expected one.
 - A `failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back).
 - The sign-in asks for a store other than midas-print-test.
+- A price file line: `no file at that path` (the file is missing or named differently), `the file could not be read as JSON`, or `the file is not a JSON object`. The loader never prints the file's text.
