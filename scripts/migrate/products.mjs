@@ -101,12 +101,14 @@ export function createdList(products, state) {
 }
 
 // A private file is read with a short reason and never echoed: Node's own JSON message would print part of the file.
-// A leading byte-order mark (Windows editors add one) is accepted. The value must be an object (item -> value).
+// A leading UTF-8 byte-order mark (Windows editors add one) is accepted; a UTF-16 file is named as such. The value must be an object (item -> value).
 export function readJsonFile(path) {
-  let text;
-  try { text = readFileSync(path, 'utf8'); } catch (e) { return { error: e?.code === 'ENOENT' ? 'no file at that path' : 'the file could not be opened' }; }
+  let buf;
+  try { buf = readFileSync(path); } catch (e) { return { error: e?.code === 'ENOENT' ? 'no file at that path' : 'the file could not be opened' }; }
+  // Windows PowerShell 5 (> and Out-File) saves UTF-16: a byte-order mark FF FE / FE FF, or zero bytes between letters.
+  if ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff) || buf.includes(0)) return { error: 'the file is saved as UTF-16; save it as UTF-8' };
   let value;
-  try { value = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
+  try { value = JSON.parse(buf.toString('utf8').replace(/^\uFEFF/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { error: 'the file is not a JSON object (item -> value)' };
   return { value };
 }

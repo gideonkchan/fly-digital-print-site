@@ -181,9 +181,14 @@ test('createdList leaves out a product that was made but not published', async (
 test('a private file is read with a clear reason: missing, not JSON, or not an object; a leading BOM is accepted', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pf-'));
   const w = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
-  assert.deepEqual(readJsonFile(w('bom.json', '﻿{"601-1005":"21.45"}')), { value: { '601-1005': '21.45' } });
+  assert.deepEqual(readJsonFile(w('bom.json', '\uFEFF{"601-1005":"21.45"}')), { value: { '601-1005': '21.45' } });
   assert.deepEqual(readJsonFile(join(dir, 'nope.json')), { error: 'no file at that path' });
   assert.deepEqual(readJsonFile(w('bad.json', '{"x": SECRETTEXT')), { error: 'the file could not be read as JSON' });
+  assert.deepEqual(readJsonFile(dir), { error: 'the file could not be opened' });
+  writeFileSync(join(dir, 'u16.json'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('{"x":"1"}', 'utf16le')]));
+  assert.deepEqual(readJsonFile(join(dir, 'u16.json')), { error: 'the file is saved as UTF-16; save it as UTF-8' });
+  writeFileSync(join(dir, 'u16n.json'), Buffer.from('{"x":"1"}', 'utf16le'));
+  assert.deepEqual(readJsonFile(join(dir, 'u16n.json')), { error: 'the file is saved as UTF-16; save it as UTF-8' });
   for (const t of ['null', '[]', '5', '"x"']) assert.deepEqual(readJsonFile(w('n.json', t)), { error: 'the file is not a JSON object (item -> value)' }, t);
   const script = new URL('./products.mjs', import.meta.url).pathname;
   const run = (flag, file) => spawnSync(process.execPath, [script, '--store', 'midas-print-test', '--state', join(dir, 's'), '--dry-run', flag, file], { encoding: 'utf8' });
