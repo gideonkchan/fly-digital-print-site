@@ -66,3 +66,18 @@ Paste the printed counts only. Never send the price files or the token file.
 - A `failed:`, `size choices failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back). A `size choices left out (no price for the item):` line, or the run stopping with a long error, means stop and send the output back.
 - The sign-in asks for a store other than midas-print-test.
 - A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The same reasons come with `--sizes:` for the sizes file, which can also say `each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice`. The loader never prints the file's text.
+
+## 5. Categories and pictures (after the products are made)
+One collection per category page on the site (its title, description and picture), filled automatically by the category tag each product already has, and each product's picture from the site (its own, else its section's). It reads the product ids from the same `--state` folder as the product load, so use the folder of the store you loaded. Shopify copies each picture from this repository's public files at a fixed commit. The products stay Drafts and the collections are published to the Online Store only, behind the store password. The site has no description for single products, so products get only their picture.
+
+Practice run (changes nothing), on Patrick's store:
+
+    node scripts\migrate\catalog-look.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --dry-run
+
+Expect `categories in the site: 8`, `products with a picture on the site: 171`, `collections: would make: 8`, `pictures: would add: 171`. A `pictures: product not made yet` line means the folder is not the one the products were loaded with: stop.
+
+Real run:
+
+    node scripts\migrate\catalog-look.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e
+
+Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Run it again: expect `collections: already made: 8`, `pictures: already added: 171`. Shopify fetches the pictures after the run, so they can take a minute to show in the admin. The 24 products with no picture on the site get none.
