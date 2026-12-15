@@ -2,12 +2,12 @@
 
 Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
-Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 with `--include-size-priced` (step 4, run again with that flag) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price (already loaded) and 701-1128 goes to Patrick; the sale end dates are Patrick's to end himself. Not built yet, so this sheet stops before them: size add-ons (about 7) as one variant per size, and the 3 listings with no item number.
+Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Not built yet: size add-ons (about 7) as one variant per size, and a price or item number for the 3 listings with none (they load at 0.00, tagged needs-price).
 
 ## Before you start
 - The checkout is at `%USERPROFILE%\fly-migration-code\site`, on the commit the session names, which is always on main: `git fetch https://github.com/gideonkchan/fly-digital-print-site main` then `git checkout <commit>`.
 - The build tools are installed once with `npm.cmd ci` in that folder. PowerShell often blocks the plain `npm` and `npx` shortcuts ("running scripts is disabled"); `npm.cmd` and `npx.cmd` do the same job with no setting change.
-- The three price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price; the old-store notes call it regular-prices.json), `size-rates.json` (the item numbers priced by width x height; the notes call it custom-size-media-rates.json). Make the folder once with `New-Item -ItemType Directory -Force $env:USERPROFILE\fly-migration\private`, copy the files in (Copy-Item or by hand, never with `>`, which saves them as UTF-16), and check with `Get-ChildItem $env:USERPROFILE\fly-migration\private`. `min-area.json` (minimum billed square feet) is kept there too; the loader doesn't read it, the pricing app setup does.
+- The price files are in `%USERPROFILE%\fly-migration\private\` and in no repo: `prices.json` (item -> price), `regular.json` (item -> regular price; the old-store notes call it regular-prices.json), `size-rates.json` (the item numbers priced by width x height; the notes call it custom-size-media-rates.json). Make the folder once with `New-Item -ItemType Directory -Force $env:USERPROFILE\fly-migration\private`, copy the files in (Copy-Item or by hand, never with `>`, which saves them as UTF-16), and check with `Get-ChildItem $env:USERPROFILE\fly-migration\private`. `min-area.json` (minimum billed square feet) is kept there too; the loader doesn't read it, the pricing app setup does.
 - Store: `midas-print-test` (the test store). A real store name needs `--confirm-store <name>` and the owner's yes in chat.
 
 ## 1. Sign in again (16 permissions)
@@ -31,6 +31,9 @@ Expect these lines: `products in the site: 195`, `would make: 121`, `left out: p
 
 ## 4. The real run on the test store
 Same command without `--dry-run`, with the saved sign-in added: `--token-file $env:USERPROFILE\fly-migration\state\midas-print-test.token.json`. Expect: `made: 121`, no `failed:` line, `wrote created.json (handles and status)`. Run it a second time: expect `already made (from the saved list): 121` and no `made:` line. Look at the store: 121 Draft products, none on sale to the public.
+
+## 4b. The 74 size-priced products (done on the test store 15 Dec, 17:33Z)
+Practice run: the step 3 command with `--include-size-priced` added. It doesn't read what is already in the store, so expect `products in the site: 195`, `would make: 195`, `no price yet (made at 0.00, tagged needs-price): 77`. Real run: the step 4 command with `--include-size-priced` added. Expect `already made (from the saved list): 121`, `made: 74`, `no price yet (made at 0.00, tagged needs-price): 77`, no `failed:` line, `wrote created.json (handles and status)`. From then on, every run of step 4 needs the flag, or it says `left out: priced by size` for the 74 again (nothing in the store changes).
 
 ## 5. Send back
 Paste the printed counts only. Never send the price files or the token file.
