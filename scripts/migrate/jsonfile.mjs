@@ -12,7 +12,7 @@ export function readJsonFile(path, shape = '') {
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return { error: 'the file is not UTF-8; save it as UTF-8' }; }
   let value;
-  try { value = JSON.parse(text.replace(/^﻿/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
+  try { value = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'the file could not be read as JSON' }; }
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { error: `the file is not a JSON object${shape}` };
   return { value };
 }
