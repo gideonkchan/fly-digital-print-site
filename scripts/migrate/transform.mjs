@@ -606,9 +606,18 @@ export function writeOutputs(result, dir, { only = null } = {}) {
   writeFileSync(join(dir, 'report.txt'), reportText(result));
 }
 
+// A flag that takes a value but has none (last on the line, or followed by another flag) is a usage error, never ignored.
 function arg(name, def) {
   const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : def;
+  if (i < 1) return def;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith('--')) { console.error(`${name} needs a value`); process.exit(2); }
+  return v;
+}
+
+// A private file that is not valid JSON is reported by flag name only: Node's own message would print part of the file.
+function readJsonFlag(flag) {
+  try { return JSON.parse(readFileSync(arg(flag), 'utf8')); } catch { console.error(`${flag}: the file could not be read as JSON`); process.exit(2); }
 }
 
 // Compared as URLs so it also holds on Windows (backslashes, drive letter).
@@ -619,7 +628,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = transformFile(dump, {
     prefix: arg('--prefix', ''),
     asOf: arg('--as-of'), poMethods: arg('--po-methods', 'purchaseorder').split(','),
-    wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? JSON.parse(readFileSync(arg('--credit-map'), 'utf8')) : undefined,
+    wholesaleGroups: arg('--wholesale-groups'), creditMap: arg('--credit-map') ? readJsonFlag('--credit-map') : undefined,
   });
   // --only subscribers or --only shipdates writes that file alone and leaves the other clean files as they are (12 Dec:
   // the store is already loaded from them).

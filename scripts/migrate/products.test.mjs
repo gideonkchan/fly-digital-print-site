@@ -160,3 +160,20 @@ test('a price file that is not valid JSON is refused by flag name, without print
     assert.doesNotMatch(r.stderr + r.stdout, /SECRETTEXT|701-1001|79,00/);
   }
 });
+
+test('a value flag with no value (last, or followed by another flag) is a usage error, not ignored', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prod-'));
+  const script = new URL('./products.mjs', import.meta.url).pathname;
+  for (const tail of [['--prices'], ['--prices', '--dry-run'], ['--regular'], ['--size-rates']]) {
+    const r = spawnSync(process.execPath, [script, '--store', 'midas-print-test', '--state', join(dir, 's'), '--dry-run', ...tail], { encoding: 'utf8' });
+    assert.equal(r.status, 2, tail.join(' '));
+    assert.match(r.stderr, new RegExp(`${tail[0]} needs a value`));
+  }
+});
+
+test('createdList leaves out a product that was made but not published', async () => {
+  const f = fake({ failPublish: 1 }); const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  await loadProducts({ api, products, state, rule });
+  assert.deepEqual(createdList(products, state).map((x) => x.handle), ['window-shades']);
+});
