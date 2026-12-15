@@ -12,13 +12,13 @@ const sign = (params) => {
 };
 const signed = (params) => ({ ...params, hmac: sign(params) });
 
-test('authorize link: store, client id, all 12 scopes, exact redirect, state', () => {
+test('authorize link: store, client id, all 16 scopes, exact redirect, state', () => {
   const u = new URL(buildAuthorizeUrl({ store: 'shop-x', clientId: 'cid', redirectUri: 'http://localhost:3456/callback', state: 'st' }));
   assert.equal(u.origin + u.pathname, 'https://shop-x.myshopify.com/admin/oauth/authorize');
   assert.equal(u.searchParams.get('client_id'), 'cid');
   assert.equal(u.searchParams.get('redirect_uri'), 'http://localhost:3456/callback');
   assert.equal(u.searchParams.get('state'), 'st');
-  assert.equal(u.searchParams.get('scope').split(',').length, 12);
+  assert.equal(u.searchParams.get('scope').split(',').length, 16);
   assert.ok(SCOPES.includes('read_all_orders'));
 });
 

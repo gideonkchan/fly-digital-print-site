@@ -72,15 +72,22 @@ export async function loadProducts({ api, products, prices = {}, state, dryRun =
     if (price == null) count('no price yet (made at 0.00, tagged needs-price)');
     if (dryRun) { count('would make'); continue; }
     const k = `product:${p.handle}`;
-    if (state.get(k)) { count('already made (from the saved list)'); continue; }
+    const publish = async (id, status) => {
+      const pub = (await api.gql(Q.publish, { id, input: [{ publicationId: onlineStore }] })).publishablePublish;
+      if (pub.userErrors?.length) { state.error('publish', p.handle, errorCodes(pub.userErrors)); count('publish failed (run again)'); return false; }
+      state.set(k, { id, status, published: true });
+      return true;
+    };
+    const saved = state.get(k);
+    if (saved?.published) { count('already made (from the saved list)'); continue; }
+    // A product made by an earlier run that stopped before publishing is published now.
+    if (saved) { if (await publish(saved.id, saved.status)) count('published (made by an earlier run)'); continue; }
     const found = (await api.gql(Q.byHandle, { h: p.handle })).productByIdentifier;
-    if (found) { state.set(k, { id: found.id, status: found.status }); count('already in the store'); continue; }
+    if (found) { if (await publish(found.id, found.status)) count('already in the store'); continue; }
     const r = (await api.gql(Q.set, { input: productInput(p, price) }, { retryServerErrors: false })).productSet;
     if (r.userErrors?.length || !r.product) { count('failed'); state.error('product', p.handle, errorCodes(r.userErrors)); continue; }
-    const pub = (await api.gql(Q.publish, { id: r.product.id, input: [{ publicationId: onlineStore }] })).publishablePublish;
-    if (pub.userErrors?.length) state.error('publish', p.handle, errorCodes(pub.userErrors));
-    state.set(k, { id: r.product.id, status: r.product.status });
-    count('made');
+    state.set(k, { id: r.product.id, status: r.product.status, published: false });
+    if (await publish(r.product.id, r.product.status)) count('made');
   }
   return c;
 }
