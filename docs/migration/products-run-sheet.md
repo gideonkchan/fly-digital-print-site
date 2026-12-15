@@ -11,14 +11,14 @@ Not yet decided (so this sheet stops before them): the pricing app for the 74 si
 - Store: `midas-print-test` (the test store). A real store name needs `--confirm-store <name>` and the owner's yes in chat.
 
 ## 1. Sign in again (16 permissions)
-The migration app's two values are set in this PowerShell window (`$env:SHOPIFY_DEV_CLIENT_ID` and `$env:SHOPIFY_DEV_CLIENT_SECRET`); they are typed here only, the secret hidden, and never pasted anywhere else. Without them the script stops with `FAIL: store, client id, client secret and out are required`.
+The migration app's two values are set in this PowerShell window (`$env:SHOPIFY_DEV_CLIENT_ID` and `$env:SHOPIFY_DEV_CLIENT_SECRET`); they are typed here only, the secret hidden, and never pasted anywhere else. Paste these lines one at a time: a prompt takes the next pasted line as its answer. Without them the script stops with `FAIL: store, client id, client secret and out are required`.
 
     cd $env:USERPROFILE\fly-migration-code\site
     $env:SHOPIFY_DEV_CLIENT_ID = Read-Host "Migration app client ID"
     $s = Read-Host "Migration app client secret" -AsSecureString
-    $env:SHOPIFY_DEV_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); $env:SHOPIFY_DEV_CLIENT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)
     node scripts\migrate\authorize.mjs --store midas-print-test --out $env:USERPROFILE\fly-migration\state\midas-print-test.token.json
-    Remove-Item Env:SHOPIFY_DEV_CLIENT_SECRET; Remove-Variable s
+    Remove-Item Env:SHOPIFY_DEV_CLIENT_SECRET; Remove-Variable s, b
 Open the printed link (it holds the app's public id, no secret) signed in as the store owner and approve. Expect: `Saved a token for midas-print-test (N scopes) to the file you named.` and no `NOT GRANTED:` line. N can be below 16: Shopify reports only the write permission where it grants both read and write; the script checks all 16 itself.
 
 ## 2. Build the item list
@@ -39,4 +39,4 @@ Paste the printed counts only. Never send the price files or the token file.
 - A count differs from the expected one.
 - A `failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back).
 - The sign-in asks for a store other than midas-print-test.
-- A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The loader never prints the file's text.
+- A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The loader never prints the file's text.

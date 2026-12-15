@@ -185,6 +185,8 @@ test('a private file is read with a clear reason: missing, not JSON, or not an o
   assert.deepEqual(readJsonFile(join(dir, 'nope.json')), { error: 'no file at that path' });
   assert.deepEqual(readJsonFile(w('bad.json', '{"x": SECRETTEXT')), { error: 'the file could not be read as JSON' });
   assert.deepEqual(readJsonFile(dir), { error: 'the file could not be opened' });
+  writeFileSync(join(dir, 'ansi.json'), Buffer.from([0x7b, 0x22, 0x78, 0x22, 0x3a, 0x22, 0xe9, 0x22, 0x7d]));
+  assert.deepEqual(readJsonFile(join(dir, 'ansi.json')), { error: 'the file is not UTF-8; save it as UTF-8' });
   writeFileSync(join(dir, 'u16.json'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('{"x":"1"}', 'utf16le')]));
   assert.deepEqual(readJsonFile(join(dir, 'u16.json')), { error: 'the file is saved as UTF-16; save it as UTF-8' });
   writeFileSync(join(dir, 'u16n.json'), Buffer.from('{"x":"1"}', 'utf16le'));
