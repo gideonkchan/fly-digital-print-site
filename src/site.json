@@ -144,7 +144,23 @@
     "resellerNotesLabel": "Anything else we should know (optional)",
     "resellerInvalid": "Some business details are missing or need a fix.",
     "resellerSent": "Thank you. Fly Digital Print has your account request and will reply by email or phone once it has checked your resale ID.",
-    "formEmailSubjectReseller": "Reseller account request"
+    "formEmailSubjectReseller": "Reseller account request",
+    "backendSignInHelp": "Sign in with the admin code set for this site in Midas.",
+    "backendCode": "Admin code",
+    "backendSignIn": "Sign in",
+    "backendSigningIn": "Signing in…",
+    "backendChecking": "Checking your sign-in…",
+    "backendSignedIn": "Signed in.",
+    "backendSignOut": "Sign out",
+    "backendSignedOut": "You're signed out.",
+    "backendWrongCode": "That code didn't open the backend. Please check it and try again.",
+    "backendNotAdmin": "That code can't open the backend. Please sign in with the admin code.",
+    "backendEnded": "Your sign-in has ended. Please sign in again.",
+    "backendCaptcha": "Please complete the check below, then sign in again.",
+    "backendRateLimited": "Too many tries from this network. Please wait 15 minutes, then try again.",
+    "backendClosedToday": "Sign-in is closed for the rest of the day after too many wrong codes. It opens again at midnight UTC.",
+    "backendFailed": "The backend couldn't be reached just now. Please try again.",
+    "backendNotSet": "Sign-in isn't set up for this site yet. Set the admin code in Midas, then publish the site again."
   },
   "pages": [
     {

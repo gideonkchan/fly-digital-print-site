@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Icon, Photo, PhotoAlts, resolveSrc, SiteRoot, type PhotoInput } from './Decor';
 import siteJson from './site.json';
 import { flushSync } from 'react-dom';
@@ -1916,8 +1916,189 @@ const fileHref = (href?: string): string | null => {
   }
 };
 
-/** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). */
+/** Where the backend keeps its admin sign-in in this tab: per site address, so another site's session is never sent. */
+const backendKey = (endpoint: string) => `midas-backend:${endpoint}`;
+const readBackendSession = (endpoint: string) => {
+  try {
+    return sessionStorage.getItem(backendKey(endpoint)) ?? '';
+  } catch {
+    return '';
+  }
+};
+const writeBackendSession = (endpoint: string, token: string) => {
+  try {
+    if (token) sessionStorage.setItem(backendKey(endpoint), token);
+    else sessionStorage.removeItem(backendKey(endpoint));
+  } catch {
+    // Private windows may refuse storage: the owner signs in again after a reload.
+  }
+};
+/** The signed preview token of a page served under /v/<token>/ on the shared preview address (as midas-site-data.js sends it). */
+const previewTokenOfPage = () => (typeof location === 'undefined' ? null : /^\/v\/([^/]+)\//.exec(location.pathname ?? ''))?.[1] || '';
+
+/**
+ * The unlisted Backend page behind a sign-in (#1852). The admin code is set in Midas (Guest data, Codes) and checked by
+ * Midas, never by this page: a right code returns a signed session, which this tab keeps until Sign out or until it
+ * ends. The list is drawn only once Midas has accepted the session; before that the page (and its prerendered HTML)
+ * shows only the sign-in form. An usher code opens nothing here.
+ */
 const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const { labels, locale } = ctx;
+  const [settings, setSettings] = useState<ReturnType<typeof siteDataSettings>>(null);
+  const [phase, setPhase] = useState<'out' | 'checking' | 'in' | 'notset'>('out');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [needCheck, setNeedCheck] = useState(false);
+  const [token, setToken] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | undefined>(undefined);
+  // After a sign-in (not a restored session on load), the signed-in line takes focus so a screen reader hears the change.
+  const signedLine = useRef<HTMLParagraphElement>(null);
+  const justSignedIn = useRef(false);
+  // The accepted session, so the page can sign out by itself when Midas's session ends (its signed `e`, in seconds).
+  const live = useRef('');
+  const call = async (endpoint: string, method: string, path: string, body?: unknown, auth = '') => {
+    const preview = previewTokenOfPage();
+    const res = await fetch(`${endpoint}${path}`, {
+      method,
+      headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(auth ? { authorization: `Bearer ${auth}` } : {}), ...(preview ? { 'x-midas-preview': preview } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: res.ok, status: res.status, json };
+  };
+  const signOut = (message = '') => {
+    live.current = '';
+    const endpoint = siteDataSettings()?.endpoint;
+    if (endpoint) writeBackendSession(endpoint, '');
+    setPhase('out');
+    setError(message);
+  };
+  // Midas answers an admin-only read only for a live admin session: a session opened with an older code, an usher's or
+  // an ended one is refused, and the page goes back to the sign-in form.
+  const confirm = async (endpoint: string, auth: string) => {
+    setPhase('checking');
+    try {
+      const out = await call(endpoint, 'GET', '/seating', undefined, auth);
+      if (out.ok && out.json.role === 'admin') {
+        live.current = auth;
+        return setPhase('in');
+      }
+      justSignedIn.current = false;
+      // Only a refused session is forgotten; a busy or failing Midas keeps it, so a retry needs no new code.
+      if (out.status === 401 || out.status === 403) writeBackendSession(endpoint, '');
+      setPhase('out');
+      setError(out.status === 401 ? labels.backendEnded ?? '' : out.status === 403 ? labels.backendNotAdmin ?? '' : out.status === 429 ? labels.backendRateLimited ?? '' : labels.backendFailed ?? '');
+    } catch {
+      // Offline or Midas unreachable: the session is kept, so a retry needs no new sign-in.
+      setPhase('out');
+      setError(labels.backendFailed ?? '');
+    }
+  };
+  useEffect(() => {
+    const found = siteDataSettings();
+    setSettings(found);
+    if (!found) return setPhase('notset');
+    const kept = readBackendSession(found.endpoint);
+    if (kept) confirm(found.endpoint, kept);
+    // Once, after hydration, so the prerendered HTML and the first client render match.
+  }, []);
+  useEffect(() => {
+    if (phase !== 'in') return;
+    let ends = 0;
+    try {
+      ends = Number((JSON.parse(atob(live.current.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/'))) as { e?: unknown }).e) * 1000;
+    } catch {
+      return;
+    }
+    if (!Number.isFinite(ends) || ends <= 0) return;
+    // A timer can't wait past about 24.8 days; a session lasts hours, so the cap only guards a bad value.
+    const timer = setTimeout(() => signOut(labels.backendEnded ?? ''), Math.min(Math.max(ends - Date.now(), 0), 2_000_000_000));
+    return () => clearTimeout(timer);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'in' || !justSignedIn.current) return;
+    justSignedIn.current = false;
+    signedLine.current?.focus();
+  }, [phase]);
+  useEffect(() => {
+    if (!needCheck || !settings?.turnstile || !box.current) return;
+    let active = true;
+    loadTurnstile().then(
+      (ts) => {
+        if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
+      },
+      () => active && setError(labels.backendFailed ?? ''),
+    );
+    return () => {
+      active = false;
+    };
+  }, [needCheck, settings, locale, labels.backendFailed]);
+  const signIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const code = String(new FormData(form).get('admin_code') ?? '').trim();
+    if (!settings) return setPhase('notset');
+    if (!code) return setError(labels.backendWrongCode ?? '');
+    if (needCheck && settings.turnstile && !token) return setError(labels.backendCaptcha ?? '');
+    setError('');
+    setSending(true);
+    try {
+      const out = await call(settings.endpoint, 'POST', '/session', { code, 'cf-turnstile-response': token });
+      const fresh = typeof out.json.token === 'string' ? out.json.token : '';
+      if (out.ok && fresh && out.json.role === 'admin') {
+        setNeedCheck(false);
+        writeBackendSession(settings.endpoint, fresh);
+        form.reset();
+        justSignedIn.current = true;
+        await confirm(settings.endpoint, fresh);
+      } else if (out.ok) setError(labels.backendNotAdmin ?? '');
+      else {
+        const code = out.json.error;
+        if (code === 'captchaFailed') setNeedCheck(true);
+        setError(
+          code === 'captchaFailed' ? labels.backendCaptcha ?? ''
+            : code === 'signInClosedToday' ? labels.backendClosedToday ?? labels.backendRateLimited ?? ''
+              : code === 'rateLimited' ? labels.backendRateLimited ?? ''
+                : out.status === 401 ? labels.backendWrongCode ?? ''
+                  : labels.backendFailed ?? '',
+        );
+      }
+    } catch {
+      setError(labels.backendFailed ?? '');
+    }
+    setSending(false);
+    if (token && widget.current) {
+      setToken('');
+      (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
+    }
+  };
+  if (phase !== 'in')
+    return (
+      <section id={section.id} className={band(section)}>
+        <div className="wrap wrap-narrow">
+          {section.heading && <Heading section={section} level={ctx.level} />}
+          {phase === 'notset' ? (
+            <p role="status" className="notice">{labels.backendNotSet}</p>
+          ) : phase === 'checking' ? (
+            <p role="status" className="notice">{labels.backendChecking}</p>
+          ) : (
+            <form onSubmit={signIn} noValidate className="form">
+              <p className="para">{labels.backendSignInHelp}</p>
+              <label>{labels.backendCode}<input name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} /></label>
+              {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
+              {error && <p role="alert" className="form-error">{error}</p>}
+              <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
+            </form>
+          )}
+        </div>
+      </section>
+    );
+  return <BackendJobs section={section} ctx={ctx} signedLine={signedLine} onSignOut={() => signOut(labels.backendSignedOut ?? '')} />;
+};
+
+/** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). Shown only signed in. */
+const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLParagraphElement | null>; onSignOut: () => void }) => {
   const jobs = section.jobs ?? [];
   const areas = [...new Set(jobs.map((j) => j.area))];
   const words = section.statusLabels;
@@ -1927,6 +2108,10 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     <section id={section.id} className={band(section)}>
       <div className="wrap">
         <Heading section={section} level={ctx.level} />
+        <p ref={signedLine} tabIndex={-1} className="small" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.75rem' }}>
+          {ctx.labels.backendSignedIn ?? 'Signed in.'}
+          <button type="button" className="btn btn-outline btn-small" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
+        </p>
         <p>{counts.map(([status, count]) => `${words?.[status] ?? status}: ${count}`).join(' · ')}</p>
         {areas.map((area) => (
           <div key={area} className="backend-area">
