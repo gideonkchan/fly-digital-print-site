@@ -416,11 +416,13 @@ export const RESELLER_FIELDS: [string, string, string, boolean][] = [
   ['reseller_postcode', 'resellerPostcode', 'Zip or postal code', true],
   ['reseller_country', 'resellerCountry', 'Country (optional)', false],
   ['reseller_id', 'resellerId', 'Resale certificate or reseller ID number', true],
-  ['reseller_type', 'resellerType', 'Type of business (sign shop, print broker, agency and so on)', false],
+  ['reseller_type', 'resellerType', 'Type of business, such as sign shop, print broker or agency (optional)', false],
   ['reseller_website', 'resellerWebsite', 'Website (optional)', false],
 ];
 /** The notes box on a reseller request is shorter, so the folded message stays inside the server's 5,000 characters. */
 export const RESELLER_NOTES_MAX = 3000;
+/** The forms server's limit on a message. */
+const RESELLER_MESSAGE_MAX = 5000;
 /** Folds a reseller request's answers into one message ("label: answer" lines, then the notes), or null when a required answer is missing. */
 export const resellerMessage = (get: (name: string) => string, labels: Record<string, string>): string | null => {
   const lines: string[] = [];
@@ -434,8 +436,11 @@ export const resellerMessage = (get: (name: string) => string, labels: Record<st
   }
   const phone = get('reseller_phone').trim();
   if (!/^[0-9+\-(). ]+$/.test(phone) || phone.replace(/\D/g, '').length < 7 || phone.replace(/\D/g, '').length > 20) return null;
-  const notes = get('message').trim().slice(0, RESELLER_NOTES_MAX);
-  return [labels.resellerHeading ?? 'Reseller account request', ...lines, ...(notes ? ['', `${labels.resellerNotes ?? 'Notes'}:`, notes] : [])].join('\n');
+  const head = [labels.resellerHeading ?? 'Reseller account request', ...lines, '', `${labels.resellerNotes ?? 'Notes'}:`].join('\n');
+  // The server allows 5,000 characters; a multipart post may turn each line break into two, so keep a margin.
+  const room = RESELLER_MESSAGE_MAX - head.length - 2 * (lines.length + 4) - 20;
+  const notes = get('message').trim().slice(0, Math.max(0, Math.min(RESELLER_NOTES_MAX, room)));
+  return notes ? `${head}\n${notes}` : head.slice(0, head.length - `\n\n${labels.resellerNotes ?? 'Notes'}:`.length);
 };
 
 const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, reseller, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; reseller?: boolean; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
@@ -473,7 +478,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
   const sentLine = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const line = sentLine.current;
-    if (!(state === 'sent' && quote && line)) return;
+    if (!(state === 'sent' && (quote || signup) && line)) return;
     line.scrollIntoView?.({ block: 'nearest' });
     line.focus({ preventScroll: true });
   }, [state]);
@@ -701,7 +706,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
         <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
       </div>
     );
-  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : signup ? labels.resellerSent ?? labels.formSent : labels.formSent}</p>;
+  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote || signup ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : signup ? labels.resellerSent ?? labels.formSent : labels.formSent}</p>;
   if (state === 'demo') return <p role="status" className="notice">{labels.formMock}</p>;
   return (
     <form key={formKey} onSubmit={submit} noValidate className="form">
@@ -779,7 +784,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
         <fieldset data-reseller="">
           <legend>{labels.resellerLegend ?? 'Your business'}</legend>
           {RESELLER_FIELDS.map(([name, key, fallback, required]) => (
-            <label key={name}>{labels[key] ?? fallback}<input name={name} maxLength={name === 'reseller_postcode' ? 20 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
+            <label key={name}>{labels[key] ?? fallback}<input name={name} maxLength={name === 'reseller_postcode' ? 20 : name === 'reseller_phone' ? 40 : name === 'reseller_city' || name === 'reseller_region' || name === 'reseller_country' ? 100 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
           ))}
         </fieldset>
       )}

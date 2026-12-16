@@ -4733,7 +4733,7 @@
           "kind": "contact",
           "variant": "form",
           "heading": "Open a reseller account",
-          "body": "Fly Digital Print sells to the trade only. Send your business details and your resale ID, and Fly Digital Print will reply once it has checked them. California businesses need a California resale certificate. Businesses in other states can give a wholesale ID, state sales tax ID, reseller ID number, wholesale license, or business license and DBA. Businesses in Canada can give a vendor registration number or a Canada uniform sale and use tax certificate.",
+          "body": "Fly Digital Print sells to the trade only: businesses that resell in the sign, graphics or advertising trades. Send your business details and your resale ID, and Fly Digital Print will reply once it has checked them. It may ask you for a copy of the document. California businesses need a California resale certificate. Businesses in other states can give a wholesale ID, state sales tax ID, reseller ID number, wholesale license, or business license and DBA. Businesses in Canada can give a vendor registration number or a Canada uniform sale and use tax certificate.",
           "items": [
             {
               "icon": "phone",
@@ -4760,8 +4760,8 @@
           "collection": {
             "heading": "Your details",
             "lines": [
-              "Fly Digital Print reads what you send here, to answer you.",
-              "It is kept for up to a year, then deleted."
+              "Fly Digital Print reads what you send here to answer you and, if it opens your account, to set up your customer account.",
+              "The request itself is kept for up to a year, then deleted."
             ]
           }
         }
