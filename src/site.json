@@ -158,7 +158,7 @@
     "backendCaptcha": "Please complete the check below, then sign in again.",
     "backendRateLimited": "Too many tries from this network. Please wait 15 minutes, then try again.",
     "backendClosedToday": "Sign-in is closed for the rest of the day after too many wrong codes. It opens again at midnight UTC.",
-    "backendFailed": "The backend couldn't be reached just now. Please try again.",
+    "backendFailed": "Sign-in couldn't reach the server just now. Please try again.",
     "backendNotSet": "Sign-in isn't set up yet.",
     "backendRetry": "Try again without the code",
     "backendOpensAdmin": "Shopify admin, opens in a new tab",
