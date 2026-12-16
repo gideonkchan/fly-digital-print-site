@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Icon, Photo, PhotoAlts, resolveSrc, SiteRoot, type PhotoInput } from './Decor';
 import siteJson from './site.json';
+import { flushSync } from 'react-dom';
 
 /** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`). */
 type Cta = { label: string; page: string; href?: string; product?: string };
@@ -415,7 +416,7 @@ export const RESELLER_FIELDS: [string, string, string, boolean][] = [
   ['reseller_region', 'resellerRegion', 'State or province', true],
   ['reseller_postcode', 'resellerPostcode', 'Zip or postal code', true],
   ['reseller_country', 'resellerCountry', 'Country (optional)', false],
-  ['reseller_id', 'resellerId', 'Resale certificate or reseller ID number', true],
+  ['reseller_id', 'resellerId', 'Resale certificate, tax ID or license number (any document listed above)', true],
   ['reseller_type', 'resellerType', 'Type of business, such as sign shop, print broker or agency (optional)', false],
   ['reseller_website', 'resellerWebsite', 'Website (optional)', false],
 ];
@@ -425,11 +426,11 @@ export const RESELLER_NOTES_MAX = 3000;
 const RESELLER_MESSAGE_MAX = 5000;
 /** The reseller fields that are missing or wrong: empty required answers, and a phone the server would refuse (same rule as phoneOf in core/src/forms.ts). */
 export const resellerProblems = (get: (name: string) => string): string[] => {
-  const bad = RESELLER_FIELDS.filter(([name, , , required]) => required && !get(name).trim()).map(([name]) => name);
   const phone = get('reseller_phone').trim();
   const digits = phone.replace(/\D/g, '').length;
-  if (phone && (!/^[0-9+\-(). ]+$/.test(phone) || digits < 7 || digits > 20)) bad.push('reseller_phone');
-  return bad;
+  const phoneWrong = !/^[0-9+\-(). ]+$/.test(phone) || digits < 7 || digits > 20;
+  // In page order, so the first one is the first wrong field the visitor meets.
+  return RESELLER_FIELDS.filter(([name, , , required]) => (required && !get(name).trim()) || (name === 'reseller_phone' && phoneWrong)).map(([name]) => name);
 };
 /** A message's length as a multipart post sends it, where each line break becomes two characters. */
 const sentLength = (text: string) => text.length + (text.match(/\n/g)?.length ?? 0);
@@ -579,6 +580,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setResellerBad([]);
     // A kept reply that has not been read back is never replaced: a PUT replaces the whole record (#1754 review).
     if (settings?.siteData && saved && !saved.data) return setError(labels.rsvpLoadFailed ?? labels.formFailed ?? '');
     const data = new FormData(event.currentTarget);
@@ -615,8 +617,9 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
     if (signup) {
       const read = (k: string) => String(data.get(k) ?? '');
       const bad = resellerProblems(read);
-      setResellerBad(bad);
       if (bad.length) {
+        // Marked invalid before the focus moves, so a screen reader announces it on arrival.
+        flushSync(() => setResellerBad(bad));
         const first = event.currentTarget.elements.namedItem(bad[0]);
         if (first instanceof HTMLInputElement) first.focus();
         const [, key, fallback] = RESELLER_FIELDS.find(([name]) => name === bad[0])!;
