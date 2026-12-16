@@ -1950,6 +1950,8 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const [error, setError] = useState('');
   // A neutral line (signed out, sign-in ended), shown as a status, never as an error on the field.
   const [notice, setNotice] = useState('');
+  // A kept session Midas could not confirm (busy, failing or offline): it can be checked again without the code.
+  const [retry, setRetry] = useState(false);
   // False until hydrated: the prerendered form is disabled, so a submit before the script runs can't put the code in the URL.
   const [ready, setReady] = useState(false);
   const [needCheck, setNeedCheck] = useState(false);
@@ -1986,6 +1988,7 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   // Midas answers an admin-only read only for a live admin session: a session opened with an older code, an usher's or
   // an ended one is refused, and the page goes back to the sign-in form.
   const confirm = async (endpoint: string, auth: string) => {
+    setRetry(false);
     setPhase('checking');
     try {
       const out = await call(endpoint, 'GET', '/seating', undefined, auth);
@@ -2001,11 +2004,15 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       if (out.status === 401) {
         setError('');
         setNotice(labels.backendEnded ?? '');
-      } else setError(out.status === 403 ? labels.backendNotAdmin ?? '' : out.status === 429 ? labels.backendRateLimited ?? '' : labels.backendFailed ?? '');
+      } else {
+        setRetry(out.status !== 403);
+        setError(out.status === 403 ? labels.backendNotAdmin ?? '' : out.status === 429 ? labels.backendRateLimited ?? '' : labels.backendFailed ?? '');
+      }
     } catch {
-      // Offline or Midas unreachable: the session is kept, so a retry needs no new sign-in.
+      // Offline or Midas unreachable: the session is kept, so Try again needs no new sign-in.
       justSignedIn.current = false;
       focusCode.current = true;
+      setRetry(true);
       setPhase('out');
       setError(labels.backendFailed ?? '');
     }
@@ -2030,7 +2037,17 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     if (!Number.isFinite(ends) || ends <= 0) return;
     // A timer can't wait past about 24.8 days; a session lasts hours, so the cap only guards a bad value.
     const timer = setTimeout(() => signOut(labels.backendEnded ?? ''), Math.min(Math.max(ends - Date.now(), 0), 2_000_000_000));
-    return () => clearTimeout(timer);
+    // A sleeping computer may not count its sleep on the timer: the end is checked again whenever the tab comes back.
+    const back = () => {
+      if (document.visibilityState === 'visible' && Date.now() >= ends) signOut(labels.backendEnded ?? '');
+    };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+    };
   }, [phase]);
   useEffect(() => {
     if (phase !== 'out' || !focusCode.current) return;
@@ -2064,7 +2081,9 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     if (needCheck && settings.turnstile && !token) return setError(labels.backendCaptcha ?? '');
     setError('');
     setNotice('');
+    setRetry(false);
     setSending(true);
+    let accepted = false;
     try {
       const out = await call(settings.endpoint, 'POST', '/session', { code, 'cf-turnstile-response': token });
       const fresh = typeof out.json.token === 'string' ? out.json.token : '';
@@ -2074,6 +2093,7 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
         widget.current = undefined;
         setToken('');
         setNeedCheck(false);
+        accepted = true;
         writeBackendSession(settings.endpoint, fresh);
         form.reset();
         justSignedIn.current = true;
@@ -2094,6 +2114,8 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       setError(labels.backendFailed ?? '');
     }
     setSending(false);
+    // The pressed button was disabled while sending, which drops focus: a refused code puts it back on the field.
+    if (!accepted) codeInput.current?.focus();
     if (token && widget.current) {
       setToken('');
       (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
@@ -2106,7 +2128,7 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       <section id={section.id} className={band(section)}>
         <div className="wrap wrap-narrow">
           {section.heading && <Heading section={section} level={ctx.level} />}
-          <p role="status" className={status ? 'notice' : undefined}>{status}</p>
+          <p role="status" className="para">{status}</p>
           {phase === 'out' && (
             <form onSubmit={signIn} method="post" noValidate className="form">
               <p className="para">{labels.backendSignInHelp}</p>
@@ -2115,6 +2137,13 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
                 {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
                 {error && <p role="alert" className="form-error">{error}</p>}
                 <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
+                {retry && settings && (
+                  <button type="button" className="btn btn-outline" disabled={sending} onClick={() => {
+                    const kept = readBackendSession(settings.endpoint);
+                    if (kept) confirm(settings.endpoint, kept);
+                    else setRetry(false);
+                  }}>{labels.backendRetry ?? 'Try again'}</button>
+                )}
               </fieldset>
             </form>
           )}

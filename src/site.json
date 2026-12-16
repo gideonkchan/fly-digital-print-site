@@ -160,7 +160,8 @@
     "backendRateLimited": "Too many tries from this network. Please wait 15 minutes, then try again.",
     "backendClosedToday": "Sign-in is closed for the rest of the day after too many wrong codes. It opens again at midnight UTC.",
     "backendFailed": "The backend couldn't be reached just now. Please try again.",
-    "backendNotSet": "Sign-in isn't set up for this site yet. Set the admin code in Midas, then publish the site again."
+    "backendNotSet": "Sign-in isn't set up for this site yet. Set the admin code in Midas, then publish the site again.",
+    "backendRetry": "Try again without the code"
   },
   "pages": [
     {
