@@ -106,6 +106,7 @@ until the owner moves the domain (his go only; rule 4).
 | `/catalog/category/view/id/*` | `/products/` | |
 | `/catalogsearch/result/*` | `/products/` | search is not on the new site |
 | `/index.php/<path>` | the row for `/<path>` | Magento's alternative spelling |
+| `/customer/account/create*` | `/open-an-account/` | reseller sign-up; checked before the `/customer/*` row |
 | `/checkout/*`, `/customer/*`, `/wishlist/*`, `/sales/*` | `/` | cart and accounts are not on the new site (store move is a separate lane) |
 | `/Quotation/*` | `/get-a-quote/` | |
 | `/sitemap.xml`, `/robots.txt` | served by the new site itself | not redirected |
@@ -114,4 +115,4 @@ until the owner moves the domain (his go only; rule 4).
 
 `/`, `/products/`, `/banners/`, `/3m-products/`, `/adhesives/`, `/paper-and-other/`, `/textiles/`, `/rigids/`,
 `/displays-and-prints/`, `/hardware-only/`, `/get-a-quote/`, `/samples/`, `/about/`, `/faq/`, `/artwork-setup/`,
-`/reprint-policy/`, `/privacy-policy/`, `/terms-and-conditions/`, `/contact/`.
+`/reprint-policy/`, `/privacy-policy/`, `/terms-and-conditions/`, `/open-an-account/`, `/contact/`.
