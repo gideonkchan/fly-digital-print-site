@@ -2144,13 +2144,13 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     return (
       <section id={section.id} className={band(section)}>
         <div className="wrap wrap-narrow">
-          {section.heading && <Heading section={section} level={ctx.level} />}
-          <p id={`${section.id ?? 'backend'}-status`} role="status" className="para">{status}</p>
+          {/* Only a plain sign-in box before sign-in: the section's own heading and text show once Midas accepts the session. */}
+          <Heading section={{ ...section, eyebrow: undefined, body: undefined, heading: labels.backendSignInTitle ?? 'Sign in' }} level={ctx.level} />
+          <p id={'signin-status'} role="status" className="para">{status}</p>
           {phase === 'out' && (
             <form onSubmit={signIn} method="post" noValidate className="form">
-              <p className="para">{labels.backendSignInHelp}</p>
               <fieldset disabled={!ready} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: 'contents' }}>
-                <label>{labels.backendCode}<input ref={codeInput} name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} aria-describedby={notice ? `${section.id ?? 'backend'}-status` : undefined} /></label>
+                <label>{labels.backendCode}<input ref={codeInput} name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} aria-describedby={notice ? 'signin-status' : undefined} /></label>
                 {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
                 {error && <p role="alert" className="form-error">{error}</p>}
                 <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
