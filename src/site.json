@@ -4817,6 +4817,756 @@
           }
         }
       ]
+    },
+    {
+      "path": "jesus7x777xoxo",
+      "title": "Backend",
+      "description": "Where each job of the old store's backend lives on the new one.",
+      "role": "unlisted",
+      "sections": [
+        {
+          "kind": "backend",
+          "heading": "Fly Digital Print backend",
+          "body": "Every job the old Magento backend does, and where it lives now. Shopify links open Patrick's store admin and need his Shopify sign-in. This page has no menu link and search engines are asked to skip it.",
+          "statusLabels": {
+            "shopify": "In Shopify admin",
+            "app": "Shopify app",
+            "site": "On the new site",
+            "not-yet": "Not built yet",
+            "ask": "Waiting on Patrick",
+            "dropped": "Dropped",
+            "unused": "Not used, not moved"
+          },
+          "jobs": [
+            {
+              "n": 1,
+              "area": "Orders",
+              "job": "Look up past orders and their history",
+              "status": "shopify",
+              "note": "Old orders move to the new store at the switch.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                }
+              ]
+            },
+            {
+              "n": 2,
+              "area": "Orders",
+              "job": "Move an order through production stages",
+              "status": "not-yet",
+              "note": "Order tags plus an order-status app that emails the customer at each stage. Question 14 for Patrick.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                }
+              ]
+            },
+            {
+              "n": 3,
+              "area": "Orders",
+              "job": "Show and set a due date on every order",
+              "status": "not-yet",
+              "note": "Extra checkout fields need Shopify Plus, so on his plan the due date goes on the cart page and is saved with the order.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                }
+              ]
+            },
+            {
+              "n": 4,
+              "area": "Orders",
+              "job": "Upload artwork with an order or later, with a flag staff can see",
+              "status": "app",
+              "note": "Check that the upload app covers uploading later and a flag staff can see.",
+              "links": [
+                {
+                  "label": "Apps",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                }
+              ]
+            },
+            {
+              "n": 5,
+              "area": "Orders",
+              "job": "Send an invoice that carries the order number",
+              "status": "shopify",
+              "note": "Draft orders send an invoice; the email template is under Notifications.",
+              "links": [
+                {
+                  "label": "Draft orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/draft_orders"
+                },
+                {
+                  "label": "Notifications",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/notifications"
+                }
+              ]
+            },
+            {
+              "n": 6,
+              "area": "Orders",
+              "job": "Ship an order",
+              "status": "shopify",
+              "note": "His current shipping setup connects to the new store at the switch.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                },
+                {
+                  "label": "Shipping",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/shipping"
+                }
+              ]
+            },
+            {
+              "n": 7,
+              "area": "Orders",
+              "job": "Refund an order to the card or as store credit",
+              "status": "shopify",
+              "note": "Refund from the order page.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                }
+              ]
+            },
+            {
+              "n": 8,
+              "area": "Orders",
+              "job": "Print an order from the admin",
+              "status": "shopify",
+              "note": "An order-printing app covers it.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                }
+              ]
+            },
+            {
+              "n": 9,
+              "area": "Orders",
+              "job": "Unused checkout extras",
+              "status": "unused"
+            },
+            {
+              "n": 10,
+              "area": "Payments",
+              "job": "Pay with a saved card",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Payments",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/payments"
+                }
+              ]
+            },
+            {
+              "n": 11,
+              "area": "Payments",
+              "job": "Pay with a card without saving it",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Payments",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/payments"
+                }
+              ]
+            },
+            {
+              "n": 12,
+              "area": "Payments",
+              "job": "Pay-later terms for some customers",
+              "status": "ask",
+              "note": "Question 6 for Patrick. Shopify's B2B companies give payment terms such as Net 30 on his plan.",
+              "links": [
+                {
+                  "label": "Companies",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/companies"
+                }
+              ]
+            },
+            {
+              "n": 13,
+              "area": "Payments",
+              "job": "Check out with nothing to pay when store credit covers the total",
+              "status": "shopify",
+              "note": "Follows store credit.",
+              "links": [
+                {
+                  "label": "Payments",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/payments"
+                }
+              ]
+            },
+            {
+              "n": 14,
+              "area": "Shipping",
+              "job": "Offer a second carrier's rates at checkout",
+              "status": "ask",
+              "note": "Question 9 for Patrick: one carrier (UPS) was decided.",
+              "links": [
+                {
+                  "label": "Shipping",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/shipping"
+                }
+              ]
+            },
+            {
+              "n": 15,
+              "area": "Shipping",
+              "job": "Customer gives their own carrier account number",
+              "status": "not-yet",
+              "note": "An optional field. Question 10 for Patrick."
+            },
+            {
+              "n": 16,
+              "area": "Shipping",
+              "job": "Free pickup, marked ready for pickup and picked up",
+              "status": "shopify",
+              "note": "Local pickup.",
+              "links": [
+                {
+                  "label": "Shipping and pickup",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/shipping"
+                }
+              ]
+            },
+            {
+              "n": 17,
+              "area": "Shipping",
+              "job": "Quote shipping rates at checkout",
+              "status": "shopify",
+              "note": "Shopify's calculated rates replace the old ones; compare them before launch.",
+              "links": [
+                {
+                  "label": "Shipping",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/shipping"
+                }
+              ]
+            },
+            {
+              "n": 18,
+              "area": "Customers",
+              "job": "Customers sign in to order",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Customer accounts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/customer_accounts"
+                }
+              ]
+            },
+            {
+              "n": 19,
+              "area": "Customers",
+              "job": "Approve a reseller account by hand",
+              "status": "site",
+              "note": "The Open an account form emails the request; staff then add the customer in Shopify. Not on the live site yet.",
+              "links": [
+                {
+                  "label": "Open an account form",
+                  "page": "open-an-account"
+                },
+                {
+                  "label": "Customers",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/customers"
+                }
+              ]
+            },
+            {
+              "n": 20,
+              "area": "Customers",
+              "job": "Collect reseller details at sign-up",
+              "status": "site",
+              "note": "Business name, phone, address and resale ID. Not on the live site yet.",
+              "links": [
+                {
+                  "label": "Open an account form",
+                  "page": "open-an-account"
+                }
+              ]
+            },
+            {
+              "n": 21,
+              "area": "Customers",
+              "job": "Mark a customer tax exempt",
+              "status": "shopify",
+              "note": "On the customer's page.",
+              "links": [
+                {
+                  "label": "Customers",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/customers"
+                }
+              ]
+            },
+            {
+              "n": 22,
+              "area": "Customers",
+              "job": "Store credit: staff adjust it, refunds go to it, customers pay with it",
+              "status": "shopify",
+              "note": "On the customer's page. Balances move at the switch.",
+              "links": [
+                {
+                  "label": "Customers",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/customers"
+                }
+              ]
+            },
+            {
+              "n": 23,
+              "area": "Customers",
+              "job": "Group customers for pricing",
+              "status": "shopify",
+              "note": "Customer tags and segments.",
+              "links": [
+                {
+                  "label": "Segments",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/customers/segments"
+                }
+              ]
+            },
+            {
+              "n": 24,
+              "area": "Customers",
+              "job": "Automatic discount for loyalty-tier customers",
+              "status": "ask",
+              "note": "Question 7 for Patrick: we suggest it ends with the reward points.",
+              "links": [
+                {
+                  "label": "Discounts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
+                }
+              ]
+            },
+            {
+              "n": 25,
+              "area": "Customers",
+              "job": "Staff notes on a customer",
+              "status": "shopify",
+              "note": "Old notes move as customer notes.",
+              "links": [
+                {
+                  "label": "Customers",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/customers"
+                }
+              ]
+            },
+            {
+              "n": 26,
+              "area": "Customers",
+              "job": "See who is on the site right now",
+              "status": "shopify",
+              "note": "Live view.",
+              "links": [
+                {
+                  "label": "Live view",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/dashboards/live"
+                }
+              ]
+            },
+            {
+              "n": 27,
+              "area": "Quotes",
+              "job": "Receive a quote request with artwork and send the quote back",
+              "status": "site",
+              "note": "The Get a quote form emails the request; staff send the quote as a draft-order invoice.",
+              "links": [
+                {
+                  "label": "Get a quote form",
+                  "page": "get-a-quote"
+                },
+                {
+                  "label": "Draft orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/draft_orders"
+                }
+              ]
+            },
+            {
+              "n": 28,
+              "area": "Rewards",
+              "job": "Earn and spend reward points",
+              "status": "dropped",
+              "note": "Patrick dropped it. Question 8 for Patrick: what point holders get at the switch."
+            },
+            {
+              "n": 29,
+              "area": "Rewards",
+              "job": "Points for social shares and referrals",
+              "status": "dropped"
+            },
+            {
+              "n": 30,
+              "area": "Promotions and fees",
+              "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
+              "status": "not-yet",
+              "note": "Paid add-ons on products. Question 2 for Patrick: the amounts."
+            },
+            {
+              "n": 31,
+              "area": "Promotions and fees",
+              "job": "Coupons and cart discounts",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Discounts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
+                }
+              ]
+            },
+            {
+              "n": 32,
+              "area": "Promotions and fees",
+              "job": "Catalogue-wide price rules",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Discounts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
+                }
+              ]
+            },
+            {
+              "n": 33,
+              "area": "Catalogue",
+              "job": "Browse and buy products by category",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Products",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/products"
+                },
+                {
+                  "label": "Collections",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/collections"
+                }
+              ]
+            },
+            {
+              "n": 34,
+              "area": "Catalogue",
+              "job": "Custom-size products priced by size",
+              "status": "app",
+              "note": "The FormulaPrice app works out the price from width and height. Question 1 for Patrick: its paid plan.",
+              "links": [
+                {
+                  "label": "Apps",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                }
+              ]
+            },
+            {
+              "n": 35,
+              "area": "Catalogue",
+              "job": "Product options that change the price",
+              "status": "app",
+              "note": "Check the options on a sample of products.",
+              "links": [
+                {
+                  "label": "Products",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/products"
+                }
+              ]
+            },
+            {
+              "n": 36,
+              "area": "Catalogue",
+              "job": "Check an uploaded file before accepting it",
+              "status": "ask",
+              "note": "Question 11 for Patrick: we suggest leaving it out."
+            },
+            {
+              "n": 37,
+              "area": "Catalogue",
+              "job": "Send order details to the print floor automatically",
+              "status": "ask",
+              "note": "Question 11 for Patrick: we suggest leaving it out."
+            },
+            {
+              "n": 38,
+              "area": "Catalogue",
+              "job": "Customer reviews and ratings",
+              "status": "app",
+              "note": "Old approved reviews move to a reviews app.",
+              "links": [
+                {
+                  "label": "Apps",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                }
+              ]
+            },
+            {
+              "n": 39,
+              "area": "Catalogue",
+              "job": "Keep old web addresses working",
+              "status": "shopify",
+              "note": "Content, then Menus, then View URL redirects.",
+              "links": [
+                {
+                  "label": "Menus and redirects",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/content/menus"
+                }
+              ]
+            },
+            {
+              "n": 40,
+              "area": "Catalogue",
+              "job": "Search the catalogue and see what customers searched for",
+              "status": "shopify",
+              "note": "The new Products page has a search box; searches show in the reports.",
+              "links": [
+                {
+                  "label": "Products page",
+                  "page": "products"
+                },
+                {
+                  "label": "Reports",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/analytics/reports"
+                }
+              ]
+            },
+            {
+              "n": 41,
+              "area": "Catalogue",
+              "job": "Sitemap for search engines",
+              "status": "shopify",
+              "note": "Made automatically."
+            },
+            {
+              "n": 42,
+              "area": "Pages and forms",
+              "job": "Information pages: about, artwork help, FAQ, reprint policy, privacy, terms",
+              "status": "site",
+              "note": "On the new site; privacy and terms word for word.",
+              "links": [
+                {
+                  "label": "About",
+                  "page": "about"
+                },
+                {
+                  "label": "FAQ",
+                  "page": "faq"
+                },
+                {
+                  "label": "Shopify pages",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/pages"
+                }
+              ]
+            },
+            {
+              "n": 43,
+              "area": "Pages and forms",
+              "job": "Header announcement and reusable blocks",
+              "status": "shopify",
+              "note": "Theme sections. The turnaround and artwork notice is on the new site.",
+              "links": [
+                {
+                  "label": "Themes",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/themes"
+                }
+              ]
+            },
+            {
+              "n": 44,
+              "area": "Pages and forms",
+              "job": "Home page banner slideshow",
+              "status": "shopify",
+              "note": "Theme slideshow. The new site has a home banner.",
+              "links": [
+                {
+                  "label": "Themes",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/themes"
+                }
+              ]
+            },
+            {
+              "n": 45,
+              "area": "Pages and forms",
+              "job": "Forms: estimate request, samples, feedback",
+              "status": "site",
+              "note": "Each form emails support@flydigitalprint.com.",
+              "links": [
+                {
+                  "label": "Get a quote",
+                  "page": "get-a-quote"
+                },
+                {
+                  "label": "Samples",
+                  "page": "samples"
+                },
+                {
+                  "label": "Contact",
+                  "page": "contact"
+                }
+              ]
+            },
+            {
+              "n": 46,
+              "area": "Pages and forms",
+              "job": "Run a blog",
+              "status": "ask",
+              "note": "Question 12 for Patrick.",
+              "links": [
+                {
+                  "label": "Blog posts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/articles"
+                }
+              ]
+            },
+            {
+              "n": 47,
+              "area": "Pages and forms",
+              "job": "Cookie notice",
+              "status": "shopify",
+              "note": "Privacy banner.",
+              "links": [
+                {
+                  "label": "Customer privacy",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/privacy"
+                }
+              ]
+            },
+            {
+              "n": 48,
+              "area": "Pages and forms",
+              "job": "Live chat",
+              "status": "dropped"
+            },
+            {
+              "n": 49,
+              "area": "Pages and forms",
+              "job": "Pop-ups, widgets and push messages",
+              "status": "unused"
+            },
+            {
+              "n": 50,
+              "area": "Email",
+              "job": "The shop's branded emails",
+              "status": "shopify",
+              "note": "Email templates and their logo and colours.",
+              "links": [
+                {
+                  "label": "Notifications",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/notifications"
+                }
+              ]
+            },
+            {
+              "n": 51,
+              "area": "Email",
+              "job": "Order, invoice, shipment and refund emails",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Notifications",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/notifications"
+                }
+              ]
+            },
+            {
+              "n": 52,
+              "area": "Email",
+              "job": "Follow-up emails: after shipping, abandoned cart, review request",
+              "status": "shopify",
+              "note": "Shopify's own follow-up emails.",
+              "links": [
+                {
+                  "label": "Automations",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/marketing/automations"
+                }
+              ]
+            },
+            {
+              "n": 53,
+              "area": "Email",
+              "job": "Send emails from the shop's own domain",
+              "status": "shopify",
+              "note": "Set up the sending domain at the switch.",
+              "links": [
+                {
+                  "label": "Domains",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/domains"
+                }
+              ]
+            },
+            {
+              "n": 54,
+              "area": "Checkout",
+              "job": "One-step checkout",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Checkout",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/checkout"
+                }
+              ]
+            },
+            {
+              "n": 55,
+              "area": "Checkout",
+              "job": "Charge sales tax correctly",
+              "status": "shopify",
+              "note": "Check the tax rates before launch.",
+              "links": [
+                {
+                  "label": "Taxes",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/taxes"
+                }
+              ]
+            },
+            {
+              "n": 56,
+              "area": "Reports",
+              "job": "Sales, tax, refund, coupon, abandoned cart and search reports",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "Reports",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/analytics/reports"
+                }
+              ]
+            },
+            {
+              "n": 57,
+              "area": "Staff",
+              "job": "Staff sign-ins",
+              "status": "shopify",
+              "note": "Question 13 for Patrick: who needs one.",
+              "links": [
+                {
+                  "label": "Users",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/account"
+                }
+              ]
+            },
+            {
+              "n": 58,
+              "area": "Staff",
+              "job": "Import or export products and orders by file",
+              "status": "unused"
+            },
+            {
+              "n": 59,
+              "area": "Store",
+              "job": "Sell in US dollars",
+              "status": "shopify",
+              "links": [
+                {
+                  "label": "General settings",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/general"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

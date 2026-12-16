@@ -11,6 +11,8 @@ type Group = { title: string; note?: string; items: Item[] };
 type Channel = { kind: 'whatsapp' | 'wechat'; value: string; qr?: PhotoInput; message?: string };
 type Row = { label: string; value: string; day?: number };
 type SiteFile = { title: string; href?: string; format?: string; size?: string; note?: string };
+/** One job of the old store's backend (docs/parity.md row `n`), where it lives now, and links to open it. */
+type BackendJob = { n: number; area: string; job: string; status: 'shopify' | 'app' | 'site' | 'not-yet' | 'ask' | 'dropped' | 'unused'; note?: string; links?: { label: string; href?: string; page?: string }[] };
 type Section = {
   kind: string;
   variant?: string;
@@ -69,7 +71,11 @@ type Section = {
   /** #2391: a note for the owner only; preview and export show it, the published site leaves it out. */
   ownerNote?: boolean;
   date?: string;
+  /** Backend sections: the old store's backend jobs, grouped by area, and the words for each status. */
+  jobs?: BackendJob[];
+  statusLabels?: Record<BackendJob['status'], string>;
 };
+/** `role`: "privacy" (footer and form only), "detail" (reached from Products), "unlisted" (no link anywhere, no search engines, no sitemap). */
 type Page = { path: string; title: string; description: string; locale?: string; sections: Section[]; role?: string; review?: boolean };
 type Site = {
   name: string;
@@ -1914,6 +1920,48 @@ const fileHref = (href?: string): string | null => {
  * #1852: the owner's files to download (artwork templates, price lists). A file without a link shows "to add" and is
  * never a link. Styled inline on the messaging cards' classes, so other pages' CSS is unchanged.
  */
+/** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). */
+const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
+  const jobs = section.jobs ?? [];
+  const areas = [...new Set(jobs.map((j) => j.area))];
+  const words = section.statusLabels;
+  const counts = Object.entries(jobs.reduce<Record<string, number>>((all, j) => ({ ...all, [j.status]: (all[j.status] ?? 0) + 1 }), {}));
+  return (
+    <section id={section.id} className={band(section)}>
+      <div className="wrap">
+        <Heading section={section} level={ctx.level} />
+        <p>{counts.map(([status, count]) => `${words?.[status as BackendJob['status']] ?? status}: ${count}`).join(' · ')}</p>
+        {areas.map((area) => (
+          <div key={area} className="backend-area">
+            <Sub>{area}</Sub>
+            <ul className="channels" style={{ listStyle: 'none', padding: 0 }}>
+              {jobs.filter((j) => j.area === area).map((j) => (
+                <li key={j.n} className="channel" data-status={j.status}>
+                  <p style={{ fontWeight: 600, marginBottom: '.35rem' }}>{j.job}</p>
+                  <p className="tag" style={{ marginBottom: '.5rem' }}>{words?.[j.status] ?? j.status}</p>
+                  {j.note && <p>{j.note}</p>}
+                  {j.links?.length ? (
+                    <p style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', marginBottom: 0 }}>
+                      {j.links.map((l) => {
+                        // A page of this site, or a page in the Shopify admin (https only), opened in a new tab.
+                        const out = l.href && /^https:\/\//.test(l.href) ? l.href : '';
+                        if (!out && l.page === undefined) return null;
+                        return (
+                          <a key={l.label} className="btn btn-outline btn-small" href={out || ctx.href(l.page!)} {...(out ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+                        );
+                      })}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
 const Downloads = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const root = useContext(SiteRoot);
   const words = section.fileLabels ?? { download: 'Download', toAdd: 'File to add' };
@@ -1987,6 +2035,7 @@ const SectionView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     case 'checkin': return <CheckIn section={section} ctx={ctx} />;
     case 'blessing': return <Blessing section={section} ctx={ctx} />;
     case 'downloads': return <Downloads section={section} ctx={ctx} />;
+    case 'backend': return <Backend section={section} ctx={ctx} />;
     case 'note':
       return (
         <section className="wrap">
@@ -2069,7 +2118,8 @@ export const App = ({ path }: { path: string }) => {
   const sameLocale = site.pages.filter((p) => (p.locale ?? site.language) === locale);
   // The privacy notice is linked from the footer and the contact form, not the main menu.
   // A print shop's category pages (role "detail", flag print_category_pages) are reached from the Products page, not the menu.
-  const menuPages = sameLocale.filter((p) => p.role !== 'privacy' && p.role !== 'detail');
+  // An unlisted page (role "unlisted") is linked from nowhere: not the menu, not the footer.
+  const menuPages = sameLocale.filter((p) => p.role !== 'privacy' && p.role !== 'detail' && p.role !== 'unlisted');
   const privacy = sameLocale.find((p) => p.role === 'privacy')?.path;
   const others = [...new Set(site.pages.map((p) => p.locale ?? site.language))].filter((l) => l !== locale);
   // A page's translations live under their locale's prefix: "zh" is the Chinese home, "zh/menu" the Chinese menu; "en/" the
@@ -2181,7 +2231,7 @@ export const App = ({ path }: { path: string }) => {
             <PhotoCredits site={site} labels={labels} />
           </div>
           <div className="footer-links">
-            {sameLocale.map((p) => <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>)}
+            {sameLocale.filter((p) => p.role !== 'unlisted').map((p) => <a key={p.path} href={href(p.path)} aria-current={p.path === page.path ? 'page' : undefined}>{p.title}</a>)}
           </div>
           {site.badge && <p className="footer-badge">{labels.badge}</p>}
         </div>
