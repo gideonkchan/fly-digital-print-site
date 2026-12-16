@@ -4942,11 +4942,15 @@
               "area": "Orders",
               "job": "Print an order from the admin",
               "status": "shopify",
-              "note": "An order-printing app covers it.",
+              "note": "Print from the order page; no app needed. Print templates are under Shipping and delivery.",
               "links": [
                 {
                   "label": "Orders",
                   "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                },
+                {
+                  "label": "Shipping and delivery",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/shipping"
                 }
               ]
             },
@@ -5011,7 +5015,7 @@
               "area": "Shipping",
               "job": "Offer a second carrier's rates at checkout",
               "status": "ask",
-              "note": "One carrier (UPS) was decided; Patrick to confirm.",
+              "note": "One carrier's rates was decided; Patrick to confirm.",
               "links": [
                 {
                   "label": "Shipping",
@@ -5194,7 +5198,7 @@
               "area": "Rewards",
               "job": "Earn and spend reward points",
               "status": "dropped",
-              "note": "Patrick dropped it. Still to agree: what point holders get at the switch."
+              "note": "Patrick dropped it. Points end at the switch, and holders get notice a few weeks before (decided 8 Dec)."
             },
             {
               "n": 29,
@@ -5307,7 +5311,7 @@
               "area": "Catalogue",
               "job": "Keep old web addresses working",
               "status": "site",
-              "note": "When the domain moves, the old store's addresses send visitors to the matching pages of this site. Shopify's URL redirects (under Menus) cover only addresses on the Shopify store.",
+              "note": "Planned, not set up yet: each old address is mapped to a page of this site, and the redirects are set up when the domain moves. Shopify's URL redirects (under Menus) cover only addresses on the Shopify store.",
               "links": [
                 {
                   "label": "URL redirects (Menus)",
