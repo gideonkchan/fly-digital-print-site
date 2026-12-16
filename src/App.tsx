@@ -416,7 +416,7 @@ export const RESELLER_FIELDS: [string, string, string, boolean][] = [
   ['reseller_region', 'resellerRegion', 'State or province', true],
   ['reseller_postcode', 'resellerPostcode', 'Zip or postal code', true],
   ['reseller_country', 'resellerCountry', 'Country (optional)', false],
-  ['reseller_id', 'resellerId', 'Resale certificate, tax ID or license number (any document listed above)', true],
+  ['reseller_id', 'resellerId', 'Resale certificate, state sales tax ID, reseller ID or license number (any document listed above, not a Social Security number)', true],
   ['reseller_type', 'resellerType', 'Type of business, such as sign shop, print broker or agency (optional)', false],
   ['reseller_website', 'resellerWebsite', 'Website (optional)', false],
 ];
