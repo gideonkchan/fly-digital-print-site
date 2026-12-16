@@ -30,7 +30,7 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 - **Stage emails:** moving an order through stages doesn't email the customer yet; that needs an app.
 - **Due date at checkout:** customers can't choose a due date yet; staff set it on the order.
 - **The customer's own carrier account:** no checkout field yet (Ask 8 in [parity.md](parity.md)).
-- **Reseller sign-up form:** no form yet collects a reseller's business details for him to approve (rows 19 and 20 in [parity.md](parity.md)). Today resellers can only write in through the Contact form.
+- **Reseller sign-up form:** no form yet collects a reseller's business details for him to approve (rows 19 and 20 in [parity.md](parity.md)). Until then, resellers reach him through the Contact, quote or sample forms, or by phone or email.
 - **Upload file check and the print-floor feed:** left out unless Patrick asks.
 - **Settings tab on his live Midas project:** shown on staging only for now.
 - **"Order online" links:** none yet. A product gets one once it is Active in his store and its handle is added to `shop.live` in `src/site.json` (see [shop-links.md](shop-links.md)).
