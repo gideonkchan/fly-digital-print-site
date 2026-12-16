@@ -137,7 +137,14 @@
     "searchNone": "Nothing matches. Ask us for a quote and we will find it.",
     "searchOne": "match",
     "searchMany": "matches",
-    "searchFirst": "showing the first"
+    "searchFirst": "showing the first",
+    "resellerLegend": "Your business",
+    "resellerHeading": "Reseller account request",
+    "resellerNotes": "Notes",
+    "resellerNotesLabel": "Anything else we should know (optional)",
+    "resellerInvalid": "Please fill in the business name, phone, address and resale ID, and check the phone number.",
+    "resellerSent": "Thank you. Fly Digital Print has your account request and will reply by email or phone once it has checked your resale ID.",
+    "formEmailSubjectReseller": "Reseller account request"
   },
   "pages": [
     {
@@ -4714,6 +4721,49 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "path": "open-an-account",
+      "title": "Open an account",
+      "description": "Ask Fly Digital Print for a reseller account. Trade only.",
+      "sections": [
+        {
+          "kind": "contact",
+          "variant": "form",
+          "heading": "Open a reseller account",
+          "body": "Fly Digital Print sells to the trade only. Send your business details and your resale ID, and Fly Digital Print will reply once it has checked them. California businesses need a California resale certificate. Businesses in other states can give a wholesale ID, state sales tax ID, reseller ID number, wholesale license, or business license and DBA. Businesses in Canada can give a vendor registration number or a Canada uniform sale and use tax certificate.",
+          "items": [
+            {
+              "icon": "phone",
+              "title": "Phone",
+              "text": "626.448.7000",
+              "cta": {
+                "label": "Call 626.448.7000",
+                "page": "",
+                "href": "tel:+16264487000"
+              }
+            },
+            {
+              "icon": "mail",
+              "title": "Email",
+              "text": "support@flydigitalprint.com",
+              "cta": {
+                "label": "Email support@flydigitalprint.com",
+                "page": "",
+                "href": "mailto:"
+              }
+            }
+          ],
+          "reseller": true,
+          "collection": {
+            "heading": "Your details",
+            "lines": [
+              "Fly Digital Print reads what you send here, to answer you.",
+              "It is kept for up to a year, then deleted."
+            ]
+          }
         }
       ]
     },

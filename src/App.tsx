@@ -55,6 +55,8 @@ type Section = {
   quote?: { artwork?: boolean; fields?: { products?: string[] } };
   /** Contact sections: a print shop's sample request; `address` adds the business name, phone and mailing address fields and posts `_kind=sample` (flag print_sample_fields; gap G10 on #2076). */
   sample?: { address?: boolean };
+  /** Contact sections: a trade shop's reseller account request (parity rows 19 and 20). The business details are folded into the message as "label: answer" lines, so the form posts as a plain message and needs nothing new on the forms server. */
+  reseller?: boolean;
   /** Contact sections: `phone_or_email` adds a phone field, and a visitor may leave a phone instead of an email (flags tutoring_theme, trades_theme; #1665). */
   contact?: 'phone_or_email';
   /** Contact sections: a "keep this private" checkbox, off by default, posting `_private=1` (a church's prayer request, A-T1 3a; flag church_theme). */
@@ -404,11 +406,45 @@ const mailDraft = (to: string, subject: string, data: FormData, labels: Record<s
 };
 
 /** `booking` turns the form into a booking request (flag booking_requests): a date and time, and party size when asked. `rsvp` turns it into a wedding RSVP (flag wedding_theme): yes or no, guests, and a meal note when asked. `quote` makes it a print quote request; with `artwork` it takes up to three files (T-1), and every refusal says to email the artwork instead. `contact="phone_or_email"` adds a phone field: a phone or an email is enough, and a typed email must still be valid (#1665). */
-const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
+/** A reseller account request's fields: form name, label key, fallback label, required. The answers become the message's first lines. */
+export const RESELLER_FIELDS: [string, string, string, boolean][] = [
+  ['reseller_business', 'resellerBusiness', 'Business name', true],
+  ['reseller_phone', 'resellerPhone', 'Phone', true],
+  ['reseller_street', 'resellerStreet', 'Street address', true],
+  ['reseller_city', 'resellerCity', 'City', true],
+  ['reseller_region', 'resellerRegion', 'State or province', true],
+  ['reseller_postcode', 'resellerPostcode', 'Zip or postal code', true],
+  ['reseller_country', 'resellerCountry', 'Country (optional)', false],
+  ['reseller_id', 'resellerId', 'Resale certificate or reseller ID number', true],
+  ['reseller_type', 'resellerType', 'Type of business (sign shop, print broker, agency and so on)', false],
+  ['reseller_website', 'resellerWebsite', 'Website (optional)', false],
+];
+/** The notes box on a reseller request is shorter, so the folded message stays inside the server's 5,000 characters. */
+export const RESELLER_NOTES_MAX = 3000;
+/** Folds a reseller request's answers into one message ("label: answer" lines, then the notes), or null when a required answer is missing. */
+export const resellerMessage = (get: (name: string) => string, labels: Record<string, string>): string | null => {
+  const lines: string[] = [];
+  for (const [name, key, fallback, required] of RESELLER_FIELDS) {
+    const value = get(name).trim().replace(/\s+/g, ' ');
+    if (!value) {
+      if (required) return null;
+      continue;
+    }
+    lines.push(`${(labels[key] ?? fallback).replace(/\s*\(.*\)\s*$/, '')}: ${value}`);
+  }
+  const phone = get('reseller_phone').trim();
+  if (!/^[0-9+\-(). ]+$/.test(phone) || phone.replace(/\D/g, '').length < 7 || phone.replace(/\D/g, '').length > 20) return null;
+  const notes = get('message').trim().slice(0, RESELLER_NOTES_MAX);
+  return [labels.resellerHeading ?? 'Reseller account request', ...lines, ...(notes ? ['', `${labels.resellerNotes ?? 'Notes'}:`, notes] : [])].join('\n');
+};
+
+const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, reseller, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; reseller?: boolean; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
   const phoneForm = contact === 'phone_or_email';
   const job = quote?.fields;
   // A print sample request with the shipping fields (flag print_sample_fields, gap G10 on #2076).
   const ship = Boolean(sample?.address) && !quote;
+  // A reseller account request: a plain message whose first lines are the business details (see resellerMessage).
+  const signup = Boolean(reseller) && !quote && !ship && !booking && !rsvp && !consultation && contact !== 'phone_or_email';
   // A consultation topic only (A-T28): never on a booking, RSVP, quote or sample form.
   const topic = consultation && !booking && !rsvp && !quote && !ship ? consultation : undefined;
   const [attending, setAttending] = useState('');
@@ -553,6 +589,12 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
       const post = text('sample_postcode');
       if (!text('sample_street') || !text('sample_city') || (post && !/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(post)) || !telOk) return setError(labels.sampleInvalid ?? labels.formInvalid ?? '');
     }
+    if (signup) {
+      const folded = resellerMessage((k) => String(data.get(k) ?? ''), labels);
+      if (!folded) return setError(labels.resellerInvalid ?? labels.formInvalid ?? '');
+      for (const [name] of RESELLER_FIELDS) data.delete(name);
+      data.set('message', folded);
+    }
     const hasJob = Boolean(job && (String(data.get('quote_product') ?? '').trim() || String(data.get('quote_quantity') ?? '').trim()));
     if (!booking && !rsvp && !hasJob && !String(data.get('message') ?? '').trim()) return setError(labels.formMessageRequired ?? labels.formInvalid ?? '');
     if (quote?.artwork) {
@@ -567,7 +609,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
     const draft = () =>
       mailDraft(
         mailTo,
-        (quote ? labels.formEmailSubjectQuote : ship ? labels.formEmailSubjectSample : labels.formEmailSubject) ?? (quote ? 'Quote request' : ship ? 'Sample request' : 'Message from the website'),
+        (quote ? labels.formEmailSubjectQuote : ship ? labels.formEmailSubjectSample : signup ? labels.formEmailSubjectReseller : labels.formEmailSubject) ?? (quote ? 'Quote request' : ship ? 'Sample request' : signup ? 'Reseller account request' : 'Message from the website'),
         data,
         labels,
         job ? labels.quoteNotes ?? 'Notes' : ship ? labels.sampleNotes ?? 'Notes' : labels.formMessage ?? 'Message',
@@ -659,7 +701,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
         <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
       </div>
     );
-  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : labels.formSent}</p>;
+  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : signup ? labels.resellerSent ?? labels.formSent : labels.formSent}</p>;
   if (state === 'demo') return <p role="status" className="notice">{labels.formMock}</p>;
   return (
     <form key={formKey} onSubmit={submit} noValidate className="form">
@@ -733,10 +775,18 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, conta
           </fieldset>
         </>
       )}
+      {signup && (
+        <fieldset data-reseller="">
+          <legend>{labels.resellerLegend ?? 'Your business'}</legend>
+          {RESELLER_FIELDS.map(([name, key, fallback, required]) => (
+            <label key={name}>{labels[key] ?? fallback}<input name={name} maxLength={name === 'reseller_postcode' ? 20 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
+          ))}
+        </fieldset>
+      )}
       {topic ? (
         <label>{topic.topicLabel}<input name="message" maxLength={topic.topicMax} autoComplete="off" /></label>
       ) : (
-        <label>{job ? labels.quoteNotes ?? labels.formMessage : ship ? labels.sampleNotes ?? labels.formMessage : booking ? labels.bookingNote ?? labels.formMessage : rsvp ? labels.rsvpNote ?? labels.formMessage : labels.formMessage}<textarea name="message" rows={booking || rsvp ? 3 : 4} maxLength={5000} defaultValue={rsvp ? saved?.data?.message : undefined} /></label>
+        <label>{job ? labels.quoteNotes ?? labels.formMessage : ship ? labels.sampleNotes ?? labels.formMessage : signup ? labels.resellerNotesLabel ?? labels.formMessage : booking ? labels.bookingNote ?? labels.formMessage : rsvp ? labels.rsvpNote ?? labels.formMessage : labels.formMessage}<textarea name="message" rows={booking || rsvp ? 3 : 4} maxLength={signup ? RESELLER_NOTES_MAX : 5000} defaultValue={rsvp ? saved?.data?.message : undefined} /></label>
       )}
       {privateChoice && !booking && !rsvp && !quote && (
         <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input type="checkbox" name="_private" value="1" style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0, padding: 0, accentColor: 'var(--primary)' }} />{privateChoice.label}</label>
@@ -1733,7 +1783,7 @@ const Contact = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
         )}
       </div>
       <div className="panel reveal">
-        <ContactForm labels={ctx.labels} page={ctx.page} locale={ctx.locale} booking={section.booking} rsvp={section.rsvp} quote={section.quote} sample={section.sample} contact={section.contact} collection={section.collection} privateChoice={section.privateChoice} consultation={section.consultation} />
+        <ContactForm labels={ctx.labels} page={ctx.page} locale={ctx.locale} booking={section.booking} rsvp={section.rsvp} quote={section.quote} sample={section.sample} reseller={section.reseller} contact={section.contact} collection={section.collection} privateChoice={section.privateChoice} consultation={section.consultation} />
         {ctx.privacy && ctx.labels.formPrivacy && <p className="small form-note"><a href={ctx.href(ctx.privacy)}>{ctx.labels.formPrivacy}</a></p>}
       </div>
     </div>
