@@ -1966,6 +1966,8 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const justSignedIn = useRef(false);
   // The accepted session, so the page can sign out by itself when Midas's session ends (its signed `e`, in seconds).
   const live = useRef('');
+  // For a session opened in this tab: its end by this computer's clock (expiresInSeconds), so a clock that runs fast or slow can't move it.
+  const localEnds = useRef(0);
   const call = async (endpoint: string, method: string, path: string, body?: unknown, auth = '') => {
     const preview = previewTokenOfPage();
     const res = await fetch(`${endpoint}${path}`, {
@@ -1978,6 +1980,7 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   };
   const signOut = (message = '') => {
     live.current = '';
+    localEnds.current = 0;
     const endpoint = siteDataSettings()?.endpoint;
     if (endpoint) writeBackendSession(endpoint, '');
     focusCode.current = true;
@@ -2028,11 +2031,13 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   }, []);
   useEffect(() => {
     if (phase !== 'in') return;
-    let ends = 0;
-    try {
-      ends = Number((JSON.parse(atob(live.current.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/'))) as { e?: unknown }).e) * 1000;
-    } catch {
-      return;
+    let ends = localEnds.current;
+    if (!ends) {
+      try {
+        ends = Number((JSON.parse(atob(live.current.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/'))) as { e?: unknown }).e) * 1000;
+      } catch {
+        return;
+      }
     }
     if (!Number.isFinite(ends) || ends <= 0) return;
     // A timer can't wait past about 24.8 days; a session lasts hours, so the cap only guards a bad value.
@@ -2043,10 +2048,15 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     };
     document.addEventListener('visibilitychange', back);
     window.addEventListener('focus', back);
+    window.addEventListener('pageshow', back);
+    // A computer that wakes with this tab already in front sends neither event: a coarse check covers it.
+    const every = setInterval(back, 30_000);
     return () => {
       clearTimeout(timer);
+      clearInterval(every);
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('focus', back);
+      window.removeEventListener('pageshow', back);
     };
   }, [phase]);
   useEffect(() => {
@@ -2066,7 +2076,12 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       (ts) => {
         if (active && box.current) widget.current = ts.render(box.current, { sitekey: settings.turnstile, language: locale, callback: setToken, 'expired-callback': () => setToken('') });
       },
-      () => active && setError(labels.backendFailed ?? ''),
+      () => {
+        // The check could not load: it is dropped, so the form is not left asking for a box that never appears.
+        if (!active) return;
+        setNeedCheck(false);
+        setError(labels.backendFailed ?? '');
+      },
     );
     return () => {
       active = false;
@@ -2094,6 +2109,8 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
         setToken('');
         setNeedCheck(false);
         accepted = true;
+        const seconds = Number(out.json.expiresInSeconds);
+        localEnds.current = Number.isFinite(seconds) && seconds > 0 ? Date.now() + seconds * 1000 : 0;
         writeBackendSession(settings.endpoint, fresh);
         form.reset();
         justSignedIn.current = true;
@@ -2128,20 +2145,21 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       <section id={section.id} className={band(section)}>
         <div className="wrap wrap-narrow">
           {section.heading && <Heading section={section} level={ctx.level} />}
-          <p role="status" className="para">{status}</p>
+          <p id={`${section.id ?? 'backend'}-status`} role="status" className="para">{status}</p>
           {phase === 'out' && (
             <form onSubmit={signIn} method="post" noValidate className="form">
               <p className="para">{labels.backendSignInHelp}</p>
               <fieldset disabled={!ready} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: 'contents' }}>
-                <label>{labels.backendCode}<input ref={codeInput} name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} /></label>
+                <label>{labels.backendCode}<input ref={codeInput} name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} aria-describedby={notice ? `${section.id ?? 'backend'}-status` : undefined} /></label>
                 {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
                 {error && <p role="alert" className="form-error">{error}</p>}
                 <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
                 {retry && settings && (
                   <button type="button" className="btn btn-outline" disabled={sending} onClick={() => {
                     const kept = readBackendSession(settings.endpoint);
-                    if (kept) confirm(settings.endpoint, kept);
-                    else setRetry(false);
+                    if (!kept) return setRetry(false);
+                    justSignedIn.current = true;
+                    confirm(settings.endpoint, kept);
                   }}>{labels.backendRetry ?? 'Try again'}</button>
                 )}
               </fieldset>
