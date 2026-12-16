@@ -4843,7 +4843,7 @@
               "area": "Orders",
               "job": "Look up past orders and their history",
               "status": "shopify",
-              "note": "Old orders move to the new store at the switch.",
+              "note": "The last 24 months of orders move to the new store at the switch.",
               "links": [
                 {
                   "label": "Orders",
@@ -5151,7 +5151,7 @@
               "area": "Customers",
               "job": "Staff notes on a customer",
               "status": "shopify",
-              "note": "Old notes move as customer notes.",
+              "note": "Still to do: move the old notes as customer notes (not in the move plan yet).",
               "links": [
                 {
                   "label": "Customers",
@@ -5294,7 +5294,7 @@
               "area": "Catalogue",
               "job": "Customer reviews and ratings",
               "status": "app",
-              "note": "Old approved reviews move to a reviews app.",
+              "note": "Still to do: choose a reviews app and move the approved reviews.",
               "links": [
                 {
                   "label": "Apps",
@@ -5306,11 +5306,11 @@
               "n": 39,
               "area": "Catalogue",
               "job": "Keep old web addresses working",
-              "status": "shopify",
-              "note": "Content, then Menus, then View URL redirects.",
+              "status": "site",
+              "note": "When the domain moves, the old store's addresses send visitors to the matching pages of this site. Shopify's URL redirects (under Menus) cover only addresses on the Shopify store.",
               "links": [
                 {
-                  "label": "Menus and redirects",
+                  "label": "URL redirects (Menus)",
                   "href": "https://admin.shopify.com/store/jk8019-7e/content/menus"
                 }
               ]
@@ -5320,7 +5320,7 @@
               "area": "Catalogue",
               "job": "Search the catalogue and see what customers searched for",
               "status": "shopify",
-              "note": "The new Products page has a search box; searches show in the reports.",
+              "note": "The new Products page has its own search box, which Shopify doesn't count. Searches on the Shopify store show in Shopify's reports.",
               "links": [
                 {
                   "label": "Products page",
@@ -5336,15 +5336,15 @@
               "n": 41,
               "area": "Catalogue",
               "job": "Sitemap for search engines",
-              "status": "shopify",
-              "note": "Made automatically, so there is no admin page for it."
+              "status": "site",
+              "note": "This site writes its own sitemap once it is open to search engines, and Shopify makes one for the store automatically. Neither has an admin page."
             },
             {
               "n": 42,
               "area": "Pages and forms",
-              "job": "Information pages: about, artwork help, FAQ, reprint policy, privacy, terms",
+              "job": "Information pages: about, artwork help, FAQs, reprint policy, privacy, terms, sample request, newsletter, loyalty page, error page",
               "status": "site",
-              "note": "On the new site; privacy and terms word for word.",
+              "note": "On the new site, with privacy and terms word for word. Sample requests use the Samples form. There is no newsletter sign-up on the new site, and the loyalty page goes with the reward points.",
               "links": [
                 {
                   "label": "About",
@@ -5353,6 +5353,22 @@
                 {
                   "label": "FAQ",
                   "page": "faq"
+                },
+                {
+                  "label": "Artwork help",
+                  "page": "artwork-setup"
+                },
+                {
+                  "label": "Reprint policy",
+                  "page": "reprint-policy"
+                },
+                {
+                  "label": "Privacy",
+                  "page": "privacy-policy"
+                },
+                {
+                  "label": "Terms",
+                  "page": "terms-and-conditions"
                 },
                 {
                   "label": "Shopify pages",
