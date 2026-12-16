@@ -1948,10 +1948,17 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const [phase, setPhase] = useState<'out' | 'checking' | 'in' | 'notset'>('out');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  // A neutral line (signed out, sign-in ended), shown as a status, never as an error on the field.
+  const [notice, setNotice] = useState('');
+  // False until hydrated: the prerendered form is disabled, so a submit before the script runs can't put the code in the URL.
+  const [ready, setReady] = useState(false);
   const [needCheck, setNeedCheck] = useState(false);
   const [token, setToken] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
+  const codeInput = useRef<HTMLInputElement>(null);
+  // Set when the page goes back to the form after a sign-out, an ended session or a refused check: the code field takes focus.
+  const focusCode = useRef(false);
   // After a sign-in (not a restored session on load), the signed-in line takes focus so a screen reader hears the change.
   const signedLine = useRef<HTMLParagraphElement>(null);
   const justSignedIn = useRef(false);
@@ -1971,8 +1978,10 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     live.current = '';
     const endpoint = siteDataSettings()?.endpoint;
     if (endpoint) writeBackendSession(endpoint, '');
+    focusCode.current = true;
     setPhase('out');
-    setError(message);
+    setError('');
+    setNotice(message);
   };
   // Midas answers an admin-only read only for a live admin session: a session opened with an older code, an usher's or
   // an ended one is refused, and the page goes back to the sign-in form.
@@ -1987,15 +1996,22 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       justSignedIn.current = false;
       // Only a refused session is forgotten; a busy or failing Midas keeps it, so a retry needs no new code.
       if (out.status === 401 || out.status === 403) writeBackendSession(endpoint, '');
+      focusCode.current = true;
       setPhase('out');
-      setError(out.status === 401 ? labels.backendEnded ?? '' : out.status === 403 ? labels.backendNotAdmin ?? '' : out.status === 429 ? labels.backendRateLimited ?? '' : labels.backendFailed ?? '');
+      if (out.status === 401) {
+        setError('');
+        setNotice(labels.backendEnded ?? '');
+      } else setError(out.status === 403 ? labels.backendNotAdmin ?? '' : out.status === 429 ? labels.backendRateLimited ?? '' : labels.backendFailed ?? '');
     } catch {
       // Offline or Midas unreachable: the session is kept, so a retry needs no new sign-in.
+      justSignedIn.current = false;
+      focusCode.current = true;
       setPhase('out');
       setError(labels.backendFailed ?? '');
     }
   };
   useEffect(() => {
+    setReady(true);
     const found = siteDataSettings();
     setSettings(found);
     if (!found) return setPhase('notset');
@@ -2015,6 +2031,11 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     // A timer can't wait past about 24.8 days; a session lasts hours, so the cap only guards a bad value.
     const timer = setTimeout(() => signOut(labels.backendEnded ?? ''), Math.min(Math.max(ends - Date.now(), 0), 2_000_000_000));
     return () => clearTimeout(timer);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'out' || !focusCode.current) return;
+    focusCode.current = false;
+    codeInput.current?.focus();
   }, [phase]);
   useEffect(() => {
     if (phase !== 'in' || !justSignedIn.current) return;
@@ -2042,11 +2063,16 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     if (!code) return setError(labels.backendWrongCode ?? '');
     if (needCheck && settings.turnstile && !token) return setError(labels.backendCaptcha ?? '');
     setError('');
+    setNotice('');
     setSending(true);
     try {
       const out = await call(settings.endpoint, 'POST', '/session', { code, 'cf-turnstile-response': token });
       const fresh = typeof out.json.token === 'string' ? out.json.token : '';
       if (out.ok && fresh && out.json.role === 'admin') {
+        // The check's box leaves the page with the form: its widget goes too, so a later sign-in draws a fresh one.
+        if (widget.current) (window as unknown as { turnstile?: Turnstile }).turnstile?.remove?.(widget.current);
+        widget.current = undefined;
+        setToken('');
         setNeedCheck(false);
         writeBackendSession(settings.endpoint, fresh);
         form.reset();
@@ -2073,22 +2099,23 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
       (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widget.current);
     }
   };
+  // One status line, mounted while the form side shows, so a change of its text is announced.
+  const status = phase === 'notset' ? labels.backendNotSet : phase === 'checking' ? labels.backendChecking : notice;
   if (phase !== 'in')
     return (
       <section id={section.id} className={band(section)}>
         <div className="wrap wrap-narrow">
           {section.heading && <Heading section={section} level={ctx.level} />}
-          {phase === 'notset' ? (
-            <p role="status" className="notice">{labels.backendNotSet}</p>
-          ) : phase === 'checking' ? (
-            <p role="status" className="notice">{labels.backendChecking}</p>
-          ) : (
-            <form onSubmit={signIn} noValidate className="form">
+          <p role="status" className={status ? 'notice' : undefined}>{status}</p>
+          {phase === 'out' && (
+            <form onSubmit={signIn} method="post" noValidate className="form">
               <p className="para">{labels.backendSignInHelp}</p>
-              <label>{labels.backendCode}<input name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} /></label>
-              {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
-              {error && <p role="alert" className="form-error">{error}</p>}
-              <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
+              <fieldset disabled={!ready} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: 'contents' }}>
+                <label>{labels.backendCode}<input ref={codeInput} name="admin_code" type="password" autoComplete="current-password" maxLength={64} aria-invalid={Boolean(error)} /></label>
+                {needCheck && settings?.turnstile && <div ref={box} className="form-check" />}
+                {error && <p role="alert" className="form-error">{error}</p>}
+                <button className="btn btn-primary" disabled={sending}>{sending ? labels.backendSigningIn ?? labels.backendSignIn : labels.backendSignIn}</button>
+              </fieldset>
             </form>
           )}
         </div>
