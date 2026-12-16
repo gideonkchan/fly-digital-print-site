@@ -423,24 +423,40 @@ export const RESELLER_FIELDS: [string, string, string, boolean][] = [
 export const RESELLER_NOTES_MAX = 3000;
 /** The forms server's limit on a message. */
 const RESELLER_MESSAGE_MAX = 5000;
-/** Folds a reseller request's answers into one message ("label: answer" lines, then the notes), or null when a required answer is missing. */
-export const resellerMessage = (get: (name: string) => string, labels: Record<string, string>): string | null => {
-  const lines: string[] = [];
-  for (const [name, key, fallback, required] of RESELLER_FIELDS) {
-    const value = get(name).trim().replace(/\s+/g, ' ');
-    if (!value) {
-      if (required) return null;
-      continue;
-    }
-    lines.push(`${(labels[key] ?? fallback).replace(/\s*\(.*\)\s*$/, '')}: ${value}`);
-  }
+/** The reseller fields that are missing or wrong: empty required answers, and a phone the server would refuse (same rule as phoneOf in core/src/forms.ts). */
+export const resellerProblems = (get: (name: string) => string): string[] => {
+  const bad = RESELLER_FIELDS.filter(([name, , , required]) => required && !get(name).trim()).map(([name]) => name);
   const phone = get('reseller_phone').trim();
-  if (!/^[0-9+\-(). ]+$/.test(phone) || phone.replace(/\D/g, '').length < 7 || phone.replace(/\D/g, '').length > 20) return null;
-  const head = [labels.resellerHeading ?? 'Reseller account request', ...lines, '', `${labels.resellerNotes ?? 'Notes'}:`].join('\n');
-  // The server allows 5,000 characters; a multipart post may turn each line break into two, so keep a margin.
-  const room = RESELLER_MESSAGE_MAX - head.length - 2 * (lines.length + 4) - 20;
-  const notes = get('message').trim().slice(0, Math.max(0, Math.min(RESELLER_NOTES_MAX, room)));
-  return notes ? `${head}\n${notes}` : head.slice(0, head.length - `\n\n${labels.resellerNotes ?? 'Notes'}:`.length);
+  const digits = phone.replace(/\D/g, '').length;
+  if (phone && (!/^[0-9+\-(). ]+$/.test(phone) || digits < 7 || digits > 20)) bad.push('reseller_phone');
+  return bad;
+};
+/** A message's length as a multipart post sends it, where each line break becomes two characters. */
+const sentLength = (text: string) => text.length + (text.match(/\n/g)?.length ?? 0);
+/** A field's label without its trailing "(optional)" or other parenthetical, for the message and the error line. */
+const resellerLabel = (labels: Record<string, string>, key: string, fallback: string) => (labels[key] ?? fallback).replace(/\s*\(.*\)\s*$/, '');
+/** Folds a reseller request's answers into one message ("label: answer" lines, then the notes), or null when resellerProblems finds any. */
+export const resellerMessage = (get: (name: string) => string, labels: Record<string, string>): string | null => {
+  if (resellerProblems(get).length) return null;
+  const lines: string[] = [];
+  for (const [name, key, fallback] of RESELLER_FIELDS) {
+    const value = get(name).trim().replace(/\s+/g, ' ');
+    if (value) lines.push(`${resellerLabel(labels, key, fallback)}: ${value}`);
+  }
+  const head = [labels.resellerHeading ?? 'Reseller account request', ...lines].join('\n');
+  const notesHead = `\n\n${labels.resellerNotes ?? 'Notes'}:\n`;
+  // The server allows 5,000 characters, counted as sent: the notes are cut so the whole message fits, with a margin.
+  const room = RESELLER_MESSAGE_MAX - sentLength(head + notesHead) - 20;
+  let used = 0;
+  let notes = '';
+  for (const ch of get('message').replace(/\r\n?/g, '\n').trim().slice(0, RESELLER_NOTES_MAX)) {
+    const size = ch === '\n' ? 2 : ch.length;
+    if (used + size > room) break;
+    used += size;
+    notes += ch;
+  }
+  notes = notes.trim();
+  return notes ? `${head}${notesHead}${notes}` : head;
 };
 
 const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, reseller, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; reseller?: boolean; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
@@ -455,6 +471,8 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
   const [attending, setAttending] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'demo'>('idle');
   const [error, setError] = useState('');
+  // The reseller fields that were missing or wrong at the last send, marked aria-invalid (and the email is not).
+  const [resellerBad, setResellerBad] = useState<string[]>([]);
   const [settings, setSettings] = useState<{ endpoint: string; turnstile: string; siteData?: boolean } | null>(null);
   // Email fallback (see mailDraft): only for a plain, quote or sample form whose site names a real address.
   const mailTo = !booking && !rsvp && labels.formEmailTo && PLAIN_EMAIL.test(labels.formEmailTo.trim()) ? labels.formEmailTo.trim() : '';
@@ -595,7 +613,16 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
       if (!text('sample_street') || !text('sample_city') || (post && !/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(post)) || !telOk) return setError(labels.sampleInvalid ?? labels.formInvalid ?? '');
     }
     if (signup) {
-      const folded = resellerMessage((k) => String(data.get(k) ?? ''), labels);
+      const read = (k: string) => String(data.get(k) ?? '');
+      const bad = resellerProblems(read);
+      setResellerBad(bad);
+      if (bad.length) {
+        const first = event.currentTarget.elements.namedItem(bad[0]);
+        if (first instanceof HTMLInputElement) first.focus();
+        const [, key, fallback] = RESELLER_FIELDS.find(([name]) => name === bad[0])!;
+        return setError(`${labels.resellerInvalid ?? labels.formInvalid ?? ''} ${labels.resellerCheck ?? 'Please check:'} ${resellerLabel(labels, key, fallback)}.`.trim());
+      }
+      const folded = resellerMessage(read, labels);
       if (!folded) return setError(labels.resellerInvalid ?? labels.formInvalid ?? '');
       for (const [name] of RESELLER_FIELDS) data.delete(name);
       data.set('message', folded);
@@ -723,7 +750,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
           <label>{labels.formEmailOptional ?? 'Email (optional if you leave a phone)'}<input name="email" type="email" autoComplete="email" maxLength={254} aria-invalid={Boolean(error)} /></label>
         </>
       ) : (
-        <label>{labels.formEmail}<input name="email" type="email" autoComplete="email" maxLength={254} aria-invalid={Boolean(error)} defaultValue={saved?.data?.email} /></label>
+        <label>{labels.formEmail}<input name="email" type="email" autoComplete="email" maxLength={254} aria-invalid={Boolean(error) && !resellerBad.length} defaultValue={saved?.data?.email} /></label>
       )}
       {booking && (
         <div className="form-row">
@@ -784,7 +811,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
         <fieldset data-reseller="">
           <legend>{labels.resellerLegend ?? 'Your business'}</legend>
           {RESELLER_FIELDS.map(([name, key, fallback, required]) => (
-            <label key={name}>{labels[key] ?? fallback}<input name={name} maxLength={name === 'reseller_postcode' ? 20 : name === 'reseller_phone' ? 40 : name === 'reseller_city' || name === 'reseller_region' || name === 'reseller_country' ? 100 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
+            <label key={name}>{labels[key] ?? fallback}<input name={name} aria-invalid={resellerBad.includes(name)} maxLength={name === 'reseller_postcode' ? 20 : name === 'reseller_phone' ? 40 : name === 'reseller_city' || name === 'reseller_region' || name === 'reseller_country' ? 100 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
           ))}
         </fieldset>
       )}
