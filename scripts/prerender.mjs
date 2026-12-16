@@ -181,7 +181,7 @@ for (const page of site.pages) {
   const head = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
-    ...(site.noindex ? ['<meta name="robots" content="noindex, nofollow" />'] : []),
+    ...(site.noindex || page.role === 'unlisted' ? ['<meta name="robots" content="noindex, nofollow" />'] : []),
     `<link rel="canonical" href="${escapeHtml(url(page.path))}" />`,
     ...(versions.length > 1
       ? [
@@ -213,7 +213,8 @@ for (const page of site.pages) {
 
 // An unlisted site (noindex) advertises nothing: no sitemap, and a robots file without one.
 if (!site.noindex) {
-  const locations = site.pages.map((p) => `  <url><loc>${escapeHtml(url(p.path))}</loc></url>`);
+  // An unlisted page (role "unlisted") is left out of the sitemap too.
+  const locations = site.pages.filter((p) => p.role !== 'unlisted').map((p) => `  <url><loc>${escapeHtml(url(p.path))}</loc></url>`);
   writeFileSync(
     join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locations.join('\n')}\n</urlset>\n`,
