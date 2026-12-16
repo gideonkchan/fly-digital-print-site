@@ -4856,7 +4856,7 @@
               "area": "Orders",
               "job": "Move an order through production stages",
               "status": "not-yet",
-              "note": "Order tags plus an order-status app that emails the customer at each stage. Question 14 for Patrick.",
+              "note": "Order tags plus an order-status app that emails the customer at each stage. Not set up yet.",
               "links": [
                 {
                   "label": "Orders",
@@ -4869,7 +4869,7 @@
               "area": "Orders",
               "job": "Show and set a due date on every order",
               "status": "not-yet",
-              "note": "Extra checkout fields need Shopify Plus, so on his plan the due date goes on the cart page and is saved with the order.",
+              "note": "Staff set a Due date field on the order. Customers can't choose a due date at checkout yet.",
               "links": [
                 {
                   "label": "Orders",
@@ -4886,7 +4886,7 @@
               "links": [
                 {
                   "label": "Apps",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/apps"
                 }
               ]
             },
@@ -4895,7 +4895,7 @@
               "area": "Orders",
               "job": "Send an invoice that carries the order number",
               "status": "shopify",
-              "note": "Draft orders send an invoice; the email template is under Notifications.",
+              "note": "Draft orders send an invoice; email templates are under Notifications. Still to do: an invoice template that uses the order number.",
               "links": [
                 {
                   "label": "Draft orders",
@@ -4912,7 +4912,7 @@
               "area": "Orders",
               "job": "Ship an order",
               "status": "shopify",
-              "note": "His current shipping setup connects to the new store at the switch.",
+              "note": "Shipping runs through his current shipping setup, which still has to be connected to the new store at the switch. Orders are fulfilled from the order page.",
               "links": [
                 {
                   "label": "Orders",
@@ -4985,7 +4985,7 @@
               "area": "Payments",
               "job": "Pay-later terms for some customers",
               "status": "ask",
-              "note": "Question 6 for Patrick. Shopify's B2B companies give payment terms such as Net 30 on his plan.",
+              "note": "Patrick to say whether he still offers it, and to whom. Shopify's B2B companies give payment terms such as Net 30 on his plan.",
               "links": [
                 {
                   "label": "Companies",
@@ -5001,8 +5001,8 @@
               "note": "Follows store credit.",
               "links": [
                 {
-                  "label": "Payments",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/payments"
+                  "label": "Customer accounts",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/customer_accounts"
                 }
               ]
             },
@@ -5011,7 +5011,7 @@
               "area": "Shipping",
               "job": "Offer a second carrier's rates at checkout",
               "status": "ask",
-              "note": "Question 9 for Patrick: one carrier (UPS) was decided.",
+              "note": "One carrier (UPS) was decided; Patrick to confirm.",
               "links": [
                 {
                   "label": "Shipping",
@@ -5024,7 +5024,7 @@
               "area": "Shipping",
               "job": "Customer gives their own carrier account number",
               "status": "not-yet",
-              "note": "An optional field. Question 10 for Patrick."
+              "note": "An optional field; Patrick to confirm it's still needed."
             },
             {
               "n": 16,
@@ -5138,7 +5138,7 @@
               "area": "Customers",
               "job": "Automatic discount for loyalty-tier customers",
               "status": "ask",
-              "note": "Question 7 for Patrick: we suggest it ends with the reward points.",
+              "note": "We suggest it ends with the reward points; Patrick to confirm.",
               "links": [
                 {
                   "label": "Discounts",
@@ -5168,7 +5168,7 @@
               "links": [
                 {
                   "label": "Live view",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/dashboards/live"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/analytics/live"
                 }
               ]
             },
@@ -5194,7 +5194,7 @@
               "area": "Rewards",
               "job": "Earn and spend reward points",
               "status": "dropped",
-              "note": "Patrick dropped it. Question 8 for Patrick: what point holders get at the switch."
+              "note": "Patrick dropped it. Still to agree: what point holders get at the switch."
             },
             {
               "n": 29,
@@ -5207,7 +5207,7 @@
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
               "status": "not-yet",
-              "note": "Paid add-ons on products. Question 2 for Patrick: the amounts."
+              "note": "Paid add-ons on products. Amounts still to come from Patrick."
             },
             {
               "n": 31,
@@ -5254,11 +5254,11 @@
               "area": "Catalogue",
               "job": "Custom-size products priced by size",
               "status": "app",
-              "note": "The FormulaPrice app works out the price from width and height. Question 1 for Patrick: its paid plan.",
+              "note": "The FormulaPrice app works out the price from width and height. Its paid plan, needed for most size-priced products, is Patrick's choice.",
               "links": [
                 {
                   "label": "Apps",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/apps"
                 }
               ]
             },
@@ -5280,14 +5280,14 @@
               "area": "Catalogue",
               "job": "Check an uploaded file before accepting it",
               "status": "ask",
-              "note": "Question 11 for Patrick: we suggest leaving it out."
+              "note": "We suggest leaving it out; Patrick to confirm."
             },
             {
               "n": 37,
               "area": "Catalogue",
               "job": "Send order details to the print floor automatically",
               "status": "ask",
-              "note": "Question 11 for Patrick: we suggest leaving it out."
+              "note": "We suggest leaving it out; Patrick to confirm."
             },
             {
               "n": 38,
@@ -5298,7 +5298,7 @@
               "links": [
                 {
                   "label": "Apps",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/apps"
                 }
               ]
             },
@@ -5337,7 +5337,7 @@
               "area": "Catalogue",
               "job": "Sitemap for search engines",
               "status": "shopify",
-              "note": "Made automatically."
+              "note": "Made automatically, so there is no admin page for it."
             },
             {
               "n": 42,
@@ -5412,13 +5412,13 @@
               "area": "Pages and forms",
               "job": "Run a blog",
               "status": "ask",
-              "note": "Question 12 for Patrick.",
               "links": [
                 {
                   "label": "Blog posts",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/articles"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/content/articles"
                 }
-              ]
+              ],
+              "note": "Patrick to say whether any posts are worth keeping."
             },
             {
               "n": 47,
@@ -5479,7 +5479,7 @@
               "links": [
                 {
                   "label": "Automations",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/marketing/automations"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/shopify-messaging/automations"
                 }
               ]
             },
@@ -5488,11 +5488,11 @@
               "area": "Email",
               "job": "Send emails from the shop's own domain",
               "status": "shopify",
-              "note": "Set up the sending domain at the switch.",
+              "note": "Under Notifications, Sender email, then Email domain authentication. Set up at the switch.",
               "links": [
                 {
-                  "label": "Domains",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/domains"
+                  "label": "Sender email (Notifications)",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/notifications"
                 }
               ]
             },
@@ -5538,11 +5538,11 @@
               "area": "Staff",
               "job": "Staff sign-ins",
               "status": "shopify",
-              "note": "Question 13 for Patrick: who needs one.",
+              "note": "His Basic plan allows no staff users besides the owner; staff sign-ins need the Grow plan. Patrick to say who needs one.",
               "links": [
                 {
                   "label": "Users",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/account"
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/organization-account"
                 }
               ]
             },

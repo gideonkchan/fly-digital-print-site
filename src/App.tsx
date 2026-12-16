@@ -1916,21 +1916,18 @@ const fileHref = (href?: string): string | null => {
   }
 };
 
-/**
- * #1852: the owner's files to download (artwork templates, price lists). A file without a link shows "to add" and is
- * never a link. Styled inline on the messaging cards' classes, so other pages' CSS is unchanged.
- */
 /** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). */
 const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const jobs = section.jobs ?? [];
   const areas = [...new Set(jobs.map((j) => j.area))];
   const words = section.statusLabels;
-  const counts = Object.entries(jobs.reduce<Record<string, number>>((all, j) => ({ ...all, [j.status]: (all[j.status] ?? 0) + 1 }), {}));
+  // In the order of the status words, leaving out a status no job has.
+  const counts = (Object.keys(words ?? {}) as BackendJob['status'][]).map((status) => [status, jobs.filter((j) => j.status === status).length] as const).filter(([, count]) => count > 0);
   return (
     <section id={section.id} className={band(section)}>
       <div className="wrap">
         <Heading section={section} level={ctx.level} />
-        <p>{counts.map(([status, count]) => `${words?.[status as BackendJob['status']] ?? status}: ${count}`).join(' · ')}</p>
+        <p>{counts.map(([status, count]) => `${words?.[status] ?? status}: ${count}`).join(' · ')}</p>
         {areas.map((area) => (
           <div key={area} className="backend-area">
             <Sub>{area}</Sub>
@@ -1945,9 +1942,13 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
                       {j.links.map((l) => {
                         // A page of this site, or a page in the Shopify admin (https only), opened in a new tab.
                         const out = l.href && /^https:\/\//.test(l.href) ? l.href : '';
-                        if (!out && l.page === undefined) return null;
+                        // A page of this site only when it exists, so a typo never renders a broken link.
+                        const own = !out && l.page !== undefined && site.pages.some((p) => p.path === l.page);
+                        if (!out && !own) return null;
                         return (
-                          <a key={l.label} className="btn btn-outline btn-small" href={out || ctx.href(l.page!)} {...(out ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>
+                          <a key={l.label} className="btn btn-outline btn-small" href={out || ctx.href(l.page!)} {...(out ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                            {l.label}<span className="sr-only">{` for "${j.job}"${out ? ` (${ctx.labels.backendOpensAdmin ?? 'Shopify admin, opens in a new tab'})` : ''}`}</span>
+                          </a>
                         );
                       })}
                     </p>
@@ -1962,6 +1963,10 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   );
 };
 
+/**
+ * #1852: the owner's files to download (artwork templates, price lists). A file without a link shows "to add" and is
+ * never a link. Styled inline on the messaging cards' classes, so other pages' CSS is unchanged.
+ */
 const Downloads = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const root = useContext(SiteRoot);
   const words = section.fileLabels ?? { download: 'Download', toAdd: 'File to add' };
