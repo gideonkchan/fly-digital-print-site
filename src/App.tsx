@@ -4,9 +4,15 @@ import siteJson from './site.json';
 import { flushSync } from 'react-dom';
 import { compareSize, inches, measureArtwork, type Measured, type Verdict } from './artworkSize';
 
-/** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`). */
-type Cta = { label: string; page: string; href?: string; product?: string };
-const ctaHref = (cta: Cta, href: (target: string) => string) => (cta.product ? `${href(cta.page)}?product=${encodeURIComponent(cta.product)}` : href(cta.page));
+/** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`).
+ *  `item`: the one line the reseller clicked on a category page (its name and item number), written into the form's
+ *  Material box (`&item=`), so the request says which line it is about, not only its product group. */
+type Cta = { label: string; page: string; href?: string; product?: string; item?: string };
+const ctaHref = (cta: Cta, href: (target: string) => string) =>
+  cta.product ? `${href(cta.page)}?product=${encodeURIComponent(cta.product)}${cta.item ? `&item=${encodeURIComponent(cta.item)}` : ''}` : href(cta.page);
+/** A menu line's quote link, carrying the line itself: "White Aluminum Sheet .040\" - 24 x 36 (Item 601-1037)". */
+const itemCta = (item: Item): Cta | undefined =>
+  item.cta?.product && item.title !== item.cta.product ? { ...item.cta, item: `${item.title}${item.text && /^Item \S/.test(item.text) ? ` (${item.text})` : ''}`.slice(0, 100) } : item.cta;
 type Item = { handle?: string; icon?: string; title: string; text?: string; price?: string; photo?: PhotoInput; meta?: string; featured?: boolean; bullets?: string[]; cta?: Cta; example?: boolean; exampleNoted?: boolean; exampleQuiet?: string; noPhoto?: boolean };
 type Group = { title: string; note?: string; items: Item[] };
 type Channel = { kind: 'whatsapp' | 'wechat'; value: string; qr?: PhotoInput; message?: string };
@@ -512,6 +518,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
   // A category page's quote link (flag print_category_pages, gap C3) names its product in `?product=`: chosen here only
   // when it is one of the select's own choices, read after hydration so the prerendered HTML matches.
   const productPick = useRef<HTMLSelectElement>(null);
+  const materialPick = useRef<HTMLInputElement>(null);
   // A quote's thank-you line replaces the whole form, so the page would land on the footer: it is scrolled into view
   // below the sticky header (html's scroll-padding-top) and focused, so a reseller sees it and a screen reader reads it (L-177, #1852 item 2).
   const sentLine = useRef<HTMLParagraphElement>(null);
@@ -576,6 +583,10 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
     let wanted: string | null = null;
     try { wanted = new URLSearchParams(window.location.search).get('product'); } catch { return; }
     if (wanted && Array.from(select.options).some((o) => o.value === wanted && o.value !== '')) select.value = wanted;
+    // The line clicked on a category page goes in Material, unless the visitor has typed there already.
+    let line = '';
+    try { line = (new URLSearchParams(window.location.search).get('item') ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 100); } catch { return; }
+    if (line && materialPick.current && !materialPick.current.value) materialPick.current.value = line;
   }, [formKey]);
   // Read after hydration, so the prerendered HTML and the first client render match. An RSVP on site data (flag
   // rsvp_site_data) posts to the site's guest data when the page carries its address, otherwise to Midas Forms.
@@ -923,7 +934,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
             )}
             <label>{labels.quoteWidth ?? 'Width (in)'}<input name="quote_width" inputMode="decimal" maxLength={8} /></label>
             <label>{labels.quoteHeight ?? 'Height (in)'}<input name="quote_height" inputMode="decimal" maxLength={8} /></label>
-            <label>{labels.quoteMaterial ?? 'Material'}<input name="quote_material" maxLength={100} /></label>
+            <label>{labels.quoteMaterial ?? 'Material'}<input ref={materialPick} name="quote_material" maxLength={100} /></label>
             <label>{labels.quoteQuantity ?? 'Quantity'}<input name="quote_quantity" type="number" min={1} max={9999999} inputMode="numeric" /></label>
             <label>{labels.quoteFinishing ?? 'Finishing (sewing, Velcro and so on)'}<input name="quote_finishing" maxLength={200} /></label>
             <label>{labels.quoteWantedBy ?? 'Wanted by (optional)'}<input name="quote_wanted_by" type="date" /></label>
@@ -1350,7 +1361,7 @@ const ProductSearch = ({ ctx }: { ctx: Ctx }) => {
               <span className="menu-name">{item.title}</span>
               {item.text && <p>{item.text}</p>}
               <p className="menu-note"><a href={ctx.href(page.path)}>{page.title}</a> · {group}</p>
-              <TextLink cta={item.cta} href={ctx.href} />
+              <TextLink cta={itemCta(item)} href={ctx.href} />
               <OrderOnline item={item} />
             </li>
           ))}
@@ -1372,7 +1383,7 @@ const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
               <Ex item={item} ctx={ctx} />
               <div className="menu-line"><span className="menu-name">{item.title}</span>{(item.price || section.placeholder) && <span className="menu-dots" aria-hidden="true" />}{item.price ? <span className="price">{item.price}</span> : section.placeholder && <PricePending />}</div>
               {item.text && <p>{item.text}</p>}
-              {section.itemLinks && <TextLink cta={item.cta} href={ctx.href} />}
+              {section.itemLinks && <TextLink cta={itemCta(item)} href={ctx.href} />}
               {section.itemLinks && <OrderOnline item={item} />}
             </div>
           ))}
