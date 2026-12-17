@@ -186,7 +186,8 @@
     "checkMismatchBlock": "The file is not the size you ordered. Upload a different file, or choose Use this file anyway and tick the box.",
     "checkSend": "Send my artwork",
     "checkSent": "Thank you. Fly Digital Print has your artwork and your order details.",
-    "checkNotes": "Notes (optional)"
+    "checkNotes": "Notes (optional)",
+    "inboxCopy": "on"
   },
   "pages": [
     {
