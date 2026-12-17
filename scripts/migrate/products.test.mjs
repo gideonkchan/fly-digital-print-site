@@ -38,6 +38,22 @@ function fake({ failHandle = null, failPublish = 0 } = {}) {
     } else if (query.includes('productSet(')) {
       if (v.input.handle === failHandle) data = { productSet: { product: null, userErrors: [{ field: ['title'], code: 'INVALID', message: 'secret value' }] } };
       else { const p = { id: `gid://product/${S.products.size + 1}`, handle: v.input.handle, status: v.input.status, input: v.input }; S.products.set(v.input.handle, p); data = { productSet: { product: p, userErrors: [] } }; }
+    } else if (query.includes('productVariantsBulkUpdate(')) {
+      const p = [...S.products.values()].find((x) => x.id === v.id);
+      S.priceCalls = [...(S.priceCalls ?? []), v.v];
+      for (const nv of v.v) { const old = p.input.variants.find((x, i) => `${p.id}/v${i}` === nv.id); Object.assign(old, { price: nv.price, compareAtPrice: nv.compareAtPrice }); }
+      data = { productVariantsBulkUpdate: { productVariants: [], userErrors: [] } };
+    } else if (query.includes('tagsRemove(')) {
+      const p = [...S.products.values()].find((x) => x.id === v.id);
+      p.input.tags = p.input.tags.filter((x) => !v.tags.includes(x));
+      data = { tagsRemove: { userErrors: [] } };
+    } else if (query.includes('productUpdate(')) {
+      const p = [...S.products.values()].find((x) => x.id === v.id);
+      p.status = 'ACTIVE'; S.activated = [...(S.activated ?? []), p.handle];
+      data = { productUpdate: { product: { id: p.id, status: 'ACTIVE' }, userErrors: [] } };
+    } else if (query.includes('product(id:')) {
+      const p = [...S.products.values()].find((x) => x.id === v.id);
+      data = { product: p ? { status: p.status, variants: { nodes: p.input.variants.map((x, i) => ({ id: `${p.id}/v${i}`, price: x.price })) } } : null };
     } else if (query.includes('publishablePublish(')) { if (S.failPublish > 0) { S.failPublish--; data = { publishablePublish: { userErrors: [{ field: ['x'], message: 'secret' }] } }; } else { S.published.push([v.id, v.input]); data = { publishablePublish: { userErrors: [] } }; } }
     else throw new Error('unexpected query');
     return { ok: true, status: 200, json: async () => ({ data }) };
@@ -278,33 +294,36 @@ test('sizes: an item with no price gets none; a product published by a later run
   assert.match(u.stderr, /--update-sizes needs --sizes/);
 });
 
-test('--update-prices: a product made at 0.00 gets its price and loses needs-price, once; --activate makes only priced ones Active', async () => {
+test('--update-prices: a product made at 0.00 gets its price and loses only needs-price; --activate needs the price on the store', async () => {
   const f = fake();
   const { api, state } = setup(f);
   const products = catalog(site, handles);
-  // First run with no prices: both made at 0.00, tagged needs-price, Draft.
   await loadProducts({ api, products, state, rule });
-  assert.ok(f.S.products.get('matte-banner').input.tags.includes('needs-price'));
-  // --activate alone never sells a 0.00 product: its price is not set on the store yet.
+  const banner = f.S.products.get('matte-banner');
+  banner.input.tags.push('owner-tag');
+  assert.ok(banner.input.tags.includes('needs-price'));
+  // --activate alone never sells a 0.00 product: the store's price is not the file's yet.
   const early = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, state, rule, activate: true });
-  assert.equal(early['left Draft (price not set on the store yet)'], 1);
-  assert.equal(early['set Active'], undefined);
-  // With --update-prices the price is set first, then the product goes Active; the one with no price stays Draft.
+  assert.equal(early['left Draft (price not on the store yet)'], 1);
+  assert.equal(f.S.activated, undefined);
+  // A zero price is no price: it is never set and never goes on sale.
+  const zero = await loadProducts({ api, products, prices: { '101-1001': '0.00' }, state, rule, updatePrices: true, activate: true });
+  assert.equal(zero['price set'], undefined);
+  assert.equal(f.S.activated, undefined);
+  // With --update-prices the variant's price is set in place, then the product goes Active; window-shades has no price.
   const up = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, regular: { '101-1001': '15.00' }, state, rule, updatePrices: true, activate: true });
   assert.equal(up['price set'], 1);
   assert.equal(up['set Active'], 1);
-  const priceCall = f.S.updates.find(([, i]) => i.variants);
-  assert.deepEqual(priceCall[1].tags, ['Banners', 'Other']);
-  assert.equal(priceCall[1].variants[0].price, '12.50');
-  assert.equal(priceCall[1].variants[0].compareAtPrice, '15.00');
-  assert.equal(priceCall[1].status, undefined);
-  assert.ok(f.S.updates.some(([, i]) => i.status === 'ACTIVE' && Object.keys(i).length === 1));
+  assert.deepEqual(f.S.priceCalls, [[{ id: `${banner.id}/v0`, price: '12.50', compareAtPrice: '15.00' }]]);
+  assert.deepEqual(banner.input.tags, ['Banners', 'Other', 'owner-tag']);
+  assert.deepEqual(f.S.activated, ['matte-banner']);
   assert.deepEqual(createdList(products, state).map((r) => [r.handle, r.status]).sort(), [['matte-banner', 'ACTIVE'], ['window-shades', 'DRAFT']]);
   // Running again changes nothing.
-  const n = f.S.updates.length;
   const again = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, regular: { '101-1001': '15.00' }, state, rule, updatePrices: true, activate: true });
-  assert.equal(f.S.updates.length, n);
+  assert.equal(f.S.priceCalls.length, 1);
+  assert.equal(f.S.activated.length, 1);
   assert.equal(again['already Active'], 1);
+  assert.equal(again['price already set'], 1);
 });
 
 test('--activate needs --update-prices and --prices on the command line', () => {

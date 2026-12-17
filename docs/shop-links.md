@@ -24,7 +24,7 @@ Products made before their price was known sit at 0.00, tagged `needs-price`, as
 
 `node scripts/migrate/products.mjs --store <store> --state <folder> --prices <file> --regular <file> --size-rates <file> --update-prices --activate --dry-run`, then the same without `--dry-run` (and with `--confirm-store <store>` for a store other than the test store).
 
-- `--update-prices` sets each product's price and compare-at price from the private files and removes `needs-price`, once per price. Products with size choices are priced by `--update-sizes`.
-- `--activate` makes Active only the products whose price this run, or an earlier one, set on the store. Nothing goes on sale at 0.00. Products priced by size stay out until the pricing app is set up.
+- `--update-prices` sets the price and compare-at price on each product's one variant (the variant itself stays) and removes only the `needs-price` tag. A price must be above 0. Products with size choices are priced by `--update-sizes`.
+- `--activate` reads each product's prices from the store and makes it Active only when they are above 0 and match the price file. Nothing goes on sale at 0.00. Products priced by size stay out unless `--include-size-priced`.
 - `created.json` then lists each handle with its status. The Active ones go in `shop.live`, and the site shows "Order online" for them.
-- To take a product off sale again, set it back to Draft in Shopify admin and remove its handle from `shop.live`.
+- To take a product off sale again, set it back to Draft in Shopify admin and remove its handle from `shop.live`. A later run with `--activate` would switch it on again, so leave that flag off after the first run.

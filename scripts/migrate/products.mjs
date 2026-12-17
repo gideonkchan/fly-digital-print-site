@@ -49,6 +49,8 @@ export function catalog(site, handles) {
 }
 
 const cents = (x) => Math.round(Number(x) * 100);
+/** A price that may go on sale: digits with up to 2 decimals, above zero. Anything else counts as no price. */
+export const salePrice = (x) => (x != null && /^\d+(\.\d{1,2})?$/.test(String(x)) && Number(x) > 0 ? String(x) : null);
 const money = (c) => (c / 100).toFixed(2);
 const SIZE_SHAPE = 'each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice';
 
@@ -94,6 +96,10 @@ const Q = {
   update: `mutation($id: ID!, $input: ProductSetInput!) { productSet(synchronous: true, identifier: {id: $id}, input: $input) { product { id } userErrors { field message code } } }`,
   set: `mutation($input: ProductSetInput!) { productSet(synchronous: true, input: $input) { product { id handle status } userErrors { field message code } } }`,
   publications: `{ publications(first: 20) { nodes { id name } } }`,
+  variants: `query($id: ID!) { product(id: $id) { status variants(first: 3) { nodes { id price } } } }`,
+  prices: `mutation($id: ID!, $v: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $id, variants: $v) { productVariants { id price } userErrors { field message code } } }`,
+  untag: `mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags: $tags) { userErrors { field message } } }`,
+  status: `mutation($id: ID!) { productUpdate(product: {id: $id, status: ACTIVE}) { product { id status } userErrors { field message code } } }`,
   publish: `mutation($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }`,
 };
 
@@ -107,13 +113,13 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
   }
   for (const p of products) {
     if (!includeSizePriced && isSizePriced(p, rule, sizeSkus)) { count('left out: priced by size (needs the pricing app)'); continue; }
-    const price = p.sku && prices[p.sku] != null ? String(prices[p.sku]) : null;
+    const price = p.sku ? salePrice(prices[p.sku]) : null;
     if (price == null) count('no price yet (made at 0.00, tagged needs-price)');
     // Sizes are priced from the item's own price, so an item with no price gets none (its sizes would read as the add-on alone).
     let sz = p.sku ? sizes[p.sku] ?? null : null;
     if (sz && price == null) { count('size choices left out (no price for the item)'); sz = null; }
     if (sz) count('with size choices');
-    if (dryRun) { count('would make'); if (activate && price != null) count('would be Active (has a price)'); continue; }
+    if (dryRun) { count('would make'); if (activate && price != null && !sz) count('could be Active (has a price above 0)'); continue; }
     const k = `product:${p.handle}`;
     const publish = async (id, status) => {
       const pub = (await api.gql(Q.publish, { id, input: [{ publicationId: onlineStore }] })).publishablePublish;
@@ -133,43 +139,52 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
       state.set(`sizes:${p.handle}`, { key: sizeKey });
       count('size choices set');
     };
-    // A product made before its price was known gets it only with --update-prices: its single variant's price and
-    // compare-at price, and its tags without needs-price (nothing else), once for each price.
-    const priceKey = JSON.stringify([price, p.sku ? regular[p.sku] ?? null : null]);
+    // A product made before its price was known gets it only with --update-prices: its one variant's price and
+    // compare-at price (productVariantsBulkUpdate, so the variant and everything on it stays), and the needs-price tag
+    // removed (other tags stay). A product with more than one variant is left for --update-sizes.
+    const priceKey = JSON.stringify([price, p.sku ? salePrice(regular[p.sku]) : null]);
+    const compareAt = () => { const r = p.sku ? salePrice(regular[p.sku]) : null; return r && Number(r) > Number(price) ? r : null; };
+    const readVariants = async (id) => (await api.gql(Q.variants, { id })).product;
     const setPrice = async (id) => {
       if (!updatePrices || price == null || sz) return;
-      if (state.get(`price:${p.handle}`)?.key === priceKey) return;
-      const u = (await api.gql(Q.update, { id, input: { tags: [...p.categories], ...optionsAndVariants(p, price, p.sku ? regular[p.sku] : null, null) } }, { retryServerErrors: false })).productSet;
-      if (u.userErrors?.length || !u.product) { count('price failed'); state.error('price', p.handle, errorCodes(u.userErrors)); return; }
+      const prod = await readVariants(id);
+      const vs = prod?.variants?.nodes ?? [];
+      if (vs.length !== 1) { count('price not set (not one variant)'); return; }
+      if (cents(vs[0].price) === cents(price) && state.get(`price:${p.handle}`)?.key === priceKey) { count('price already set'); return; }
+      const u = (await api.gql(Q.prices, { id, v: [{ id: vs[0].id, price, compareAtPrice: compareAt() }] }, { retryServerErrors: false })).productVariantsBulkUpdate;
+      if (u.userErrors?.length) { count('price failed'); state.error('price', p.handle, errorCodes(u.userErrors)); return; }
+      const t2 = (await api.gql(Q.untag, { id, tags: ['needs-price'] })).tagsRemove;
+      if (t2.userErrors?.length) state.error('untag', p.handle, errorCodes(t2.userErrors));
       state.set(`price:${p.handle}`, { key: priceKey });
       count('price set');
     };
-    // --activate: a product with a price goes Active (for sale behind the store password). A product whose price could
-    // not be set this run stays as it is, so nothing is ever for sale at 0.00.
-    // Priced means this run or an earlier one set exactly this price (or these sizes) on the store's product.
-    const isPriced = () => (sz ? state.get(`sizes:${p.handle}`)?.key === sizeKey : state.get(`price:${p.handle}`)?.key === priceKey);
-    const setActive = async (id, status) => {
+    // --activate: only when the store's own variants now carry prices above 0 and equal to this run's price (or, with
+    // sizes, the sizes this run or an earlier one set), so nothing goes on sale at 0.00 or at a price not applied.
+    const setActive = async (id) => {
       if (!activate || price == null) return;
-      if (!isPriced()) { count('left Draft (price not set on the store yet)'); return; }
-      if (status === 'ACTIVE') { count('already Active'); return; }
-      const u = (await api.gql(Q.update, { id, input: { status: 'ACTIVE' } }, { retryServerErrors: false })).productSet;
-      if (u.userErrors?.length || !u.product) { count('activate failed'); state.error('activate', p.handle, errorCodes(u.userErrors)); return; }
+      const prod = await readVariants(id);
+      const vs = prod?.variants?.nodes ?? [];
+      const ok = vs.length > 0 && vs.every((v) => cents(v.price) > 0) && (sz ? state.get(`sizes:${p.handle}`)?.key === sizeKey : vs.length === 1 && cents(vs[0].price) === cents(price));
+      if (prod?.status === 'ACTIVE') { state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE', published: true }); count('already Active'); return; }
+      if (!ok) { count('left Draft (price not on the store yet)'); return; }
+      const u = (await api.gql(Q.status, { id }, { retryServerErrors: false })).productUpdate;
+      if (u.userErrors?.length || u.product?.status !== 'ACTIVE') { count('activate failed'); state.error('activate', p.handle, errorCodes(u.userErrors ?? [])); return; }
       state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE', published: true });
       count('set Active');
     };
-    const after = async (id, status) => { await setSizes(id); await setPrice(id); await setActive(id, status); };
+    const after = async (id) => { await setSizes(id); await setPrice(id); await setActive(id); };
     const saved = state.get(k);
-    if (saved?.published) { count('already made (from the saved list)'); await after(saved.id, saved.status); continue; }
+    if (saved?.published) { count('already made (from the saved list)'); await after(saved.id); continue; }
     // A product made by an earlier run that stopped before publishing is published now.
-    if (saved) { if (await publish(saved.id, saved.status)) { count('published (made by an earlier run)'); await after(saved.id, saved.status); } continue; }
+    if (saved) { if (await publish(saved.id, saved.status)) { count('published (made by an earlier run)'); await after(saved.id); } continue; }
     const found = (await api.gql(Q.byHandle, { h: p.handle })).productByIdentifier;
-    if (found) { if (await publish(found.id, found.status)) { count('already in the store'); await after(found.id, found.status); } continue; }
+    if (found) { if (await publish(found.id, found.status)) { count('already in the store'); await after(found.id); } continue; }
     const r = (await api.gql(Q.set, { input: productInput(p, price, p.sku ? regular[p.sku] : null, sz) }, { retryServerErrors: false })).productSet;
     if (r.userErrors?.length || !r.product) { count('failed'); state.error('product', p.handle, errorCodes(r.userErrors)); continue; }
     state.set(k, { id: r.product.id, status: r.product.status, published: false });
     if (sz) state.set(`sizes:${p.handle}`, { key: sizeKey });
     if (price != null) state.set(`price:${p.handle}`, { key: priceKey });
-    if (await publish(r.product.id, r.product.status)) { count('made'); await setActive(r.product.id, r.product.status); }
+    if (await publish(r.product.id, r.product.status)) { count('made'); await setActive(r.product.id); }
   }
   return c;
 }
