@@ -71,7 +71,7 @@ test('measureArtwork reads a file-like object; AI and EPS and unknown files go t
   const p = png({ w: 7200, h: 3600, ppm: Math.round(300 / 0.0254) });
   const m = await measureArtwork({ name: 'job.png', size: p.length, slice: (a, b) => ({ arrayBuffer: async () => p.slice(a, b).buffer }) });
   assert.equal(m.kind, 'size'); near(m.widthIn, 24);
-  for (const name of ['x.ai', 'x.eps', 'x.psd']) {
+  for (const name of ['x.ai', 'x.eps', 'x.cdr']) {
     const bytes = Uint8Array.from([0x25, 0x21, 0x50, 0x53, 0x2d]);
     const r = await measureArtwork({ name, size: bytes.length, slice: (a, b) => ({ arrayBuffer: async () => bytes.slice(a, b).buffer }) });
     assert.equal(r.kind, 'manual'); assert.equal(r.reason, 'format');
@@ -83,4 +83,35 @@ test('measureArtwork reads a file-like object; AI and EPS and unknown files go t
 test('PDF: /UserUnit scales the box', () => {
   const a = readPdfText('%PDF-1.6\n2 0 obj << /Type /Page /MediaBox [0 0 172.8 259.2] /UserUnit 10 >> endobj');
   near(a.widthIn, 24); near(a.heightIn, 36);
+});
+
+const file = (name, bytes) => ({ name, size: bytes.length, slice: (a, b) => ({ arrayBuffer: async () => bytes.slice(a, b).buffer }) });
+
+// A Photoshop file: header, empty colour mode data, image resources with ResolutionInfo (block 1005).
+const psd = ({ w, h, dpi, unit = 1, version = 1 } = {}) => {
+  const u16 = (n) => [(n >> 8) & 255, n & 255];
+  const head = [0x38, 0x42, 0x50, 0x53, ...u16(version), 0, 0, 0, 0, 0, 0, ...u16(3), ...u32(h), ...u32(w), ...u16(8), ...u16(3)];
+  const other = [0x38, 0x42, 0x49, 0x4d, ...u16(1036), 0, 0, ...u32(3), 1, 2, 3, 0];
+  const resInfo = dpi ? [0x38, 0x42, 0x49, 0x4d, ...u16(1005), 0, 0, ...u32(16), ...u32(dpi * 65536), ...u16(unit), ...u16(1), ...u32(dpi * 65536), ...u16(unit), ...u16(1)] : [];
+  const res = [...other, ...resInfo];
+  return Uint8Array.from([...head, ...u32(0), ...u32(res.length), ...res, 0, 0]);
+};
+
+test('PSD: size and resolution from the header and ResolutionInfo', async () => {
+  assert.equal(formatOf('art.psd', psd({ w: 7200, h: 3600, dpi: 150 })), 'PSD');
+  const m = await measureArtwork(file('art.psd', psd({ w: 7200, h: 3600, dpi: 150 })));
+  assert.deepEqual(m, { kind: 'size', widthIn: 48, heightIn: 24, format: 'PSD', dpi: 150, assumedDpi: false });
+});
+
+test('PSD: resolution per cm is turned into per inch', async () => {
+  const m = await measureArtwork(file('art.psd', psd({ w: 2540, h: 2540, dpi: 40, unit: 2 })));
+  assert.equal(m.kind, 'size');
+  assert.equal(Math.round(m.widthIn * 1000) / 1000, 25);
+});
+
+test('PSD: no ResolutionInfo assumes 72 dpi; a PSB is not read', async () => {
+  const m = await measureArtwork(file('art.psd', psd({ w: 720, h: 360 })));
+  assert.equal(m.kind, 'size');
+  assert.equal(m.assumedDpi, true);
+  assert.equal(formatOf('big.psb', psd({ w: 10, h: 10, version: 2 })), 'other');
 });

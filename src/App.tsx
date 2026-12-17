@@ -370,7 +370,7 @@ const loadTurnstile = () =>
 /** Print artwork limits, the same as the server's (packages/core/src/form-attachments.ts): checked here first so a visitor is not made to upload 150 MB to hear no. */
 const ARTWORK_MAX_FILES = 3;
 const ARTWORK_MAX_BYTES = 50 * 1024 * 1024;
-const ARTWORK_ACCEPT = '.pdf,.ai,.eps,.tif,.tiff,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg,image/tiff';
+const ARTWORK_ACCEPT = '.pdf,.ai,.psd,.eps,.tif,.tiff,.png,.jpg,.jpeg,application/pdf,image/vnd.adobe.photoshop,image/png,image/jpeg,image/tiff';
 
 /**
  * Email fallback (#1852, Fly Digital Print launch): a site whose labels name `formEmailTo` never shows the demo form.
@@ -976,7 +976,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
       {quote?.artwork && (
         <>
           <label>{checkOn ? labels.checkFile ?? 'Your artwork file' : labels.artworkLabel ?? 'Artwork files (optional)'}<input ref={artworkPick} name="artwork" type="file" multiple={!checkOn} required={checkOn} accept={ARTWORK_ACCEPT} onChange={checkOn ? (e) => { void readFile(e.currentTarget.files?.[0]); } : undefined} /></label>
-          <p className="small form-note">{checkOn ? labels.checkHint ?? 'One file, up to 50 MB: PDF, AI, EPS, TIFF, PNG or JPG. We read its size here in your browser; nothing is sent until you press Send.' : labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
+          <p className="small form-note">{checkOn ? labels.checkHint ?? 'One file, up to 50 MB: PDF, AI, PSD, EPS, TIFF, PNG or JPG. We read its size here in your browser; nothing is sent until you press Send.' : labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, PSD, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
         </>
       )}
       {checkOn && (
