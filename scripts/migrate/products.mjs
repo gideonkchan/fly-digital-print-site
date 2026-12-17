@@ -10,7 +10,8 @@
 //   size, priced the item's price plus the add-on. It is private like the price files. A product already made gets its sizes
 //   only with --update-sizes, which replaces its options and variants (status and tags stay), once per set of sizes and prices.
 // --update-prices: a product already made gets its price (and compare-at price) from --prices, and loses its needs-price
-//   tag, once per price. Products with size choices are priced by --update-sizes instead.
+//   tag, once per price, only while the store price is 0.00: a price above 0.00 that differs from the file (changed in
+//   Shopify, or an older file) is left as is. Products with size choices are priced by --update-sizes instead.
 // --activate (with --update-prices): every product whose price this run or an earlier one set is made Active (for sale,
 //   still behind the store password). One with no price, or whose price is not set on the store yet, stays Draft. created.json then lists the Active handles for the site's shop.live.
 // A product with no price is made at 0.00 and tagged needs-price. A size-priced product (width x height) is left out unless
@@ -119,7 +120,7 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     let sz = p.sku ? sizes[p.sku] ?? null : null;
     if (sz && price == null) { count('size choices left out (no price for the item)'); sz = null; }
     if (sz) count('with size choices');
-    if (dryRun) { count('would make'); if (updatePrices && price != null && !sz) count('would get its price (if made before at 0.00)'); if (activate && price != null && !isSizePriced(p, rule, sizeSkus)) count('could be Active (has a price above 0)'); continue; }
+    if (dryRun) { count('would make'); if (updatePrices && price != null && !sz && !isSizePriced(p, rule, sizeSkus)) count('would get its price (if made before at 0.00)'); if (activate && price != null && !isSizePriced(p, rule, sizeSkus)) count('could be Active (has a price above 0)'); continue; }
     const k = `product:${p.handle}`;
     const publish = async (id, status) => {
       const pub = (await api.gql(Q.publish, { id, input: [{ publicationId: onlineStore }] })).publishablePublish;

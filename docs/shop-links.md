@@ -26,5 +26,5 @@ Products made before their price was known sit at 0.00, tagged `needs-price`, as
 
 - `--update-prices` sets the price and compare-at price on each product's one variant (the variant itself stays) and removes only the `needs-price` tag. A price must be above 0. A price changed in Shopify (anything but 0.00) is left as is and the product is not switched on. Products with size choices are priced by `--update-sizes`; size-priced products are never given a flat price.
 - `--activate` reads each product's prices from the store and makes it Active only when they are above 0 and match the price file. Nothing goes on sale at 0.00. Products priced by size stay out unless `--include-size-priced`.
-- `created.json` then lists each handle with its status. The Active ones go in `shop.live`, and the site shows "Order online" for them.
+- `created.json` then lists each handle with its status. The Active ones go in `shop.live`, and the site shows "Order online" for them. Use the `created.json` from a run with `--activate`: only that run reads each product's status from the store.
 - To take a product off sale again, set it back to Draft in Shopify admin and remove its handle from `shop.live`. A later run with `--activate` would switch it on again, so leave that flag off after the first run.
