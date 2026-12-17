@@ -88,13 +88,14 @@ test('PDF: /UserUnit scales the box', () => {
 const file = (name, bytes) => ({ name, size: bytes.length, slice: (a, b) => ({ arrayBuffer: async () => bytes.slice(a, b).buffer }) });
 
 // A Photoshop file: header, empty colour mode data, image resources with ResolutionInfo (block 1005).
-const psd = ({ w, h, dpi, unit = 1, version = 1 } = {}) => {
+const psd = ({ w, h, dpi, unit = 1, version = 1, mode = [], name = [] } = {}) => {
   const u16 = (n) => [(n >> 8) & 255, n & 255];
   const head = [0x38, 0x42, 0x50, 0x53, ...u16(version), 0, 0, 0, 0, 0, 0, ...u16(3), ...u32(h), ...u32(w), ...u16(8), ...u16(3)];
-  const other = [0x38, 0x42, 0x49, 0x4d, ...u16(1036), 0, 0, ...u32(3), 1, 2, 3, 0];
+  const pad = (n) => ((n.length + 2) & ~1) - n.length - 1;
+  const other = [0x38, 0x42, 0x49, 0x4d, ...u16(1036), name.length, ...name, ...Array(pad(name)).fill(0), ...u32(3), 1, 2, 3, 0];
   const resInfo = dpi ? [0x38, 0x42, 0x49, 0x4d, ...u16(1005), 0, 0, ...u32(16), ...u32(dpi * 65536), ...u16(unit), ...u16(1), ...u32(dpi * 65536), ...u16(unit), ...u16(1)] : [];
   const res = [...other, ...resInfo];
-  return Uint8Array.from([...head, ...u32(0), ...u32(res.length), ...res, 0, 0]);
+  return Uint8Array.from([...head, ...u32(mode.length), ...mode, ...u32(res.length), ...res, 0, 0]);
 };
 
 test('PSD: size and resolution from the header and ResolutionInfo', async () => {
@@ -114,4 +115,11 @@ test('PSD: no ResolutionInfo assumes 72 dpi; a PSB is not read', async () => {
   assert.equal(m.kind, 'size');
   assert.equal(m.assumedDpi, true);
   assert.equal(formatOf('big.psb', psd({ w: 10, h: 10, version: 2 })), 'other');
+});
+
+test('PSD: a named resource and an odd colour mode length still find the resolution', async () => {
+  for (const opts of [{ name: [65] }, { name: [65, 66] }, { mode: [1, 2, 3] }, { mode: [1], name: [65, 66, 67] }]) {
+    const m = await measureArtwork(file('art.psd', psd({ w: 7200, h: 3600, dpi: 150, ...opts })));
+    assert.deepEqual(m, { kind: 'size', widthIn: 48, heightIn: 24, format: 'PSD', dpi: 150, assumedDpi: false }, JSON.stringify(opts));
+  }
 });

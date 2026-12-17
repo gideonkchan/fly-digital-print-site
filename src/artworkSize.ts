@@ -58,8 +58,8 @@ export const readPsd = (b: Uint8Array): Measured => {
       if (v.getUint32(p) !== 0x3842494d) break;
       const id = v.getUint16(p + 4);
       const nameLen = b[p + 6];
-      let q = p + 6 + nameLen + 1;
-      if (q % 2) q++;
+      // The name (length byte included) is padded to an even length, counted from the name's own start.
+      const q = p + 6 + ((nameLen + 2) & ~1);
       if (q + 4 > end) break;
       const size = v.getUint32(q);
       const data = q + 4;
