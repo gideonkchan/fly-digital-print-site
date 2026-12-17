@@ -40,7 +40,8 @@ const sizeFromPixels = (format: string, w: number, h: number, dpiX?: number, dpi
 
 /**
  * A Photoshop file: the size in pixels is in the 26-byte header, and the resolution in the image resources' block 1005
- * (ResolutionInfo: horizontal and vertical resolution as 16.16 fixed point, each with a unit, 1 = per inch, 2 = per cm).
+ * (ResolutionInfo: horizontal and vertical resolution in pixels per inch, as 16.16 fixed point; its unit fields only
+ * say how Photoshop displays it).
  */
 export const readPsd = (b: Uint8Array): Measured => {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -64,9 +65,9 @@ export const readPsd = (b: Uint8Array): Measured => {
       const size = v.getUint32(q);
       const data = q + 4;
       if (id === 0x03ed && size >= 16 && data + 16 <= end) {
-        const res = (at: number, unit: number) => { const d = v.getUint32(at) / 65536; return unit === 2 ? d * 2.54 : unit === 1 ? d : undefined; };
-        dpiX = res(data, v.getUint16(data + 4));
-        dpiY = res(data + 8, v.getUint16(data + 12));
+        // Stored in pixels per inch whatever unit Photoshop shows; the unit fields only say how it is displayed.
+        dpiX = v.getUint32(data) / 65536;
+        dpiY = v.getUint32(data + 8) / 65536;
         break;
       }
       p = data + size + (size % 2);

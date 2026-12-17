@@ -104,10 +104,9 @@ test('PSD: size and resolution from the header and ResolutionInfo', async () => 
   assert.deepEqual(m, { kind: 'size', widthIn: 48, heightIn: 24, format: 'PSD', dpi: 150, assumedDpi: false });
 });
 
-test('PSD: resolution per cm is turned into per inch', async () => {
-  const m = await measureArtwork(file('art.psd', psd({ w: 2540, h: 2540, dpi: 40, unit: 2 })));
-  assert.equal(m.kind, 'size');
-  assert.equal(Math.round(m.widthIn * 1000) / 1000, 25);
+test('PSD: the stored resolution is per inch even when Photoshop shows cm', async () => {
+  const m = await measureArtwork(file('art.psd', psd({ w: 7200, h: 3600, dpi: 300, unit: 2 })));
+  assert.deepEqual(m, { kind: 'size', widthIn: 24, heightIn: 12, format: 'PSD', dpi: 300, assumedDpi: false });
 });
 
 test('PSD: no ResolutionInfo assumes 72 dpi; a PSB is not read', async () => {
