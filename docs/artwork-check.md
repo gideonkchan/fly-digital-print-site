@@ -19,8 +19,8 @@ Where: Shopify admin, **Settings > Notifications > Customer notifications > Orde
 The block makes one link for each printed item in the order:
 
 - **Order number:** `order_number` (the number without `#`).
-- **Ordered size, from the pricing app:** the line item properties whose names contain `Width` and `Height` (FormulaPrice saves the sizes the customer typed there; see `scripts/app-price.mjs`).
-- **Ordered size, from a fixed size:** otherwise the variant name, when it reads like `24" x 36"` or `24 x 36`.
+- **Ordered size, from the pricing app:** the first line item properties whose names start with `Width` and `Height`, when the value is a plain number of inches. This assumes the pricing app saves the typed sizes as line item properties with those names: check the names on a test order before relying on it.
+- **Ordered size, from a fixed size:** otherwise the size part of the variant name, when it is two plain numbers like `24" x 36"` or `24 x 36` (inches assumed). Names with other units, like `4' x 8'` or `60cm x 90cm`, give no size.
 - **No size found:** the link carries only the order number, and the customer types the size on the page.
 
 Set `artwork_site` to the site's address before saving: the preview address while testing, the real domain only after launch.
@@ -35,15 +35,33 @@ Check that each file is the size you ordered and send it to us:</p>
   {% assign art_w = 0 %}
   {% assign art_h = 0 %}
   {% for p in line.properties %}
-    {% assign p_name = p.first | downcase %}
-    {% if p_name contains 'width' %}{% assign art_w = p.last | strip | plus: 0 %}{% endif %}
-    {% if p_name contains 'height' %}{% assign art_h = p.last | strip | plus: 0 %}{% endif %}
+    {% assign p_name = p.first | downcase | strip %}
+    {% assign p_w = p_name | slice: 0, 5 %}
+    {% assign p_h = p_name | slice: 0, 6 %}
+    {% assign v = p.last | strip %}
+    {% assign n = v | plus: 0 %}
+    {% assign back = n | append: '' %}
+    {% if back == v and n > 0 %}
+      {% if p_w == 'width' and art_w == 0 %}{% assign art_w = n %}{% endif %}
+      {% if p_h == 'height' and art_h == 0 %}{% assign art_h = n %}{% endif %}
+    {% endif %}
   {% endfor %}
   {% if art_w == 0 or art_h == 0 %}
-    {% assign size_parts = line.variant.title | downcase | remove: '"' | remove: 'in' | split: 'x' %}
+    {% assign art_w = 0 %}
+    {% assign art_h = 0 %}
+    {% assign size_name = line.variant_title | split: '/' | first | downcase | replace: '×', 'x' | remove: '"' | remove: ' ' %}
+    {% assign size_parts = size_name | split: 'x' %}
     {% if size_parts.size == 2 %}
-      {% assign art_w = size_parts[0] | strip | plus: 0 %}
-      {% assign art_h = size_parts[1] | strip | plus: 0 %}
+      {% assign a = size_parts[0] %}
+      {% assign b = size_parts[1] %}
+      {% assign na = a | plus: 0 %}
+      {% assign nb = b | plus: 0 %}
+      {% assign back_a = na | append: '' %}
+      {% assign back_b = nb | append: '' %}
+      {% if back_a == a and back_b == b and na > 0 and nb > 0 %}
+        {% assign art_w = na %}
+        {% assign art_h = nb %}
+      {% endif %}
     {% endif %}
   {% endif %}
   {% if art_w > 0 and art_h > 0 %}
@@ -51,7 +69,7 @@ Check that each file is the size you ordered and send it to us:</p>
   {% else %}
     {% capture art_link %}{{ artwork_site }}/artwork-check/?order={{ order_number }}{% endcapture %}
   {% endif %}
-  <li><a href="{{ art_link }}">{{ line.product.title }}</a></li>
+  <li><a href="{{ art_link }}">{{ line.product.title | escape }}</a></li>
 {% endfor %}
 </ul>
 ```
@@ -59,5 +77,5 @@ Check that each file is the size you ordered and send it to us:</p>
 Notes:
 
 - Items that need no artwork (accessories, stands) still get a link; a customer who has nothing to send can ignore it. If Patrick wants them left out, tag those products and add `{% unless line.product.tags contains 'no-artwork' %}` around the `<li>`.
-- The variant check needs both sides in the name; a name with one side, like `24"`, gives a link with the order number only.
+- A value that is not a plain number (`24.5 in`, `24 1/2`) is skipped rather than rounded, so the link never carries a wrong size; the customer types it on the page instead. A name with one side, like `24"`, also gives the order number only.
 - The page never trusts the link: the customer can correct the size, and the record says what was typed.
