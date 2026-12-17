@@ -550,7 +550,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .admin-logo { height: 2.5rem; width: auto; display: block; }
 .admin-divider { width: 1px; height: 1.75rem; background: var(--line, rgba(0,0,0,.15)); flex: none; }
 .admin-role { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.admin-top-actions { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
+.admin-top-actions { margin-left: auto; display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .admin-view-site { font-size: .9375rem; font-weight: 600; color: var(--text); text-decoration: none; padding: .5rem .25rem; }
 .admin-view-site:hover, .admin-view-site:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
 .admin-sign-out { min-height: 2.5rem; }
@@ -567,7 +567,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .admin-intro { color: var(--muted); max-width: 44rem; margin: 0 0 1.5rem; }
 .admin-badge { margin-left: auto; min-width: 1.5rem; padding: 0 .45rem; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: .75rem; line-height: 1.5rem; text-align: center; }
 .admin-tab-link[aria-current="page"] .admin-badge { background: var(--on-primary); color: var(--primary); }
-.admin-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.admin-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
 .admin-card { width: 100%; height: 100%; display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem; font: inherit; color: var(--text); text-align: left; cursor: pointer; background: var(--bg); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: var(--radius, 12px); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .admin-card:hover { border-color: var(--primary); box-shadow: 0 6px 20px rgba(0,0,0,.08); transform: translateY(-2px); }
 .admin-card-icon { display: inline-flex; padding: .6rem; border-radius: .75rem; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-size: 1.1rem; }
@@ -577,7 +577,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .admin-card-go { color: var(--muted); align-self: center; }
 .admin-panel { background: var(--bg); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: var(--radius, 12px); padding: 1.25rem 1.25rem .25rem; margin: 0; }
 .admin .backend-part { margin-top: 0; }
-.admin-groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: start; }
+.admin-groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .admin-groups .backend-group { margin-top: 0; }
 @media (min-width: 64rem) {
   .admin-top-row { height: 5rem; }
@@ -592,9 +592,15 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
   .admin-side-link[aria-current="page"] { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
   .admin-main { padding: 2rem 2.5rem 4rem; }
 }
+@media (max-width: 63.99rem) { html:has(.admin) { scroll-padding-top: 8rem; } }
 @media (max-width: 30rem) {
   .admin-divider, .admin-role { display: none; }
   .admin-view-site { font-size: .875rem; }
+}
+/* On the narrowest phones the website link is its arrow alone; the words stay for screen readers. */
+@media (max-width: 22.5rem) {
+  .admin-view-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .admin-view-site { padding: .5rem; font-size: 1.125rem; }
 }
 
 /* Backend inbox: requests from the site's forms, newest first. */

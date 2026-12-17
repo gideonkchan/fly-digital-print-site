@@ -2555,6 +2555,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
   const moved = useRef(false);
   const go = (next: BackendArea) => {
     moved.current = true;
+    setFresh(false);
     setArea(next);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', next === 'overview' ? window.location.pathname + window.location.search : `#${next}`);
@@ -2562,11 +2563,21 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
     }
   };
   // After a menu pick, the new area's heading takes focus, so a screen reader hears where it landed.
+  const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
     title.current?.focus();
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [area]);
+  // A hash typed in the address bar, or Back to an earlier one, opens that area too.
+  useEffect(() => {
+    const onHash = () => setArea(fromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  // Only the first heading after sign-in says that staff are signed in.
+  const [fresh, setFresh] = useState(true);
   // The heading ref serves both: the sign-in moves focus to it, and so does a menu pick.
   const setTitle = (el: HTMLHeadingElement | null) => {
     title.current = el;
@@ -2578,7 +2589,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
     <button key={a} type="button" className={`admin-${kind}-link`} aria-current={area === a ? 'page' : undefined} onClick={() => go(a)}>
       <Icon name={BACKEND_ICONS[a]} />
       <span>{names[a]}</span>
-      {a === 'requests' && counts && counts.new > 0 && <span className="admin-badge" aria-label={`${counts.new} new`}>{counts.new}</span>}
+      {a === 'requests' && counts && counts.new > 0 && <><span className="admin-badge" aria-hidden="true">{counts.new}</span><span className="sr-only">{`, ${counts.new} new`}</span></>}
     </button>
   );
   const ext = <><span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></>;
@@ -2601,12 +2612,12 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
           <span className="admin-role">{ctx.labels.backendRole ?? 'Backend'}</span>
           <div className="admin-top-actions">
             <a href={home} target="_blank" rel="noopener noreferrer" className="admin-view-site">
-              {ctx.labels.backendViewSite ?? 'View website'}<span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+              <span className="admin-view-text">{ctx.labels.backendViewSite ?? 'View website'}</span><span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
             </a>
             <button type="button" className="btn btn-outline btn-small admin-sign-out" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
           </div>
         </div>
-        <nav className="admin-tabs" aria-label={ctx.labels.backendSections ?? 'Backend sections'}>
+        <nav ref={tabs} className="admin-tabs" aria-label={ctx.labels.backendSections ?? 'Backend sections'}>
           {areas.map((a) => menuButton(a, 'tab'))}
         </nav>
       </header>
@@ -2621,7 +2632,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
           </nav>
         </aside>
         <div className="admin-main">
-          <h1 ref={setTitle} tabIndex={-1} className="admin-title">{names[area]}</h1>
+          <h1 ref={setTitle} tabIndex={-1} className="admin-title">{fresh && <span className="sr-only">{`${ctx.labels.backendSignedIn ?? 'Signed in.'} `}</span>}{names[area]}</h1>
 
           <div hidden={area !== 'overview'}>
             {section.body && <p className="admin-intro">{section.body}</p>}
@@ -2674,7 +2685,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
               <p className="admin-intro">{ctx.labels.backendShopifyNote ?? "These open Patrick's Shopify admin in a new tab. They need his Shopify sign-in."}</p>
               <div className="admin-groups">
                 {adminSets.map((g) => (
-                  <section key={g.label} className="backend-group admin-panel" aria-label={g.label}>
+                  <div key={g.label} className="backend-group admin-panel">
                     <h2 className="backend-group-name">{g.label}</h2>
                     <ul className="backend-links">
                       {g.links.map((l) => (
@@ -2684,7 +2695,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
                         </li>
                       ))}
                     </ul>
-                  </section>
+                  </div>
                 ))}
               </div>
             </div>
