@@ -5274,8 +5274,14 @@
               "n": 30,
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
-              "status": "ask",
-              "note": "The cutting fee is in the price rule for the 3M film products. The over-size fee is still to come from Patrick, and the other vinyl products get the cutting fee when they get a price rule."
+              "status": "app",
+              "note": "The cutting fee is in the price rule for the 3M film products, and the other vinyl products get it when they get a price rule. The over-size fee is still to come from Patrick, and the PDF proof fee is not set up yet.",
+              "links": [
+                {
+                  "label": "Price by Formula",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                }
+              ]
             },
             {
               "n": 31,
