@@ -17,3 +17,14 @@ Each item on the category pages can show an "Order online" link to its product i
 - `--prices` is a private JSON file `{ "<item number>": "12.50" }` from the old store's catalog. Keep it out of the repo. A product with no price is made at 0.00 and tagged `needs-price`; it must not be activated until it has one.
 - Products priced by size (the two in `pricing-client.json` and any "Custom Size" item) are left out until the pricing app is chosen; `--include-size-priced` makes them.
 - It writes `created.json` (handle and status) in the state folder. Add only handles that are Active to `shop.live`.
+
+## Pricing and switching on products already made
+
+Products made before their price was known sit at 0.00, tagged `needs-price`, as Drafts. One run fixes them and puts them on sale behind the store password:
+
+`node scripts/migrate/products.mjs --store <store> --state <folder> --prices <file> --regular <file> --size-rates <file> --update-prices --activate --dry-run`, then the same without `--dry-run` (and with `--confirm-store <store>` for a store other than the test store).
+
+- `--update-prices` sets each product's price and compare-at price from the private files and removes `needs-price`, once per price. Products with size choices are priced by `--update-sizes`.
+- `--activate` makes Active only the products whose price this run, or an earlier one, set on the store. Nothing goes on sale at 0.00. Products priced by size stay out until the pricing app is set up.
+- `created.json` then lists each handle with its status. The Active ones go in `shop.live`, and the site shows "Order online" for them.
+- To take a product off sale again, set it back to Draft in Shopify admin and remove its handle from `shop.live`.

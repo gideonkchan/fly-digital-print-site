@@ -277,3 +277,43 @@ test('sizes: an item with no price gets none; a product published by a later run
   assert.equal(u.status, 2);
   assert.match(u.stderr, /--update-sizes needs --sizes/);
 });
+
+test('--update-prices: a product made at 0.00 gets its price and loses needs-price, once; --activate makes only priced ones Active', async () => {
+  const f = fake();
+  const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  // First run with no prices: both made at 0.00, tagged needs-price, Draft.
+  await loadProducts({ api, products, state, rule });
+  assert.ok(f.S.products.get('matte-banner').input.tags.includes('needs-price'));
+  // --activate alone never sells a 0.00 product: its price is not set on the store yet.
+  const early = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, state, rule, activate: true });
+  assert.equal(early['left Draft (price not set on the store yet)'], 1);
+  assert.equal(early['set Active'], undefined);
+  // With --update-prices the price is set first, then the product goes Active; the one with no price stays Draft.
+  const up = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, regular: { '101-1001': '15.00' }, state, rule, updatePrices: true, activate: true });
+  assert.equal(up['price set'], 1);
+  assert.equal(up['set Active'], 1);
+  const priceCall = f.S.updates.find(([, i]) => i.variants);
+  assert.deepEqual(priceCall[1].tags, ['Banners', 'Other']);
+  assert.equal(priceCall[1].variants[0].price, '12.50');
+  assert.equal(priceCall[1].variants[0].compareAtPrice, '15.00');
+  assert.equal(priceCall[1].status, undefined);
+  assert.ok(f.S.updates.some(([, i]) => i.status === 'ACTIVE' && Object.keys(i).length === 1));
+  assert.deepEqual(createdList(products, state).map((r) => [r.handle, r.status]).sort(), [['matte-banner', 'ACTIVE'], ['window-shades', 'DRAFT']]);
+  // Running again changes nothing.
+  const n = f.S.updates.length;
+  const again = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, regular: { '101-1001': '15.00' }, state, rule, updatePrices: true, activate: true });
+  assert.equal(f.S.updates.length, n);
+  assert.equal(again['already Active'], 1);
+});
+
+test('--activate needs --update-prices and --prices on the command line', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prod-cli-'));
+  const a1 = spawnSync(process.execPath, ['scripts/migrate/products.mjs', '--store', 'midas-print-test', '--state', dir, '--activate', '--dry-run'], { encoding: 'utf8' });
+  assert.equal(a1.status, 2);
+  assert.match(a1.stderr, /need --prices/);
+  const p = join(dir, 'p.json'); writeFileSync(p, '{"101-1001":"1.00"}');
+  const a2 = spawnSync(process.execPath, ['scripts/migrate/products.mjs', '--store', 'midas-print-test', '--state', dir, '--prices', p, '--activate', '--dry-run'], { encoding: 'utf8' });
+  assert.equal(a2.status, 2);
+  assert.match(a2.stderr, /--activate needs --update-prices/);
+});
