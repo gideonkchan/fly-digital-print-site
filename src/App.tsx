@@ -12,7 +12,9 @@ const ctaHref = (cta: Cta, href: (target: string) => string) =>
   cta.product ? `${href(cta.page)}?product=${encodeURIComponent(cta.product)}${cta.item ? `&item=${encodeURIComponent(cta.item)}` : ''}` : href(cta.page);
 /** A menu line's quote link, carrying the line itself: "White Aluminum Sheet .040\" - 24 x 36 (Item 601-1037)". */
 const itemCta = (item: Item): Cta | undefined =>
-  item.cta?.product && item.title !== item.cta.product ? { ...item.cta, item: `${item.title}${item.text && /^Item \S/.test(item.text) ? ` (${item.text})` : ''}`.slice(0, 100) } : item.cta;
+  item.cta?.product && (item.title !== item.cta.product || /^Item \S/.test(item.text ?? ''))
+    ? { ...item.cta, item: Array.from(`${item.title}${item.text && /^Item \S/.test(item.text) ? ` (${item.text})` : ''}`).slice(0, 100).join('') }
+    : item.cta;
 type Item = { handle?: string; icon?: string; title: string; text?: string; price?: string; photo?: PhotoInput; meta?: string; featured?: boolean; bullets?: string[]; cta?: Cta; example?: boolean; exampleNoted?: boolean; exampleQuiet?: string; noPhoto?: boolean };
 type Group = { title: string; note?: string; items: Item[] };
 type Channel = { kind: 'whatsapp' | 'wechat'; value: string; qr?: PhotoInput; message?: string };
