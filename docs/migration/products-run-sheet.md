@@ -1,6 +1,6 @@
 # Product load: run sheet (test store first)
 
-Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only: steps 4d and 4e write to Patrick's own store, but only Drafts and collections behind his store password, nothing for sale. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
+Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only: steps 4d, 4e and 4f write to Patrick's own store, all behind his store password, and the store takes test payments only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
 Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Size add-ons are built (step 4c). Not built yet: a price or item number for the 3 listings with none (they load at 0.00, tagged needs-price).
 
@@ -80,12 +80,27 @@ Real run:
 
 Expect `collections: made: 8`, `pictures: added: 171`, no `failed` line. Shopify fetches the pictures after the run, so run it again after a minute: expect `collections: already made: 8` and `pictures: already added: 171` (a `pictures: still loading (run again in a minute)` line means wait and run again). A `pictures: Shopify could not load it (send back the output)` line means stop and send the output back. A `collections: handle taken by another collection (left as is)` line means a collection with that name was already made by hand: it is left alone, so send the output back. The run stops before any write with `the store password is off` if the storefront password is off. The 24 products with no picture on the site get none.
 
+## 4f. Patrick's store: put the priced products on sale behind the password (with the owner's yes)
+Switches on the 118 products that have a price, so the site's "Order online" button can lead to them. They stay behind the store password and the store takes test payments only, so nobody outside can buy. Size-priced products are never switched on (the pricing app prices them), and a product someone set to Archived or Unlisted stays as it is. Build the item list first (step 2).
+
+Practice run (changes nothing; it doesn't read the store):
+
+    node scripts\migrate\products.mjs --store jk8019-7e --state $env:USERPROFILE\fly-migration\state-jk8019-7e-products --prices $env:USERPROFILE\fly-migration\private\prices.json --regular $env:USERPROFILE\fly-migration\private\regular.json --size-rates $env:USERPROFILE\fly-migration\private\size-rates.json --include-size-priced --sizes $env:USERPROFILE\fly-migration\private\sizes.json --update-prices --activate --dry-run
+
+Expect `products in the site: 195`, `could be Active (has a price above 0): 118`, `would get its price (if made before at 0.00): 113`, `no price yet …: 77`, `with size choices: 5`.
+
+Real run: the same without `--dry-run`, with `--token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e`. Expect `already made (from the saved list): 195`, `price already set: 113`, and `set Active` plus `already Active` adding up to 118 (`already Active` counts the ones switched on by hand for the price demo), no line with `failed`, `wrote created.json (handles and status)`. Run it again: expect `already Active: 118` and no `set Active` line. An `Active with another price (left out of the site list)` line means a price was changed by hand in Shopify: that product stays on sale but the site won't link to it; send the output back.
+
+Then copy the Active handles (public product names, no prices) and paste them back in chat; they go into the site's `shop.live` list:
+
+    ((Get-Content $env:USERPROFILE\fly-migration\state-jk8019-7e-products\created.json | ConvertFrom-Json) | Where-Object { $_.status -eq 'ACTIVE' }).handle -join ',' | Set-Clipboard
+
 ## 5. Send back
 Paste the printed counts only. Never send the price files or the token file.
 
 ## Stops
 - A count differs from the expected one.
 - A `failed:`, `size choices failed:` or `publish failed (run again)` line appears (run it once more; if it stays, send the output back). A `size choices left out (no price for the item):` line, or the run stopping with a long error, means stop and send the output back.
-- The sign-in asks for a store other than midas-print-test (or jk8019-7e in 4d and 4e).
+- The sign-in asks for a store other than midas-print-test (or jk8019-7e in 4d, 4e and 4f).
 - A price file line: `no file at that path` (the file is missing or named differently), `the file could not be opened` (a folder, or no permission), `the file is saved as UTF-16; save it as UTF-8`, `the file is not UTF-8; save it as UTF-8`, `the file could not be read as JSON`, or `the file is not a JSON object`. The same reasons come with `--sizes:` for the sizes file, which can also say `each entry must be a list of { "size": name, "add": amount like 0 or 3.50 }, with no size twice`. The loader never prints the file's text.
 

@@ -119,7 +119,7 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     let sz = p.sku ? sizes[p.sku] ?? null : null;
     if (sz && price == null) { count('size choices left out (no price for the item)'); sz = null; }
     if (sz) count('with size choices');
-    if (dryRun) { count('would make'); if (updatePrices && price != null && !sz) count('would get its price (if made before at 0.00)'); if (activate && price != null && !sz) count('could be Active (has a price above 0)'); continue; }
+    if (dryRun) { count('would make'); if (updatePrices && price != null && !sz) count('would get its price (if made before at 0.00)'); if (activate && price != null && !isSizePriced(p, rule, sizeSkus)) count('could be Active (has a price above 0)'); continue; }
     const k = `product:${p.handle}`;
     const publish = async (id, status) => {
       const pub = (await api.gql(Q.publish, { id, input: [{ publicationId: onlineStore }] })).publishablePublish;
