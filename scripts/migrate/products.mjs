@@ -162,7 +162,8 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     // --activate: only when the store's own variants now carry prices above 0 and equal to this run's price (or, with
     // sizes, the sizes this run or an earlier one set), so nothing goes on sale at 0.00 or at a price not applied.
     const setActive = async (id) => {
-      if (!activate || price == null) return;
+      // A product priced by width x height is never switched on at a flat price: the pricing app prices it.
+      if (!activate || price == null || isSizePriced(p, rule, sizeSkus)) return;
       const prod = await readVariants(id);
       const vs = prod?.variants?.nodes ?? [];
       const ok = vs.length > 0 && vs.every((v) => cents(v.price) > 0) && (sz ? state.get(`sizes:${p.handle}`)?.key === sizeKey : vs.length === 1 && cents(vs[0].price) === cents(price));
@@ -171,6 +172,8 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
       if (prod?.status === 'ACTIVE') { state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE', published: true }); count('already Active'); return; }
       if (prod?.status && state.get(k)?.status !== prod.status) state.set(k, { ...(state.get(k) ?? {}), id, status: prod.status, published: true });
       if (!ok) { count('left Draft (price not on the store yet)'); return; }
+      // Only a Draft is switched on: a product the owner archived or unlisted stays as the owner left it.
+      if (prod?.status !== 'DRAFT') { count(`left ${String(prod?.status ?? 'unknown').toLowerCase()} (only Drafts are switched on)`); return; }
       const u = (await api.gql(Q.status, { id }, { retryServerErrors: false })).productUpdate;
       if (u.userErrors?.length || u.product?.status !== 'ACTIVE') { count('activate failed'); state.error('activate', p.handle, errorCodes(u.userErrors ?? [])); return; }
       state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE', published: true });
