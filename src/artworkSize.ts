@@ -149,8 +149,11 @@ export const readPdfText = (text: string): Measured => {
   const pick = found.find((x) => x.name === 'TrimBox') ?? found.find((x) => x.name === 'MediaBox');
   if (!pick) return manual('PDF');
   const [x0, y0, x1, y1] = pick.v;
-  const w = Math.abs(x1 - x0) / 72;
-  const h = Math.abs(y1 - y0) / 72;
+  // /UserUnit (PDF 1.6) makes one unit more than 1/72 in; large-format files use it.
+  const unit = Number(/\/UserUnit\s+([\d.]+)/.exec(own)?.[1]);
+  const k = unit > 0 && unit <= 1000 ? unit : 1;
+  const w = (Math.abs(x1 - x0) * k) / 72;
+  const h = (Math.abs(y1 - y0) * k) / 72;
   if (!(w > 0 && h > 0)) return manual('PDF');
   return { kind: 'size', widthIn: w, heightIn: h, format: 'PDF' };
 };
@@ -177,7 +180,7 @@ export const measureArtwork = async (file: { name: string; size: number; slice: 
     if (format === 'TIFF') return readTiff(bytes);
     return manual(format);
   } catch {
-    return manual('other');
+    return manual(FORMAT_BY_EXT[file.name.toLowerCase().split('.').pop() ?? ''] ?? 'other');
   }
 };
 

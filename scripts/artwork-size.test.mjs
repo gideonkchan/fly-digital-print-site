@@ -79,3 +79,8 @@ test('measureArtwork reads a file-like object; AI and EPS and unknown files go t
   assert.equal(formatOf('a.ai', Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d])), 'AI');
   void mk;
 });
+
+test('PDF: /UserUnit scales the box', () => {
+  const a = readPdfText('%PDF-1.6\n2 0 obj << /Type /Page /MediaBox [0 0 172.8 259.2] /UserUnit 10 >> endobj');
+  near(a.widthIn, 24); near(a.heightIn, 36);
+});

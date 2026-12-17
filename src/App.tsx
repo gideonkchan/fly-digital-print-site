@@ -538,15 +538,23 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
     } catch { /* no query: the visitor types them */ }
   }, []);
   useEffect(() => { setAnyway(false); setAck(false); }, [ordered.w, ordered.h]);
+  useEffect(() => { if (anyway) ackBox.current?.focus(); }, [anyway]);
+  // Only the newest file's reading counts: an older, slower reading must not set the result for a newer file.
+  const readCount = useRef(0);
+  const ackBox = useRef<HTMLInputElement>(null);
   const readFile = async (file: File | undefined) => {
+    const mine = ++readCount.current;
     setAnyway(false); setAck(false); setCheckFile(null);
-    if (!file) return;
+    if (!file) { setCheckBusy(false); return; }
     setCheckBusy(true);
     const m = await measureArtwork(file);
+    if (mine !== readCount.current) return;
     setCheckBusy(false);
     setCheckFile(m);
   };
   const differentFile = () => {
+    readCount.current++;
+    setCheckBusy(false);
     if (artworkPick.current) artworkPick.current.value = '';
     setCheckFile(null); setAnyway(false); setAck(false);
     artworkPick.current?.focus();
@@ -687,7 +695,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
         `Artwork check`,
         `Order: ${text('check_order')}`,
         `Ordered size: ${inches(orderedNums.w)} x ${inches(orderedNums.h)} in`,
-        `File: ${file.name}`,
+        `File: ${file.name.replace(/[\r\n]+/g, ' ')}`,
         `Measured size: ${measured}`,
         `Result: ${verdict === 'match' ? 'match' : verdict === 'mismatch' ? 'mismatch' : 'not checked (staff to check)'}`,
         `Customer accepted responsibility: ${verdict === 'mismatch' ? 'yes' : 'not needed'}`,
@@ -908,9 +916,9 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
           <p className="small form-note">{checkOn ? labels.checkHint ?? 'One file, up to 50 MB: PDF, AI, EPS, TIFF, PNG or JPG. We read its size here in your browser; nothing is sent until you press Send.' : labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
         </>
       )}
-      {checkOn && (checkBusy || checkFile) && (
+      {checkOn && (
         <div role="status" aria-live="polite" className={`check-result check-${checkBusy ? 'busy' : verdict ?? 'wait'}`} data-check-result={verdict ?? ''}>
-          {checkBusy ? <p>{labels.checkReading ?? 'Reading the file…'}</p> : checkFile?.kind === 'manual' ? (
+          {!checkBusy && !checkFile ? null : checkBusy ? <p>{labels.checkReading ?? 'Reading the file…'}</p> : checkFile?.kind === 'manual' ? (
             <p>{labels.checkManual ?? 'We cannot read this file type here. That is fine: our staff will check its size before printing.'}</p>
           ) : checkFile && verdict === 'match' ? (
             <p><strong>{labels.checkMatch ?? 'The size matches your order.'}</strong> {`${inches(checkFile.widthIn)} × ${inches(checkFile.heightIn)} in`}</p>
@@ -920,7 +928,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
               {!anyway ? (
                 <p className="check-actions"><button type="button" className="btn btn-primary" onClick={differentFile}>{labels.checkDifferent ?? 'Upload a different file'}</button> <button type="button" className="btn" onClick={() => setAnyway(true)}>{labels.checkAnyway ?? 'Use this file anyway'}</button></p>
               ) : (
-                <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0 }} />{labels.checkAckWording ?? 'The size of this file does not match my order. I accept responsibility for the printed result.'}</label>
+                <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input ref={ackBox} type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0 }} />{labels.checkAckWording ?? 'The size of this file does not match my order. I accept responsibility for the printed result.'}</label>
               )}
             </>
           ) : <p>{labels.checkNeedSize ?? 'Enter the ordered width and height to compare.'}</p>}
