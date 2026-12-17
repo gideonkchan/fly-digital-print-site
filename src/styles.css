@@ -534,3 +534,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .backend-links li { margin: 0 0 1rem; }
 .backend-title { font-weight: 600; margin: 0; }
 .backend-desc { margin: .2rem 0 0; color: var(--muted, inherit); }
+/* Every link on the backend page looks like a link: colour, underline, and an arrow on the ones that open Shopify. */
+.backend-part a { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; font-weight: 600; }
+.backend-part a:hover, .backend-part a:focus-visible { text-decoration-thickness: 2px; }
+.backend-ext { font-weight: 400; margin-left: .2em; text-decoration: none; display: inline-block; }
