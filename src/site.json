@@ -5340,8 +5340,8 @@
               "n": 35,
               "area": "Catalogue",
               "job": "Product options that change the price",
-              "status": "app",
-              "note": "Check the options on a sample of products.",
+              "status": "shopify",
+              "note": "Size choices are Shopify variants, each with its own price. Two of the five products with size choices were checked against Patrick's price list on 17 Dec, and both match. Paid extras like the cutting fee are in the price rules (job 30).",
               "links": [
                 {
                   "label": "Products",

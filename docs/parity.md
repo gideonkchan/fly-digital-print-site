@@ -40,7 +40,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | None. |
 | 33 | Catalogue | Browse and buy products by category | yes | customers | keep | Shopify admin | None. |
 | 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | Check the size and price calculator covers every custom-size product. |
-| 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify app | Check the options on a sample of products. |
+| 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify admin | Size choices are variants with their own prices; two of the five size-choice products checked against the price list on 17 Dec match. Paid extras are in the price rules (row 30). |
 | 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | keep | new site | Artwork check page, linked from the order confirmation email ([artwork-check.md](artwork-check.md)). |
 | 37 | Catalogue | Send order details to the print floor automatically | unclear | unclear | ask | not yet | Only if Patrick wants it. Ask 6. |
 | 38 | Catalogue | Let customers leave reviews and ratings | no (old reviews only) | customers | keep | Shopify app | Move the approved reviews. |
