@@ -13,13 +13,15 @@ export type Verdict = 'match' | 'mismatch';
 export const UNDER_IN = 0.125;
 export const OVER_IN = 0.375;
 
-const FORMAT_BY_EXT: Record<string, string> = { png: 'PNG', jpg: 'JPEG', jpeg: 'JPEG', tif: 'TIFF', tiff: 'TIFF', pdf: 'PDF', ai: 'AI', eps: 'EPS' };
+const FORMAT_BY_EXT: Record<string, string> = { png: 'PNG', jpg: 'JPEG', jpeg: 'JPEG', tif: 'TIFF', tiff: 'TIFF', pdf: 'PDF', ai: 'AI', eps: 'EPS', psd: 'PSD' };
 
 export const formatOf = (name: string, head: Uint8Array): string => {
   const ext = name.toLowerCase().split('.').pop() ?? '';
   if (head.length >= 8 && head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) return 'PNG';
   if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'JPEG';
   if (head.length >= 4 && ((head[0] === 0x49 && head[1] === 0x49 && head[2] === 0x2a && head[3] === 0) || (head[0] === 0x4d && head[1] === 0x4d && head[2] === 0 && head[3] === 0x2a))) return 'TIFF';
+  // Photoshop: 8BPS then version 1 (version 2 is the large-document PSB, which is not accepted).
+  if (head.length >= 6 && head[0] === 0x38 && head[1] === 0x42 && head[2] === 0x50 && head[3] === 0x53 && head[4] === 0 && head[5] === 1) return 'PSD';
   if (head.length >= 5 && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46) return ext === 'ai' ? 'AI' : 'PDF';
   return FORMAT_BY_EXT[ext] ?? 'other';
 };
@@ -34,6 +36,44 @@ const sizeFromPixels = (format: string, w: number, h: number, dpiX?: number, dpi
   const dx = x ?? 72;
   const dy = y ?? dx;
   return { kind: 'size', widthIn: w / dx, heightIn: h / (assumed ? dx : dy), format, dpi: Math.round(dx), assumedDpi: assumed };
+};
+
+/**
+ * A Photoshop file: the size in pixels is in the 26-byte header, and the resolution in the image resources' block 1005
+ * (ResolutionInfo: horizontal and vertical resolution in pixels per inch, as 16.16 fixed point; its unit fields only
+ * say how Photoshop displays it).
+ */
+export const readPsd = (b: Uint8Array): Measured => {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b.length < 30 || v.getUint32(0) !== 0x38425053 || v.getUint16(4) !== 1) return manual('PSD');
+  const h = v.getUint32(14);
+  const w = v.getUint32(18);
+  let dpiX: number | undefined;
+  let dpiY: number | undefined;
+  const modeLen = v.getUint32(26);
+  let p = 30 + modeLen;
+  if (p + 4 <= b.length) {
+    const end = Math.min(b.length, p + 4 + v.getUint32(p));
+    p += 4;
+    while (p + 12 <= end) {
+      if (v.getUint32(p) !== 0x3842494d) break;
+      const id = v.getUint16(p + 4);
+      const nameLen = b[p + 6];
+      // The name (length byte included) is padded to an even length, counted from the name's own start.
+      const q = p + 6 + ((nameLen + 2) & ~1);
+      if (q + 4 > end) break;
+      const size = v.getUint32(q);
+      const data = q + 4;
+      if (id === 0x03ed && size >= 16 && data + 16 <= end) {
+        // Stored in pixels per inch whatever unit Photoshop shows; the unit fields only say how it is displayed.
+        dpiX = v.getUint32(data) / 65536;
+        dpiY = v.getUint32(data + 8) / 65536;
+        break;
+      }
+      p = data + size + (size % 2);
+    }
+  }
+  return sizeFromPixels('PSD', w, h, dpiX, dpiY);
 };
 
 export const readPng = (b: Uint8Array): Measured => {
@@ -178,6 +218,7 @@ export const measureArtwork = async (file: { name: string; size: number; slice: 
     if (format === 'PNG') return readPng(bytes);
     if (format === 'JPEG') return readJpeg(bytes);
     if (format === 'TIFF') return readTiff(bytes);
+    if (format === 'PSD') return readPsd(bytes);
     return manual(format);
   } catch {
     return manual(FORMAT_BY_EXT[file.name.toLowerCase().split('.').pop() ?? ''] ?? 'other');
