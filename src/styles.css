@@ -548,7 +548,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .inbox-new { border-left-color: var(--primary); }
 .inbox-in-progress { border-left-color: #b26a00; }
 .inbox-done { opacity: .8; }
-.inbox-item summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.inbox-item summary { cursor: pointer; min-height: 44px; padding: .5rem 0; line-height: 1.6; }
 .inbox-status { text-transform: uppercase; font-size: .75rem; font-weight: 700; letter-spacing: .04em; padding: .1rem .45rem; border-radius: 999px; border: 1px solid currentColor; }
 .inbox-fields { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0; }
 .inbox-fields dt { font-weight: 600; }

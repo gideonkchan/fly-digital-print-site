@@ -648,8 +648,9 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
   }, [inbox, settings, locale, formKey]);
   // The inbox copy: the request's own fields as text and its file names, never the files. A failed copy is not shown to
   // the visitor: the email to the shop is the full record, so nothing is lost.
-  const saveCopy = async (data: FormData) => {
-    if (!inbox) return;
+  const saveCopy = (data: FormData) => {
+    // A message the visitor asked to keep private goes only to the shop's email.
+    if (!inbox || data.get('_private')) return;
     const fields: Record<string, string> = {};
     const files: string[] = [];
     for (const [k, v] of data.entries()) {
@@ -663,18 +664,21 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
     }
     const form = checkOn ? 'artwork' : quote ? 'quote' : ship ? 'sample' : signup ? 'reseller' : topic ? 'consultation' : 'contact';
     const record = { kind: 'request', form, page: `/${page}`, at: new Date().toISOString(), status: 'new', note: '', fields, files };
-    // The server keeps a record up to 16 KB: a long message is cut, never the contact details.
-    while (JSON.stringify(record).length > 14000 && fields.message) fields.message = fields.message.slice(0, Math.floor(fields.message.length / 2));
-    try {
-      const preview = previewTokenOfPage();
-      await fetch(`${inbox.endpoint}/registration`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(preview ? { 'x-midas-preview': preview } : {}) },
-        body: JSON.stringify({ data: record, fax_number: '', _t: String(startedAt), 'cf-turnstile-response': inboxToken }),
-      });
-    } catch {
-      // Offline or refused: the email already went.
+    // The server keeps a record up to 16 KB (counted in bytes): a long message is cut first, then the longest other fields.
+    const bytes = () => new TextEncoder().encode(JSON.stringify(record)).length;
+    while (bytes() > 14000) {
+      const longest = Object.keys(fields).sort((a, b) => (a === 'message' ? -1 : b === 'message' ? 1 : fields[b]!.length - fields[a]!.length))[0];
+      if (!longest || fields[longest]!.length < 2) break;
+      fields[longest] = fields[longest]!.slice(0, Math.floor(fields[longest]!.length / 2));
     }
+    const preview = previewTokenOfPage();
+    // Not awaited, and kept alive past a page change: the visitor's thank-you line never waits on the copy.
+    fetch(`${inbox.endpoint}/registration`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'content-type': 'application/json', ...(preview ? { 'x-midas-preview': preview } : {}) },
+      body: JSON.stringify({ data: record, fax_number: String(data.get('fax_number') ?? ''), _t: String(startedAt), 'cf-turnstile-response': inboxToken }),
+    }).catch(() => undefined);
   };
   // "Reply for someone else": forget this device's reply and give a blank form, so a second guest adds their own row.
   const replyAfresh = () => {
@@ -837,7 +841,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
         return setError(labels.rsvpRemoved ?? labels.formFailed ?? '');
       }
       if (res.ok) {
-        if (!stored) await saveCopy(data);
+        if (!stored) saveCopy(data);
         if (stored) {
           const created = changed ? null : ((await res.json().catch(() => ({}))) as { id?: unknown; editToken?: unknown });
           const next = changed && saved ? { ...saved, data: stored } : typeof created?.id === 'string' && typeof created.editToken === 'string' ? { id: created.id, editToken: created.editToken, data: stored } : null;
@@ -2330,17 +2334,17 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
 
 /** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). Shown only signed in. */
 type InboxAccess = { endpoint: string; auth: string; call: (endpoint: string, method: string, path: string, body?: unknown, auth?: string) => Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> };
-type Request = { id: string; data: { kind: 'request'; form: string; page: string; at: string; status: string; note: string; fields: Record<string, string>; files: string[]; doneAt?: string } };
+type Request = { id: string; raw: Record<string, unknown>; data: { kind: 'request'; form: string; page: string; at: string; status: string; note: string; fields: Record<string, string>; files: string[]; doneAt?: string } };
 const REQUEST_STATUSES = ['new', 'in progress', 'done'] as const;
 const FORM_NAMES: Record<string, string> = { quote: 'Quote request', sample: 'Sample request', reseller: 'Reseller account', artwork: 'Artwork check', consultation: 'Consultation', contact: 'Message' };
 // A field's name as staff read it: the form's own label where the site has one, otherwise the field name in plain words.
-const FIELD_NAMES: Record<string, string> = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message', quote_product: 'Product', quote_width: 'Width (in)', quote_height: 'Height (in)', quote_quantity: 'Quantity', quote_date: 'Needed by', sample_street: 'Street', sample_city: 'City', sample_state: 'State', sample_postcode: 'ZIP code', sample_country: 'Country' };
+const FIELD_NAMES: Record<string, string> = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message', quote_product: 'Product', quote_width: 'Width (in)', quote_height: 'Height (in)', quote_quantity: 'Quantity', quote_wanted_by: 'Wanted by', sample_street: 'Street', sample_city: 'City', sample_region: 'State', sample_postcode: 'ZIP code', sample_country: 'Country' };
 const fieldName = (k: string) => FIELD_NAMES[k] ?? k.replace(/^(quote|sample|reseller|check)_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const asRequest = (r: { id?: unknown; data?: unknown }): Request | null => {
   const d = r.data as Partial<Request['data']> | undefined;
   if (typeof r.id !== 'string' || !d || d.kind !== 'request' || typeof d.at !== 'string') return null;
   const fields = d.fields && typeof d.fields === 'object' && !Array.isArray(d.fields) ? Object.fromEntries(Object.entries(d.fields).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
-  return { id: r.id, data: { kind: 'request', form: String(d.form ?? 'contact'), page: String(d.page ?? ''), at: d.at, status: REQUEST_STATUSES.includes(d.status as never) ? String(d.status) : 'new', note: typeof d.note === 'string' ? d.note : '', fields, files: Array.isArray(d.files) ? d.files.filter((f): f is string => typeof f === 'string') : [], ...(typeof d.doneAt === 'string' ? { doneAt: d.doneAt } : {}) } };
+  return { id: r.id, raw: d as Record<string, unknown>, data: { kind: 'request', form: String(d.form ?? 'contact'), page: String(d.page ?? ''), at: d.at, status: REQUEST_STATUSES.includes(d.status as never) ? String(d.status) : 'new', note: typeof d.note === 'string' ? d.note : '', fields, files: Array.isArray(d.files) ? d.files.filter((f): f is string => typeof f === 'string') : [], ...(typeof d.doneAt === 'string' ? { doneAt: d.doneAt } : {}) } };
 };
 
 /**
@@ -2377,14 +2381,14 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
   }, []);
   const save = async (r: Request) => {
     const edit = edits[r.id] ?? { status: r.data.status, note: r.data.note };
-    const data = { ...r.data, status: edit.status, note: edit.note.slice(0, 2000), ...(edit.status === 'done' ? { doneAt: r.data.doneAt ?? new Date().toISOString() } : {}) };
+    const data = { ...r.raw, ...r.data, status: edit.status, note: edit.note.slice(0, 2000), ...(edit.status === 'done' ? { doneAt: r.data.doneAt ?? new Date().toISOString() } : {}) };
     if (edit.status !== 'done') delete (data as { doneAt?: string }).doneAt;
     setSaved((s) => ({ ...s, [r.id]: 'Saving…' }));
     try {
       const out = await access.call(access.endpoint, 'PUT', `/registration/${encodeURIComponent(r.id)}`, { data }, access.auth);
       if (out.status === 401) return onEnded();
       if (!out.ok) return setSaved((s) => ({ ...s, [r.id]: 'Not saved. Please try again.' }));
-      setItems((list) => (list ?? []).map((x) => (x.id === r.id ? { ...x, data } : x)));
+      setItems((list) => (list ?? []).map((x) => (x.id === r.id ? { ...x, raw: data, data: { ...x.data, status: data.status, note: data.note, doneAt: data.doneAt } } : x)));
       setEdits((e) => {
         const next = { ...e };
         delete next[r.id];
@@ -2419,7 +2423,7 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
         {list.map((r) => {
           const f = r.data.fields;
           const edit = edits[r.id] ?? { status: r.data.status, note: r.data.note };
-          const email = f.email && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email) ? f.email : '';
+          const email = f.email && /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(f.email) ? f.email : '';
           const rest = Object.entries(f).filter(([k]) => !['name', 'email', 'phone', 'message'].includes(k));
           return (
             <li key={r.id} className={`inbox-item inbox-${r.data.status.replace(' ', '-')}`}>
@@ -2438,10 +2442,10 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
                   {r.data.doneAt && <><dt>Done</dt><dd>{when(r.data.doneAt)}</dd></>}
                 </dl>
                 <div className="inbox-edit">
-                  <label>Status <select value={edit.status} onChange={(e) => setEdits((x) => ({ ...x, [r.id]: { ...edit, status: e.target.value } }))}>{REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-                  <label>Staff note<textarea rows={2} maxLength={2000} value={edit.note} onChange={(e) => setEdits((x) => ({ ...x, [r.id]: { ...edit, note: e.target.value } }))} /></label>
+                  <label>Status <select value={edit.status} onChange={(e) => { setEdits((x) => ({ ...x, [r.id]: { ...edit, status: e.target.value } })); setSaved((s) => ({ ...s, [r.id]: '' })); }}>{REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+                  <label>Staff note<textarea rows={2} maxLength={2000} value={edit.note} onChange={(e) => { setEdits((x) => ({ ...x, [r.id]: { ...edit, note: e.target.value } })); setSaved((s) => ({ ...s, [r.id]: '' })); }} /></label>
                   <button type="button" className="btn btn-small" onClick={() => save(r)}>Save</button>
-                  {saved[r.id] && <span role="status" className="small"> {saved[r.id]}</span>}
+                  <span role="status" className="small">{saved[r.id] ? ` ${saved[r.id]}` : ''}</span>
                 </div>
               </details>
             </li>
