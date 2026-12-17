@@ -77,6 +77,10 @@ type Section = {
   /** Backend sections: the old store's backend jobs, grouped by area, and the words for each status. */
   jobs?: BackendJob[];
   statusLabels?: Record<BackendJob['status'], string>;
+  /** Backend sections: the Shopify admin areas, in order; a link joins the first area one of whose paths starts its address after /store/<store>/. */
+  adminGroups?: { label: string; paths: string[] }[];
+  /** Backend sections: the headings of its parts. */
+  groupHeadings?: { site: string; shopify: string; open: string; gone: string };
 };
 /** `role`: "privacy" (footer and form only), "detail" (reached from Products), "unlisted" (no link anywhere, no search engines, no sitemap). */
 type Page = { path: string; title: string; description: string; locale?: string; sections: Section[]; role?: string; review?: boolean };
@@ -2271,10 +2275,39 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
 /** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). Shown only signed in. */
 const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLParagraphElement | null>; onSignOut: () => void }) => {
   const jobs = section.jobs ?? [];
-  const areas = [...new Set(jobs.map((j) => j.area))];
   const words = section.statusLabels;
-  // In the order of the status words, leaving out a status no job has.
-  const counts = (Object.keys(words ?? {}) as BackendJob['status'][]).map((status) => [status, jobs.filter((j) => j.status === status).length] as const).filter(([, count]) => count > 0);
+  const heads = section.groupHeadings ?? { site: 'On this site', shopify: 'In Shopify admin', open: 'Still to do', gone: 'Not moved' };
+  const opensAdmin = ctx.labels.backendOpensAdmin ?? 'Shopify admin, opens in a new tab';
+  // A page of this site only when it exists, so a typo never renders a broken link.
+  const ownPage = (page?: string) => page !== undefined && site.pages.some((p) => p.path === page);
+  const adminUrl = (href?: string) => (href && /^https:\/\/admin\.shopify\.com\/store\/[a-z0-9-]+\//.test(href) ? href : '');
+  // Shopify admin links, one per address, gathered from every job that is not dropped or unused, then put in their admin area.
+  const byHref = new Map<string, { label: string; jobs: BackendJob[] }>();
+  for (const j of jobs) {
+    if (j.status === 'dropped' || j.status === 'unused') continue;
+    for (const l of j.links ?? []) {
+      const url = adminUrl(l.href);
+      if (!url) continue;
+      const entry = byHref.get(url) ?? { label: l.label, jobs: [] };
+      if (l.label.length < entry.label.length) entry.label = l.label;
+      if (!entry.jobs.includes(j)) entry.jobs.push(j);
+      byHref.set(url, entry);
+    }
+  }
+  const groups = section.adminGroups ?? [];
+  const pathOf = (url: string) => url.replace(/^https:\/\/admin\.shopify\.com\/store\/[a-z0-9-]+\//, '');
+  const groupOf = (url: string) => {
+    const i = groups.findIndex((g) => g.paths.some((prefix) => pathOf(url).startsWith(prefix)));
+    return i < 0 ? groups.length : i;
+  };
+  const adminSets = [...groups.map((g) => g.label), ctx.labels.backendOtherAdmin ?? 'Other'].map((label, i) => ({
+    label,
+    links: [...byHref.entries()].filter(([url]) => groupOf(url) === i).map(([url, e]) => ({ url, ...e })),
+  })).filter((g) => g.links.length > 0);
+  const jobLine = (j: BackendJob) => (j.status === 'shopify' ? j.job : `${j.job} (${words?.[j.status] ?? j.status})`);
+  const siteJobs = jobs.filter((j) => j.status === 'site');
+  const openJobs = jobs.filter((j) => j.status === 'not-yet' || j.status === 'ask');
+  const goneJobs = jobs.filter((j) => j.status === 'dropped' || j.status === 'unused');
   return (
     <section id={section.id} className={band(section)}>
       <div className="wrap">
@@ -2283,37 +2316,65 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section
           {ctx.labels.backendSignedIn ?? 'Signed in.'}
           <button type="button" className="btn btn-outline btn-small" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
         </p>
-        <p>{counts.map(([status, count]) => `${words?.[status] ?? status}: ${count}`).join(' · ')}</p>
-        {areas.map((area) => (
-          <div key={area} className="backend-area">
-            <Sub>{area}</Sub>
-            <ul className="channels" style={{ listStyle: 'none', padding: 0 }}>
-              {jobs.filter((j) => j.area === area).map((j) => (
-                <li key={j.n} className="channel" data-status={j.status}>
-                  <p style={{ fontWeight: 600, marginBottom: '.35rem' }}>{j.job}</p>
-                  <p className="tag" style={{ marginBottom: '.5rem' }}>{words?.[j.status] ?? j.status}</p>
-                  {j.note && <p>{j.note}</p>}
-                  {j.links?.length ? (
-                    <p style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', marginBottom: 0 }}>
-                      {j.links.map((l) => {
-                        // A page of this site, or a page in the Shopify admin (https only), opened in a new tab.
-                        const out = l.href && /^https:\/\//.test(l.href) ? l.href : '';
-                        // A page of this site only when it exists, so a typo never renders a broken link.
-                        const own = !out && l.page !== undefined && site.pages.some((p) => p.path === l.page);
-                        if (!out && !own) return null;
-                        return (
-                          <a key={l.label} className="btn btn-outline btn-small" href={out || ctx.href(l.page!)} {...(out ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                            {l.label}<span className="sr-only">{` for "${j.job}"${out ? ` (${ctx.labels.backendOpensAdmin ?? 'Shopify admin, opens in a new tab'})` : ''}`}</span>
-                          </a>
-                        );
-                      })}
+        {siteJobs.length > 0 && (
+          <div className="backend-part">
+            <Sub>{heads.site}</Sub>
+            <ul className="backend-links">
+              {siteJobs.map((j) => {
+                const own = (j.links ?? []).filter((l) => !l.href && ownPage(l.page));
+                const admin = (j.links ?? []).filter((l) => adminUrl(l.href));
+                return (
+                  <li key={j.n}>
+                    <p className="backend-title">
+                      {own.length ? own.map((l, i) => <span key={l.label}>{i > 0 && ' · '}<a href={ctx.href(l.page!)}>{l.label}</a></span>) : j.job}
                     </p>
-                  ) : null}
+                    <p className="backend-desc">
+                      {own.length ? `${j.job}. ` : ''}{j.note}
+                      {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}<span className="sr-only">{` (${opensAdmin})`}</span></a></span>)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        {adminSets.length > 0 && (
+          <div className="backend-part">
+            <Sub>{heads.shopify}</Sub>
+            {adminSets.map((g) => (
+              <div key={g.label} className="backend-group">
+                <p className="backend-group-name">{g.label}</p>
+                <ul className="backend-links">
+                  {g.links.map((l) => (
+                    <li key={l.url}>
+                      <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<span className="sr-only">{` (${opensAdmin})`}</span></a></p>
+                      <p className="backend-desc">{l.jobs.map(jobLine).join('; ')}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+        {openJobs.length > 0 && (
+          <div className="backend-part">
+            <Sub>{heads.open}</Sub>
+            <ul className="backend-links">
+              {openJobs.map((j) => (
+                <li key={j.n}>
+                  <p className="backend-title">{j.job}</p>
+                  <p className="backend-desc">{words?.[j.status] ?? j.status}{j.note ? `. ${j.note}` : ''}</p>
                 </li>
               ))}
             </ul>
           </div>
-        ))}
+        )}
+        {goneJobs.length > 0 && (
+          <div className="backend-part">
+            <Sub>{heads.gone}</Sub>
+            <p className="backend-desc">{goneJobs.map((j) => j.job).join('; ')}.</p>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -2541,12 +2602,14 @@ export const App = ({ path }: { path: string }) => {
     </>
   );
   const footerColumns = site.footerVariant === 'columns';
+  // The backend page starts with its own heading: no site menu and no notice above it.
+  const isBackendPage = page.sections.some((x) => x.kind === 'backend');
   return (
     <SiteRoot.Provider value={siteRoot}>
     <PhotoAlts.Provider value={site.localePhotoAlts?.[locale] ?? NO_ALTS}>
     <div style={vars} data-direction={t.direction ?? 'warm-watercolor'} data-page-path={page.path} className="site">
       <a href="#main" className="skip">{labels.skip}</a>
-      <header className="nav">
+      {!isBackendPage && <header className="nav">
         <nav aria-label={labels.nav} className="wrap nav-row">
           <a href={href(sameLocale[0]?.path ?? '')} className="brand" {...(site.monogram ? { style: MONOGRAM_BRAND } : {})}>{site.logo ? <img src={resolveSrc(site.logo.src, siteRoot)} alt={site.logo.alt} width={site.logo.width} height={site.logo.height} className="brand-logo" decoding="async" /> : site.monogram ? <><Monogram letters={site.monogram} /><span>{labels.brand ?? site.name}</span></> : labels.brand ?? site.name}</a>
           <div className="nav-links">{links}</div>
@@ -2557,8 +2620,8 @@ export const App = ({ path }: { path: string }) => {
             <div className="nav-drop">{links}{shopLinks}</div>
           </details>
         </nav>
-      </header>
-      {site.notice && site.notice.groups.length > 0 && (
+      </header>}
+      {!isBackendPage && site.notice && site.notice.groups.length > 0 && (
         <aside className="notice" aria-label={site.notice.label ?? 'Notice'}>
           <div className="wrap">
             {site.notice.groups.map((group, g) => (

@@ -525,3 +525,12 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .check-match{border-left-color:#1a7f37}
 .check-mismatch{border-left-color:#b3261e}
 .check-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+
+/* Backend page (#1852): plain lists of links with a line of description, no boxes. */
+.backend-part { margin-top: 2.5rem; }
+.backend-group { margin-top: 1.25rem; }
+.backend-group-name { font-weight: 700; margin-bottom: .5rem; }
+.backend-links { list-style: none; padding: 0; margin: .75rem 0 0; }
+.backend-links li { margin: 0 0 1rem; }
+.backend-title { font-weight: 600; margin: 0; }
+.backend-desc { margin: .2rem 0 0; color: var(--muted, inherit); }

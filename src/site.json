@@ -4869,7 +4869,7 @@
         {
           "kind": "backend",
           "heading": "Fly Digital Print backend",
-          "body": "Every job the old Magento backend does, and where it lives now. Shopify links open Patrick's store admin and need his Shopify sign-in. This page has no menu link and search engines are asked to skip it.",
+          "body": "Every job the old Magento backend does, and where it lives now: first what runs on this site, then the Shopify admin pages by area, then what is still to do. Shopify links open Patrick's store admin in a new tab and need his Shopify sign-in.",
           "statusLabels": {
             "shopify": "In Shopify admin",
             "app": "Shopify app",
@@ -5253,7 +5253,7 @@
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
               "status": "not-yet",
-              "note": "Paid add-ons on products. Amounts still to come from Patrick."
+              "note": "Paid add-ons on products. The cutting fee rule has come from Patrick; the over-size and proof fees are still to come."
             },
             {
               "n": 31,
@@ -5325,8 +5325,18 @@
               "n": 36,
               "area": "Catalogue",
               "job": "Check an uploaded file before accepting it",
-              "status": "ask",
-              "note": "We suggest leaving it out; Patrick to confirm."
+              "status": "site",
+              "note": "The Artwork check page compares the file's size with the ordered size; on a mismatch the customer uploads another file or accepts responsibility, and the acceptance is recorded with the file. Still to do: the link in the order confirmation email.",
+              "links": [
+                {
+                  "label": "Artwork check page",
+                  "page": "artwork-check"
+                },
+                {
+                  "label": "Notifications",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/notifications"
+                }
+              ]
             },
             {
               "n": 37,
@@ -5624,6 +5634,68 @@
                   "label": "General settings",
                   "href": "https://admin.shopify.com/store/jk8019-7e/settings/general"
                 }
+              ]
+            }
+          ],
+          "groupHeadings": {
+            "site": "On this site",
+            "shopify": "In Shopify admin",
+            "open": "Still to do",
+            "gone": "Not moved"
+          },
+          "adminGroups": [
+            {
+              "label": "Orders",
+              "paths": [
+                "orders",
+                "draft_orders"
+              ]
+            },
+            {
+              "label": "Products",
+              "paths": [
+                "products",
+                "collections"
+              ]
+            },
+            {
+              "label": "Customers",
+              "paths": [
+                "customers",
+                "companies"
+              ]
+            },
+            {
+              "label": "Discounts",
+              "paths": [
+                "discounts"
+              ]
+            },
+            {
+              "label": "Online store and content",
+              "paths": [
+                "themes",
+                "pages",
+                "content"
+              ]
+            },
+            {
+              "label": "Analytics",
+              "paths": [
+                "analytics"
+              ]
+            },
+            {
+              "label": "Apps and email automations",
+              "paths": [
+                "settings/apps",
+                "apps"
+              ]
+            },
+            {
+              "label": "Settings",
+              "paths": [
+                "settings"
               ]
             }
           ]
