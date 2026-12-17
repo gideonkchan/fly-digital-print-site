@@ -162,7 +162,31 @@
     "backendNotSet": "Sign-in isn't set up yet.",
     "backendRetry": "Try again without the code",
     "backendOpensAdmin": "Shopify admin, opens in a new tab",
-    "backendSignInTitle": "Sign in"
+    "backendSignInTitle": "Sign in",
+    "checkLegend": "Your order",
+    "checkOrder": "Order number",
+    "checkWidth": "Ordered width (in)",
+    "checkHeight": "Ordered height (in)",
+    "checkFile": "Your artwork file",
+    "checkHint": "One file, up to 50 MB: PDF, AI, EPS, TIFF, PNG or JPG. We read its size here in your browser; nothing is sent until you press Send.",
+    "checkReading": "Reading the file…",
+    "checkManual": "We cannot read this file type here. That is fine: our staff will check its size before printing.",
+    "checkMatch": "The size matches your order.",
+    "checkMismatch": "This file is not the size you ordered.",
+    "checkFileIs": "File",
+    "checkOrderedIs": "Ordered",
+    "checkDifferent": "Upload a different file",
+    "checkAnyway": "Use this file anyway",
+    "checkAckWording": "The size of this file does not match my order. I accept responsibility for the printed result.",
+    "checkNeedSize": "Enter the ordered width and height to compare.",
+    "checkAssumed": "This file does not say its resolution, so 72 dpi is assumed. If the size looks wrong, your file may still be fine: choose Use this file anyway, or send a different file.",
+    "checkInvalid": "Please enter your order number and the ordered width and height in inches, for example 24 and 36.",
+    "checkNoFile": "Please choose your artwork file.",
+    "checkWait": "Please wait while the file is read.",
+    "checkMismatchBlock": "The file is not the size you ordered. Upload a different file, or choose Use this file anyway and tick the box.",
+    "checkSend": "Send my artwork",
+    "checkSent": "Thank you. Fly Digital Print has your artwork and your order details.",
+    "checkNotes": "Notes (optional)"
   },
   "pages": [
     {
@@ -5603,6 +5627,46 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "path": "artwork-check",
+      "title": "Check your artwork",
+      "description": "Check that your artwork file is the size you ordered.",
+      "role": "unlisted",
+      "sections": [
+        {
+          "kind": "contact",
+          "variant": "form",
+          "heading": "Check your artwork",
+          "body": "Choose your file and we compare its size with your order here in your browser. If it matches, send it. If it does not, you can choose another file, or send it anyway and accept responsibility for the result.",
+          "items": [
+            {
+              "icon": "phone",
+              "title": "Phone",
+              "text": "626.448.7000",
+              "cta": {
+                "label": "Call 626.448.7000",
+                "page": "",
+                "href": "tel:+16264487000"
+              }
+            },
+            {
+              "icon": "mail",
+              "title": "Email",
+              "text": "support@flydigitalprint.com",
+              "cta": {
+                "label": "Email support@flydigitalprint.com",
+                "page": "",
+                "href": "mailto:"
+              }
+            }
+          ],
+          "quote": {
+            "artwork": true
+          },
+          "artworkCheck": true
         }
       ]
     }

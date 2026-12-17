@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type CSSPropert
 import { Icon, Photo, PhotoAlts, resolveSrc, SiteRoot, type PhotoInput } from './Decor';
 import siteJson from './site.json';
 import { flushSync } from 'react-dom';
+import { compareSize, inches, measureArtwork, type Measured, type Verdict } from './artworkSize';
 
 /** `product` (flag print_category_pages, gap C3): the link opens the quote form with that product chosen (`?product=`). */
 type Cta = { label: string; page: string; href?: string; product?: string };
@@ -56,6 +57,8 @@ type Section = {
   rsvp?: { meal?: boolean; siteData?: boolean };
   /** Contact sections: the form is a print quote request (`_kind=quote`); `artwork` adds an optional file input (flag print_artwork_upload, T-1). `fields` adds the job fields (flag print_quote_fields, gap C1 on #2076): `products` makes the product a select, with an "Other" choice. */
   quote?: { artwork?: boolean; fields?: { products?: string[] } };
+  /** Contact sections with `quote.artwork`: the artwork check page. The order number and ordered size come from the link (?order=&w=&h=, inches); the browser reads the file's size and compares; a mismatch needs a fixed-wording tick box before it can be sent. Everything is folded into the message. */
+  artworkCheck?: boolean;
   /** Contact sections: a print shop's sample request; `address` adds the business name, phone and mailing address fields and posts `_kind=sample` (flag print_sample_fields; gap G10 on #2076). */
   sample?: { address?: boolean };
   /** Contact sections: a trade shop's reseller account request (parity rows 19 and 20). The business details are folded into the message as "label: answer" lines, so the form posts as a plain message and needs nothing new on the forms server. */
@@ -466,7 +469,7 @@ export const resellerMessage = (get: (name: string) => string, labels: Record<st
   return notes ? `${head}${notesHead}${notes}` : head;
 };
 
-const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, reseller, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; sample?: { address?: boolean }; reseller?: boolean; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
+const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck, sample, reseller, contact, collection, privateChoice, consultation }: { labels: Record<string, string>; page: string; locale: string; booking?: { party?: boolean }; rsvp?: { meal?: boolean; siteData?: boolean }; quote?: { artwork?: boolean; fields?: { products?: string[] } }; artworkCheck?: boolean; sample?: { address?: boolean }; reseller?: boolean; contact?: 'phone_or_email'; collection?: { heading: string; lines: string[] }; privateChoice?: { label: string }; consultation?: { topicLabel: string; topicMax: number } }) => {
   const phoneForm = contact === 'phone_or_email';
   const job = quote?.fields;
   // A print sample request with the shipping fields (flag print_sample_fields, gap G10 on #2076).
@@ -512,6 +515,49 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
   const refuseArtwork = (line: string) => {
     if (artworkPick.current) artworkPick.current.value = '';
     setError(labels.artworkCleared ? `${line} ${labels.artworkCleared}` : line);
+  };
+  // The artwork check page: the file's measured size against the ordered size (see artworkSize.ts).
+  const checkOn = Boolean(artworkCheck && quote?.artwork);
+  const [checkFile, setCheckFile] = useState<Measured | null>(null);
+  const [checkBusy, setCheckBusy] = useState(false);
+  const [ordered, setOrdered] = useState({ w: '', h: '' });
+  const [anyway, setAnyway] = useState(false);
+  const [ack, setAck] = useState(false);
+  const orderPick = useRef<HTMLInputElement>(null);
+  const orderedNums = { w: Number(ordered.w), h: Number(ordered.h) };
+  const orderedOk = orderedNums.w > 0 && orderedNums.h > 0 && /^\d{1,4}(\.\d{1,3})?$/.test(ordered.w.trim()) && /^\d{1,4}(\.\d{1,3})?$/.test(ordered.h.trim());
+  const verdict: Verdict | 'manual' | null = !checkFile ? null : checkFile.kind === 'manual' ? 'manual' : orderedOk ? compareSize(orderedNums, checkFile) : null;
+  useEffect(() => {
+    if (!checkOn) return;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const n = (k: string) => { const v = (q.get(k) ?? '').trim(); return /^\d{1,4}(\.\d{1,3})?$/.test(v) ? v : ''; };
+      setOrdered({ w: n('w'), h: n('h') });
+      const order = (q.get('order') ?? '').trim().slice(0, 40);
+      if (orderPick.current && order && /^[\p{L}\p{N} #\-_.]+$/u.test(order)) orderPick.current.value = order;
+    } catch { /* no query: the visitor types them */ }
+  }, []);
+  useEffect(() => { setAnyway(false); setAck(false); }, [ordered.w, ordered.h]);
+  useEffect(() => { if (anyway) ackBox.current?.focus(); }, [anyway]);
+  // Only the newest file's reading counts: an older, slower reading must not set the result for a newer file.
+  const readCount = useRef(0);
+  const ackBox = useRef<HTMLInputElement>(null);
+  const readFile = async (file: File | undefined) => {
+    const mine = ++readCount.current;
+    setAnyway(false); setAck(false); setCheckFile(null);
+    if (!file) { setCheckBusy(false); return; }
+    setCheckBusy(true);
+    const m = await measureArtwork(file);
+    if (mine !== readCount.current) return;
+    setCheckBusy(false);
+    setCheckFile(m);
+  };
+  const differentFile = () => {
+    readCount.current++;
+    setCheckBusy(false);
+    if (artworkPick.current) artworkPick.current.value = '';
+    setCheckFile(null); setAnyway(false); setAck(false);
+    artworkPick.current?.focus();
   };
   useEffect(() => {
     const select = productPick.current;
@@ -636,6 +682,30 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
       for (const [name] of RESELLER_FIELDS) data.delete(name);
       data.set('message', folded);
     }
+    if (checkOn) {
+      const text = (k: string) => String(data.get(k) ?? '').trim();
+      if (!text('check_order') || !orderedOk) return setError(labels.checkInvalid ?? labels.formInvalid ?? '');
+      const file = data.getAll('artwork').find((f): f is File => typeof f !== 'string' && f.size > 0);
+      if (!file) return setError(labels.checkNoFile ?? 'Please choose your artwork file.');
+      if (checkBusy || !checkFile) return setError(labels.checkWait ?? 'Please wait while the file is read.');
+      if (verdict === 'mismatch' && !(anyway && ack)) return setError(labels.checkMismatchBlock ?? 'The file is not the size you ordered. Upload a different file, or choose Use this file anyway and tick the box.');
+      const wording = labels.checkAckWording ?? 'The size of this file does not match my order. I accept responsibility for the printed result.';
+      const measured = checkFile.kind === 'size' ? `${inches(checkFile.widthIn)} x ${inches(checkFile.heightIn)} in (${checkFile.format}${checkFile.dpi ? `, ${checkFile.dpi} dpi${checkFile.assumedDpi ? ' assumed' : ''}` : ''})` : `not read (${checkFile.format}); staff to check`;
+      const lines = [
+        `Artwork check`,
+        `Order: ${text('check_order')}`,
+        `Ordered size: ${inches(orderedNums.w)} x ${inches(orderedNums.h)} in`,
+        `File: ${file.name.replace(/[\r\n]+/g, ' ')}`,
+        `Measured size: ${measured}`,
+        `Result: ${verdict === 'match' ? 'match' : verdict === 'mismatch' ? 'mismatch' : 'not checked (staff to check)'}`,
+        `Customer accepted responsibility: ${verdict === 'mismatch' ? 'yes' : 'not needed'}`,
+        ...(verdict === 'mismatch' ? [`Wording shown: ${wording}`] : []),
+        `Sent: ${new Date().toISOString()}`,
+      ];
+      const notes = text('message').slice(0, 3500);
+      data.set('message', notes ? `${lines.join('\n')}\nNotes: ${notes}` : lines.join('\n'));
+      data.delete('check_order'); data.delete('check_width'); data.delete('check_height');
+    }
     const hasJob = Boolean(job && (String(data.get('quote_product') ?? '').trim() || String(data.get('quote_quantity') ?? '').trim()));
     if (!booking && !rsvp && !hasJob && !String(data.get('message') ?? '').trim()) return setError(labels.formMessageRequired ?? labels.formInvalid ?? '');
     if (quote?.artwork) {
@@ -742,7 +812,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
         <button type="button" className="btn" onClick={replyAfresh}>{labels.rsvpSomeoneElse ?? 'Reply for someone else'}</button>
       </div>
     );
-  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote || signup ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : signup ? labels.resellerSent ?? labels.formSent : labels.formSent}</p>;
+  if (state === 'sent') return <p ref={sentLine} role="status" className="notice" {...(quote || signup ? { tabIndex: -1, style: { scrollMarginBottom: '1rem' } } : {})}>{checkOn ? labels.checkSent ?? labels.formSent : booking ? labels.bookingSent ?? labels.formSent : rsvp ? labels.rsvpSent ?? labels.formSent : quote ? labels.quoteSent ?? labels.formSent : signup ? labels.resellerSent ?? labels.formSent : labels.formSent}</p>;
   if (state === 'demo') return <p role="status" className="notice">{labels.formMock}</p>;
   return (
     <form key={formKey} onSubmit={submit} noValidate className="form">
@@ -824,19 +894,46 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
           ))}
         </fieldset>
       )}
+      {checkOn && (
+        <fieldset className="form-row" data-artwork-check="">
+          <legend>{labels.checkLegend ?? 'Your order'}</legend>
+          <label>{labels.checkOrder ?? 'Order number'}<input ref={orderPick} name="check_order" maxLength={40} required autoComplete="off" /></label>
+          <label>{labels.checkWidth ?? 'Ordered width (in)'}<input name="check_width" inputMode="decimal" maxLength={9} required value={ordered.w} onChange={(e) => setOrdered({ ...ordered, w: e.target.value })} /></label>
+          <label>{labels.checkHeight ?? 'Ordered height (in)'}<input name="check_height" inputMode="decimal" maxLength={9} required value={ordered.h} onChange={(e) => setOrdered({ ...ordered, h: e.target.value })} /></label>
+        </fieldset>
+      )}
       {topic ? (
         <label>{topic.topicLabel}<input name="message" maxLength={topic.topicMax} autoComplete="off" /></label>
       ) : (
-        <label>{job ? labels.quoteNotes ?? labels.formMessage : ship ? labels.sampleNotes ?? labels.formMessage : signup ? labels.resellerNotesLabel ?? labels.formMessage : booking ? labels.bookingNote ?? labels.formMessage : rsvp ? labels.rsvpNote ?? labels.formMessage : labels.formMessage}<textarea name="message" rows={booking || rsvp ? 3 : 4} maxLength={signup ? RESELLER_NOTES_MAX : 5000} defaultValue={rsvp ? saved?.data?.message : undefined} /></label>
+        <label>{checkOn ? labels.checkNotes ?? 'Notes (optional)' : job ? labels.quoteNotes ?? labels.formMessage : ship ? labels.sampleNotes ?? labels.formMessage : signup ? labels.resellerNotesLabel ?? labels.formMessage : booking ? labels.bookingNote ?? labels.formMessage : rsvp ? labels.rsvpNote ?? labels.formMessage : labels.formMessage}<textarea name="message" rows={booking || rsvp ? 3 : 4} maxLength={signup ? RESELLER_NOTES_MAX : 5000} defaultValue={rsvp ? saved?.data?.message : undefined} /></label>
       )}
       {privateChoice && !booking && !rsvp && !quote && (
         <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input type="checkbox" name="_private" value="1" style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0, padding: 0, accentColor: 'var(--primary)' }} />{privateChoice.label}</label>
       )}
       {quote?.artwork && (
         <>
-          <label>{labels.artworkLabel ?? 'Artwork files (optional)'}<input ref={artworkPick} name="artwork" type="file" multiple accept={ARTWORK_ACCEPT} /></label>
-          <p className="small form-note">{labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
+          <label>{checkOn ? labels.checkFile ?? 'Your artwork file' : labels.artworkLabel ?? 'Artwork files (optional)'}<input ref={artworkPick} name="artwork" type="file" multiple={!checkOn} required={checkOn} accept={ARTWORK_ACCEPT} onChange={checkOn ? (e) => { void readFile(e.currentTarget.files?.[0]); } : undefined} /></label>
+          <p className="small form-note">{checkOn ? labels.checkHint ?? 'One file, up to 50 MB: PDF, AI, EPS, TIFF, PNG or JPG. We read its size here in your browser; nothing is sent until you press Send.' : labels.artworkHint ?? 'Up to 3 files, 50 MB each: PDF, AI, EPS, TIFF, PNG or JPG. Larger files: please email them.'}</p>
         </>
+      )}
+      {checkOn && (
+        <div role="status" aria-live="polite" className={`check-result check-${checkBusy ? 'busy' : verdict ?? 'wait'}`} data-check-result={verdict ?? ''}>
+          {!checkBusy && !checkFile ? null : checkBusy ? <p>{labels.checkReading ?? 'Reading the file…'}</p> : checkFile?.kind === 'manual' ? (
+            <p>{labels.checkManual ?? 'We cannot read this file type here. That is fine: our staff will check its size before printing.'}</p>
+          ) : checkFile && verdict === 'match' ? (
+            <p><strong>{labels.checkMatch ?? 'The size matches your order.'}</strong> {`${inches(checkFile.widthIn)} × ${inches(checkFile.heightIn)} in`}</p>
+          ) : checkFile && verdict === 'mismatch' ? (
+            <>
+              <p><strong>{labels.checkMismatch ?? 'This file is not the size you ordered.'}</strong> {`${labels.checkFileIs ?? 'File'}: ${inches(checkFile.widthIn)} × ${inches(checkFile.heightIn)} in. ${labels.checkOrderedIs ?? 'Ordered'}: ${inches(orderedNums.w)} × ${inches(orderedNums.h)} in.`}</p>
+              {!anyway ? (
+                <p className="check-actions"><button type="button" className="btn btn-primary" onClick={differentFile}>{labels.checkDifferent ?? 'Upload a different file'}</button> <button type="button" className="btn" onClick={() => setAnyway(true)}>{labels.checkAnyway ?? 'Use this file anyway'}</button></p>
+              ) : (
+                <label className="form-private" style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', fontWeight: 400 }}><input ref={ackBox} type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ flex: 'none', width: '1.5rem', height: '1.5rem', minHeight: 0, margin: 0 }} />{labels.checkAckWording ?? 'The size of this file does not match my order. I accept responsibility for the printed result.'}</label>
+              )}
+            </>
+          ) : <p>{labels.checkNeedSize ?? 'Enter the ordered width and height to compare.'}</p>}
+          {checkFile?.kind === 'size' && checkFile.assumedDpi && <p className="small">{labels.checkAssumed ?? 'This file does not say its resolution, so 72 dpi is assumed. If the size looks wrong, your file may still be fine: choose Use this file anyway, or send a different file.'}</p>}
+        </div>
       )}
       {collection && !(mailTo && startedAt > 0 && !settings) && (
         <div className="small form-note" data-collection="">
@@ -857,7 +954,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, sample, resel
           <label className="small">{labels.formEmailCopy ?? `No email app? Copy this into an email to ${mailTo}.`}<textarea readOnly rows={6} value={mail.text} onFocus={(e) => e.currentTarget.select()} /></label>
         </div>
       )}
-      <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.formSending ?? labels.formSend : booking ? labels.bookingSend ?? labels.formSend : quote ? labels.quoteSend ?? labels.formSend : rsvp ? (saved?.data ? labels.rsvpUpdate : undefined) ?? labels.rsvpSend ?? labels.formSend : labels.formSend}</button>
+      <button className="btn btn-primary" disabled={state === 'sending'}>{state === 'sending' ? labels.formSending ?? labels.formSend : checkOn ? labels.checkSend ?? 'Send my artwork' : booking ? labels.bookingSend ?? labels.formSend : quote ? labels.quoteSend ?? labels.formSend : rsvp ? (saved?.data ? labels.rsvpUpdate : undefined) ?? labels.rsvpSend ?? labels.formSend : labels.formSend}</button>
       {booking && <p className="small form-note">{labels.bookingNoteConfirm}</p>}
     </form>
   );
@@ -1824,7 +1921,7 @@ const Contact = ({ section, ctx }: { section: Section; ctx: Ctx }) => (
         )}
       </div>
       <div className="panel reveal">
-        <ContactForm labels={ctx.labels} page={ctx.page} locale={ctx.locale} booking={section.booking} rsvp={section.rsvp} quote={section.quote} sample={section.sample} reseller={section.reseller} contact={section.contact} collection={section.collection} privateChoice={section.privateChoice} consultation={section.consultation} />
+        <ContactForm labels={ctx.labels} page={ctx.page} locale={ctx.locale} booking={section.booking} rsvp={section.rsvp} quote={section.quote} artworkCheck={section.artworkCheck} sample={section.sample} reseller={section.reseller} contact={section.contact} collection={section.collection} privateChoice={section.privateChoice} consultation={section.consultation} />
         {ctx.privacy && ctx.labels.formPrivacy && <p className="small form-note"><a href={ctx.href(ctx.privacy)}>{ctx.labels.formPrivacy}</a></p>}
       </div>
     </div>
