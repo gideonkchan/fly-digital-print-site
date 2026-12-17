@@ -336,3 +336,14 @@ test('--activate needs --update-prices and --prices on the command line', () => 
   assert.equal(a2.status, 2);
   assert.match(a2.stderr, /--activate needs --update-prices/);
 });
+
+test('--activate leaves archived products and size-priced products as they are', async () => {
+  const f = fake();
+  const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  await loadProducts({ api, products, prices: { '101-1001': '12.50', '601-1022': '9.00' }, state, rule, includeSizePriced: true });
+  f.S.products.get('matte-banner').status = 'ARCHIVED';
+  const r = await loadProducts({ api, products, prices: { '101-1001': '12.50', '601-1022': '9.00' }, state, rule, includeSizePriced: true, updatePrices: true, activate: true });
+  assert.equal(f.S.activated, undefined);
+  assert.equal(r['left archived (only Drafts are switched on)'], 1);
+});
