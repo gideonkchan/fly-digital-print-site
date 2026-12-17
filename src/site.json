@@ -4897,9 +4897,13 @@
               "n": 2,
               "area": "Orders",
               "job": "Move an order through production stages",
-              "status": "not-yet",
-              "note": "Order tags plus an order-status app that emails the customer at each stage. Not set up yet.",
+              "status": "app",
+              "note": "The order status app (free plan, 50 tracked orders a month): staff set one of five stages on an order (Artwork received, Proof sent, Proof approved, Printing, Ready for pickup or shipped), saved as an order tag that starts with FDP. Signed-in customers see the stage on the store. Emails to customers at each stage are off for now.",
               "links": [
+                {
+                  "label": "Order status app",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/cb-order-status-manager"
+                },
                 {
                   "label": "Orders",
                   "href": "https://admin.shopify.com/store/jk8019-7e/orders"
@@ -4910,12 +4914,16 @@
               "n": 3,
               "area": "Orders",
               "job": "Show and set a due date on every order",
-              "status": "not-yet",
-              "note": "Staff set a Due date field on the order. Customers can't choose a due date at checkout yet.",
+              "status": "shopify",
+              "note": "Customers can pick a Needed by date on the cart page, and it shows under Additional details on the order. Staff can still set the Due date field on the order.",
               "links": [
                 {
                   "label": "Orders",
                   "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                },
+                {
+                  "label": "Cart page in the theme editor",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/themes/195763274092/editor?template=cart"
                 }
               ]
             },
@@ -4923,12 +4931,16 @@
               "n": 4,
               "area": "Orders",
               "job": "Upload artwork with an order or later, with a flag staff can see",
-              "status": "app",
-              "note": "Check that the upload app covers uploading later and a flag staff can see.",
+              "status": "site",
+              "note": "After ordering, the customer sends artwork through the Artwork check link in the order confirmation email, and the file comes to support@flydigitalprint.com. Staff then set the order to Artwork received in the order status app, which is the flag everyone sees. There is no upload at checkout.",
               "links": [
                 {
-                  "label": "Apps",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/apps"
+                  "label": "Artwork check page",
+                  "page": "artwork-check"
+                },
+                {
+                  "label": "Order status app",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/cb-order-status-manager"
                 }
               ]
             },
@@ -5069,8 +5081,18 @@
               "n": 15,
               "area": "Shipping",
               "job": "Customer gives their own carrier account number",
-              "status": "not-yet",
-              "note": "An optional field; Patrick to confirm it's still needed."
+              "status": "shopify",
+              "note": "An optional box on the cart page for the carrier and account number, which shows under Additional details on the order. Patrick to confirm he still ships on customers' accounts.",
+              "links": [
+                {
+                  "label": "Orders",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/orders"
+                },
+                {
+                  "label": "Cart page in the theme editor",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/themes/195763274092/editor?template=cart"
+                }
+              ]
             },
             {
               "n": 16,
@@ -5252,8 +5274,14 @@
               "n": 30,
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
-              "status": "not-yet",
-              "note": "Paid add-ons on products. The cutting fee rule has come from Patrick; the over-size and proof fees are still to come."
+              "status": "app",
+              "note": "The cutting fee is in the price rule for the 3M film products, and the other vinyl products get it when they get a price rule. The over-size fee is still to come from Patrick, and the PDF proof fee is not set up yet.",
+              "links": [
+                {
+                  "label": "Price by Formula",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                }
+              ]
             },
             {
               "n": 31,
@@ -5312,8 +5340,8 @@
               "n": 35,
               "area": "Catalogue",
               "job": "Product options that change the price",
-              "status": "app",
-              "note": "Check the options on a sample of products.",
+              "status": "shopify",
+              "note": "Size choices are Shopify variants, each with its own price. Two of the five products with size choices were checked against Patrick's price list on 17 Dec, and both match. Paid extras like the cutting fee are in the price rules (job 30).",
               "links": [
                 {
                   "label": "Products",
@@ -5326,7 +5354,7 @@
               "area": "Catalogue",
               "job": "Check an uploaded file before accepting it",
               "status": "site",
-              "note": "The Artwork check page compares the file's size with the ordered size; on a mismatch the customer uploads another file or accepts responsibility, and the acceptance is recorded with the file. Still to do: the link in the order confirmation email.",
+              "note": "The Artwork check page compares the file's size with the ordered size; on a mismatch the customer uploads another file or accepts responsibility, and the acceptance is recorded with the file. The order confirmation email links each printed item to this page.",
               "links": [
                 {
                   "label": "Artwork check page",
