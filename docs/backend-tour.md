@@ -26,12 +26,12 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 
 - **Prices for the rest:** 77 products are still at 0.00 with the `needs-price` tag, and most size-priced products need the paid FormulaPrice plan.
 - **The base price line:** the theme still shows the product's base price above the calculator; hiding it is a theme change still to make.
-- **Cutting and over-size fees:** not set up; the amounts are still to come from Patrick. A PDF proof option shows on a calculator only if the demo rule has one; check in the rehearsal. The real add-on amounts aren't in the price files yet.
-- **Stage emails:** moving an order through stages doesn't email the customer yet; that needs an app.
-- **Due date at checkout:** customers can't choose a due date yet; staff set it on the order.
-- **The customer's own carrier account:** no checkout field yet (Ask 8 in [parity.md](parity.md)).
+- **Cutting and over-size fees:** the cutting fee is in the price rule for the 3M film products, and the other vinyl products get it with their price rule; the over-size fee is still to come from Patrick. A PDF proof option shows on a calculator only if the demo rule has one; check in the rehearsal. The real add-on amounts aren't in the price files yet.
+- **Stage emails:** the order status app sets the stage, and signed-in customers see it on the store; emails to customers at each stage are off for now.
+- **Due date:** customers pick a Needed by date on the cart page, and it shows on the order under Additional details; staff can still set the Due date field.
+- **The customer's own carrier account:** an optional box on the cart page, shown on the order under Additional details (Ask 8 in [parity.md](parity.md): Patrick to confirm it's still needed).
 - **Reseller sign-up form:** the Open an account page now collects a reseller's business details and resale ID and emails them to support@flydigitalprint.com, but it is not on his live site until the owner says yes to publishing it. Approving the reseller is still by hand: he reads the email, then adds the customer in Shopify (rows 19 and 20 in [parity.md](parity.md)).
-- **Upload file check and the print-floor feed:** left out unless Patrick asks.
+- **The print-floor feed:** left out unless Patrick asks. The upload file check is now the Artwork check page, linked from the order confirmation email.
 - **Settings tab on his live Midas project:** shown on staging only for now.
 - **"Order online" links:** none yet. A product gets one once it is Active in his store and its handle is added to `shop.live` in `src/site.json` (see [shop-links.md](shop-links.md)).
 - The full list is under "Not yet" and "Ask Patrick" in [parity.md](parity.md).

@@ -7,9 +7,9 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | # | Area | Job someone does today | Used? | Who uses it | Patrick's decision | New home | Gap and lane |
 |---|---|---|---|---|---|---|---|
 | 1 | Orders | Look up past orders and their history | yes | customers, staff | keep | Shopify admin | Move the order history to the new store. |
-| 2 | Orders | Move an order through production stages | yes | staff | keep | not yet | Stages as order tags or a status app, plus the customer email each stage sends. Lane: Shopify app. |
-| 3 | Orders | Show and set a due date on every order | yes | staff, customers | keep | not yet | Due date chosen or shown at checkout and saved on the order. Lane: Shopify app or settings. |
-| 4 | Orders | Upload artwork with an order or after ordering, with a "graphic uploaded" yes/no flag staff can see | yes | customers, staff | keep | Shopify app | Check the upload app covers "upload later" and a flag staff can see. |
+| 2 | Orders | Move an order through production stages | yes | staff | keep | Shopify app | Order status app (CB Order Status Manager, free plan): five stages saved as FDP order tags; signed-in customers see the stage; stage emails off for now (owner, 17 Dec). |
+| 3 | Orders | Show and set a due date on every order | yes | staff, customers | keep | Shopify | Needed by date box on the cart page, saved on the order as a cart attribute (Additional details); staff can still set the Due date field. |
+| 4 | Orders | Upload artwork with an order or after ordering, with a "graphic uploaded" yes/no flag staff can see | yes | customers, staff | keep | new site | After ordering, through the Artwork check link in the order confirmation email (file emailed to support); the flag is the Artwork received stage in the order status app. No upload at checkout. |
 | 5 | Orders | Send an invoice that carries the order number, attached to the email | yes | customers, staff | keep | Shopify admin | Invoice template that uses the order number. |
 | 6 | Orders | Ship an order | yes | staff | keep | the shop's current shipping setup | Connect it to the new store at the switch. |
 | 7 | Orders | Refund an order (to the card or as store credit) | yes | staff | keep | Shopify admin | Refund as store credit: see the store credit row. |
@@ -20,7 +20,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 12 | Payments | Pay-later arrangements for some customers | unclear | some customers | ask | not yet | Needs a decision. Ask 1. |
 | 13 | Payments | Check out with nothing to pay when store credit covers the total | unclear | customers | keep (follows store credit) | Shopify admin | None. |
 | 14 | Shipping | Offer a second carrier's rates at checkout | unclear | customers | ask (one carrier's rates was decided) | Shopify admin | Not in the shipping plan. Ask 4. |
-| 15 | Shipping | Let a customer enter their own carrier account number so the carrier bills them | unclear | customers | keep | not yet | Optional checkout field. Ask 8. |
+| 15 | Shipping | Let a customer enter their own carrier account number so the carrier bills them | unclear | customers | keep | Shopify | Optional box on the cart page, saved on the order as a cart attribute. Ask 8: Patrick to confirm it is still needed. |
 | 16 | Shipping | Offer free pickup, and mark orders ready for pickup and picked up | yes | customers | keep | Shopify admin | Local pickup. |
 | 17 | Shipping | Quote shipping rates at checkout | unclear | customers | keep | Shopify admin | The new store's calculated rates replace it. Compare with the old figures before launch. |
 | 18 | Customers | Customers sign in to order | yes | customers | keep | Shopify admin | Check sign-in works as before. |
@@ -35,13 +35,13 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 27 | Quotes | Receive a quote request (with artwork) and send the quote back | yes | customers, staff | keep | Midas forms + Shopify admin | Request form, then staff send a draft-order invoice. |
 | 28 | Rewards | Earn and spend reward points | yes | customers | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | What point holders get at the switch. Ask 3. |
 | 29 | Rewards | Earn points for social shares and referrals | no | nobody | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | None. |
-| 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | not yet | Paid add-ons on products. Needs checking. Lane: Shopify app. |
+| 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Cutting fee in the 3M film price rule (Price by Formula); over-size fee waits on Patrick; other vinyl gets the fee with its price rule. |
 | 31 | Promotions | Use coupons and cart discounts | no | nobody recently | keep (capability) | Shopify admin | None. |
 | 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | None. |
 | 33 | Catalogue | Browse and buy products by category | yes | customers | keep | Shopify admin | None. |
 | 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | Check the size and price calculator covers every custom-size product. |
 | 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify app | Check the options on a sample of products. |
-| 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | ask | not yet | Only if Patrick wants it. Ask 6. |
+| 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | keep | new site | Artwork check page, linked from the order confirmation email ([artwork-check.md](artwork-check.md)). |
 | 37 | Catalogue | Send order details to the print floor automatically | unclear | unclear | ask | not yet | Only if Patrick wants it. Ask 6. |
 | 38 | Catalogue | Let customers leave reviews and ratings | no (old reviews only) | customers | keep | Shopify app | Move the approved reviews. |
 | 39 | Catalogue | Keep old web addresses working | yes | search engines | keep | Shopify admin | Import the old addresses as redirects. |
