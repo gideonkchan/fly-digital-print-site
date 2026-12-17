@@ -4870,7 +4870,7 @@
         {
           "kind": "backend",
           "heading": "Fly Digital Print backend",
-          "body": "Every job the old Magento backend does, and where it lives now: first what runs on this site, then the Shopify admin pages by area, then what is still to do. Shopify links open Patrick's store admin in a new tab and need his Shopify sign-in.",
+          "body": "Every job the old Magento backend did, and where it lives now. Pick an area below or from the menu. Shopify links open Patrick's store admin in a new tab and need his Shopify sign-in.",
           "statusLabels": {
             "shopify": "In Shopify admin",
             "app": "Shopify app",

@@ -2136,7 +2136,7 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   // Set when the page goes back to the form after a sign-out, an ended session or a refused check: the code field takes focus.
   const focusCode = useRef(false);
   // After a sign-in (not a restored session on load), the signed-in line takes focus so a screen reader hears the change.
-  const signedLine = useRef<HTMLParagraphElement>(null);
+  const signedLine = useRef<HTMLHeadingElement>(null);
   const justSignedIn = useRef(false);
   // The accepted session, so the page can sign out by itself when Midas's session ends (its signed `e`, in seconds).
   const live = useRef('');
@@ -2368,7 +2368,7 @@ const asRequest = (r: { id?: unknown; data?: unknown }): InboxRequest | null => 
  * checks, messages), read with the admin session. Staff set each one to new, in progress or done and keep a note on it.
  * Everything from a visitor is shown as text, never as HTML; an email address becomes a mailto link only when it looks like one.
  */
-const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; locale: string; onEnded: () => void }) => {
+const RequestsInbox = ({ access, locale, onEnded, onCounts }: { access: InboxAccess; locale: string; onEnded: () => void; onCounts?: (c: { new: number; progress: number }) => void }) => {
   const [items, setItems] = useState<InboxRequest[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -2433,9 +2433,12 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
   const list = (items ?? []).filter((r) => (show === 'all' ? true : show === 'done' ? r.data.status === 'done' : r.data.status !== 'done') && (!kind || r.data.form === kind));
   const counts = { new: (items ?? []).filter((r) => r.data.status === 'new').length, progress: (items ?? []).filter((r) => r.data.status === 'in progress').length };
   const kinds = [...new Set((items ?? []).map((r) => r.data.form))];
+  // The overview shows the same counts, so it is told each time they change.
+  useEffect(() => {
+    if (items) onCounts?.(counts);
+  }, [items, counts.new, counts.progress]);
   return (
     <div className="backend-part inbox">
-      <Sub>Requests from the website</Sub>
       <p className="backend-desc">
         {items ? `${counts.new} new, ${counts.progress} in progress.` : busy ? 'Loading…' : ''} Each request is also emailed to the shop as before. Requests sent before the inbox was added are only in that email.
       </p>
@@ -2484,7 +2487,18 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
   );
 };
 
-const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLParagraphElement | null>; onSignOut: () => void; inbox?: InboxAccess; onEnded: () => void }) => {
+type BackendArea = 'overview' | 'requests' | 'site' | 'shopify' | 'open' | 'gone';
+const BACKEND_AREAS: BackendArea[] = ['overview', 'requests', 'site', 'shopify', 'open', 'gone'];
+const BACKEND_ICONS: Record<BackendArea, string> = { overview: 'home', requests: 'mail', site: 'globe', shopify: 'chart', open: 'chat', gone: 'leaf' };
+
+/**
+ * #1852: the signed-in backend, laid out like the wedding site's admin: a top bar that stays in view (logo, "Backend",
+ * a link to the website, Sign out), a menu of areas on the left (a row under the top bar on a phone), and one area at
+ * a time. Every area stays mounted and only the chosen one shows, so a staff note typed in the inbox is kept when
+ * staff look at another area. The chosen area is kept in the address (#requests), so a reload or a shared link opens it.
+ */
+const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLHeadingElement | null>; onSignOut: () => void; inbox?: InboxAccess; onEnded: () => void }) => {
+  const root = useContext(SiteRoot);
   const jobs = section.jobs ?? [];
   const words = section.statusLabels;
   const heads = section.groupHeadings ?? { site: 'On this site', shopify: 'In Shopify admin', open: 'Still to do', gone: 'Not moved' };
@@ -2519,76 +2533,207 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
   const siteJobs = jobs.filter((j) => j.status === 'site');
   const openJobs = jobs.filter((j) => j.status === 'not-yet' || j.status === 'ask');
   const goneJobs = jobs.filter((j) => j.status === 'dropped' || j.status === 'unused');
+  const adminLinkCount = adminSets.reduce((n, g) => n + g.links.length, 0);
+  const [counts, setCounts] = useState<{ new: number; progress: number } | null>(null);
+
+  const names: Record<BackendArea, string> = {
+    overview: ctx.labels.backendOverview ?? 'Overview',
+    requests: ctx.labels.backendRequests ?? 'Requests',
+    site: heads.site,
+    shopify: heads.shopify,
+    open: heads.open,
+    gone: heads.gone,
+  };
+  const has: Record<BackendArea, boolean> = { overview: true, requests: Boolean(inbox), site: siteJobs.length > 0, shopify: adminSets.length > 0, open: openJobs.length > 0, gone: goneJobs.length > 0 };
+  const areas = BACKEND_AREAS.filter((a) => has[a]);
+  const fromHash = (): BackendArea => {
+    const h = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+    return (areas as string[]).includes(h) ? (h as BackendArea) : 'overview';
+  };
+  const [area, setArea] = useState<BackendArea>(fromHash);
+  const title = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  const go = (next: BackendArea) => {
+    moved.current = true;
+    setFresh(false);
+    setArea(next);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', next === 'overview' ? window.location.pathname + window.location.search : `#${next}`);
+      window.scrollTo({ top: 0 });
+    }
+  };
+  // After a menu pick, the new area's heading takes focus, so a screen reader hears where it landed.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    title.current?.focus();
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [area]);
+  // A hash typed in the address bar opens that area too. Other hashes, such as the skip link's #main, leave the area as it is.
+  useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.slice(1);
+      if (h !== '' && !(areas as string[]).includes(h)) return;
+      setFresh(false);
+      setArea(fromHash());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  // Only the first heading after sign-in says that staff are signed in.
+  const [fresh, setFresh] = useState(true);
+  // The heading ref serves both: the sign-in moves focus to it, and so does a menu pick.
+  const setTitle = (el: HTMLHeadingElement | null) => {
+    title.current = el;
+    signedLine.current = el;
+  };
+
+  const home = ctx.href(site.pages[0]?.path ?? '');
+  const menuButton = (a: BackendArea, kind: 'side' | 'tab') => (
+    <button key={a} type="button" className={`admin-${kind}-link`} aria-current={area === a ? 'page' : undefined} onClick={() => go(a)}>
+      <Icon name={BACKEND_ICONS[a]} />
+      <span>{names[a]}</span>
+      {a === 'requests' && counts && counts.new > 0 && <><span className="admin-badge" aria-hidden="true">{counts.new}</span><span className="sr-only">{`, ${counts.new} new`}</span></>}
+    </button>
+  );
+  const ext = <><span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></>;
+  const cards: { a: BackendArea; line: string }[] = [
+    { a: 'requests', line: counts ? `${counts.new} new, ${counts.progress} in progress` : 'Quote, sample and account requests from the website' },
+    { a: 'shopify', line: `${adminLinkCount} Shopify admin pages in ${adminSets.length} areas: orders, products, customers and more` },
+    { a: 'site', line: `${siteJobs.length} jobs the new website does itself` },
+    { a: 'open', line: `${openJobs.length} ${openJobs.length === 1 ? 'job' : 'jobs'} ${openJobs.every((j) => j.status === 'ask') ? (words?.ask ?? 'waiting on Patrick').toLowerCase() : 'still to settle'}` },
+    { a: 'gone', line: `${goneJobs.length} old jobs that were not moved` },
+  ];
+
   return (
-    <section id={section.id} className={band(section)}>
-      <div className="wrap">
-        <Heading section={section} level={ctx.level} />
-        <p ref={signedLine} tabIndex={-1} className="small" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.75rem' }}>
-          {ctx.labels.backendSignedIn ?? 'Signed in.'}
-          <button type="button" className="btn btn-outline btn-small" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
-        </p>
-        {inbox && <RequestsInbox access={inbox} locale={ctx.locale} onEnded={onEnded} />}
-        {siteJobs.length > 0 && (
-          <div className="backend-part">
-            <Sub>{heads.site}</Sub>
-            <ul className="backend-links">
-              {siteJobs.map((j) => {
-                const own = (j.links ?? []).filter((l) => !l.href && ownPage(l.page));
-                const admin = (j.links ?? []).filter((l) => adminUrl(l.href));
-                return (
-                  <li key={j.n}>
-                    <p className="backend-title">
-                      {own.length ? own.map((l, i) => <span key={l.label}>{i > 0 && ' · '}<a href={ctx.href(l.page!)}>{l.label}</a></span>) : j.job}
-                    </p>
-                    <p className="backend-desc">
-                      {own.length ? `${j.job}. ` : ''}{j.note}
-                      {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}<span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></a></span>)}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+    <div id={section.id} className="admin">
+      <header className="admin-top">
+        <div className="admin-top-row">
+          <a href={home} className="admin-brand">
+            {site.logo ? <img src={resolveSrc(site.logo.src, root)} alt={site.logo.alt} width={site.logo.width} height={site.logo.height} className="admin-logo" decoding="async" /> : site.name}
+          </a>
+          <span className="admin-divider" aria-hidden="true" />
+          <span className="admin-role">{ctx.labels.backendRole ?? 'Backend'}</span>
+          <div className="admin-top-actions">
+            <a href={home} target="_blank" rel="noopener noreferrer" className="admin-view-site">
+              <span className="admin-view-text">{ctx.labels.backendViewSite ?? 'View website'}</span><span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <button type="button" className="btn btn-outline btn-small admin-sign-out" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
           </div>
-        )}
-        {adminSets.length > 0 && (
-          <div className="backend-part">
-            <Sub>{heads.shopify}</Sub>
-            {adminSets.map((g) => (
-              <div key={g.label} className="backend-group">
-                <h3 className="backend-group-name">{g.label}</h3>
-                <ul className="backend-links">
-                  {g.links.map((l) => (
-                    <li key={l.url}>
-                      <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></a></p>
-                      <p className="backend-desc">{l.jobs.map(jobLine).join('; ')}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+        </div>
+        <nav ref={tabs} className="admin-tabs" aria-label={ctx.labels.backendSections ?? 'Backend sections'}>
+          {areas.map((a) => menuButton(a, 'tab'))}
+        </nav>
+      </header>
+      <div className="admin-body">
+        <aside className="admin-side">
+          <div className="admin-side-head">
+            <p className="admin-side-title">{section.heading ?? 'Backend'}</p>
+            <p className="admin-side-sub">{ctx.labels.backendSignedIn ?? 'Signed in.'}</p>
           </div>
-        )}
-        {openJobs.length > 0 && (
-          <div className="backend-part">
-            <Sub>{heads.open}</Sub>
-            <ul className="backend-links">
-              {openJobs.map((j) => (
-                <li key={j.n}>
-                  <p className="backend-title">{j.job}</p>
-                  <p className="backend-desc">{words?.[j.status] ?? j.status}{j.note ? `. ${j.note}` : ''}</p>
+          <nav aria-label={ctx.labels.backendSections ?? 'Backend sections'} className="admin-side-nav">
+            {areas.map((a) => menuButton(a, 'side'))}
+          </nav>
+        </aside>
+        <div className="admin-main">
+          <h1 ref={setTitle} tabIndex={-1} className="admin-title">{fresh && <span className="sr-only">{`${ctx.labels.backendSignedIn ?? 'Signed in.'} `}</span>}{names[area]}</h1>
+
+          <div hidden={area !== 'overview'}>
+            {section.body && <p className="admin-intro">{section.body}</p>}
+            <ul className="admin-cards">
+              {cards.filter((c) => has[c.a]).map((c) => (
+                <li key={c.a}>
+                  <button type="button" className="admin-card" onClick={() => go(c.a)}>
+                    <span className="admin-card-icon"><Icon name={BACKEND_ICONS[c.a]} /></span>
+                    <span className="admin-card-text">
+                      <span className="admin-card-name">{names[c.a]}</span>
+                      <span className="admin-card-line">{c.line}</span>
+                    </span>
+                    <span className="admin-card-go" aria-hidden="true"><Icon name="arrow" /></span>
+                  </button>
                 </li>
               ))}
             </ul>
           </div>
-        )}
-        {goneJobs.length > 0 && (
-          <div className="backend-part">
-            <Sub>{heads.gone}</Sub>
-            <p className="backend-desc">{goneJobs.map((j) => j.job).join('; ')}.</p>
-          </div>
-        )}
+
+          {inbox && (
+            <div hidden={area !== 'requests'}>
+              <RequestsInbox access={inbox} locale={ctx.locale} onEnded={onEnded} onCounts={setCounts} />
+            </div>
+          )}
+
+          {siteJobs.length > 0 && (
+            <div hidden={area !== 'site'} className="backend-part">
+              <ul className="backend-links admin-panel">
+                {siteJobs.map((j) => {
+                  const own = (j.links ?? []).filter((l) => !l.href && ownPage(l.page));
+                  const admin = (j.links ?? []).filter((l) => adminUrl(l.href));
+                  return (
+                    <li key={j.n}>
+                      <p className="backend-title">
+                        {own.length ? own.map((l, i) => <span key={l.label}>{i > 0 && ' · '}<a href={ctx.href(l.page!)}>{l.label}</a></span>) : j.job}
+                      </p>
+                      <p className="backend-desc">
+                        {own.length ? `${j.job}. ` : ''}{j.note}
+                        {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}{ext}</a></span>)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {adminSets.length > 0 && (
+            <div hidden={area !== 'shopify'} className="backend-part">
+              <p className="admin-intro">{ctx.labels.backendShopifyNote ?? "These open Patrick's Shopify admin in a new tab. They need his Shopify sign-in."}</p>
+              <div className="admin-groups">
+                {adminSets.map((g) => (
+                  <div key={g.label} className="backend-group admin-panel">
+                    <h2 className="backend-group-name">{g.label}</h2>
+                    <ul className="backend-links">
+                      {g.links.map((l) => (
+                        <li key={l.url}>
+                          <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}{ext}</a></p>
+                          <p className="backend-desc">{l.jobs.map(jobLine).join('; ')}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {openJobs.length > 0 && (
+            <div hidden={area !== 'open'} className="backend-part">
+              <ul className="backend-links admin-panel">
+                {openJobs.map((j) => (
+                  <li key={j.n}>
+                    <p className="backend-title">{j.job}</p>
+                    <p className="backend-desc">{words?.[j.status] ?? j.status}{j.note ? `. ${j.note}` : ''}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {goneJobs.length > 0 && (
+            <div hidden={area !== 'gone'} className="backend-part">
+              <ul className="backend-links admin-panel">
+                {goneJobs.map((j) => (
+                  <li key={j.n}>
+                    <p className="backend-title">{j.job}</p>
+                    <p className="backend-desc">{words?.[j.status] ?? j.status}{j.note ? `. ${j.note}` : ''}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
-    </section>
+    </div>
   );
 };
 
@@ -2814,7 +2959,7 @@ export const App = ({ path }: { path: string }) => {
     </>
   );
   const footerColumns = site.footerVariant === 'columns';
-  // The backend page starts with its own heading: no site menu and no notice above it.
+  // The backend page has its own top bar and menu: no site menu, notice or footer around it.
   const isBackendPage = page.sections.some((x) => x.kind === 'backend');
   return (
     <SiteRoot.Provider value={siteRoot}>
@@ -2857,7 +3002,7 @@ export const App = ({ path }: { path: string }) => {
           </SubLevel.Provider>
         ))}
       </main>
-      <footer className={`footer${footerColumns ? ' footer-columns' : ''}`}>
+      {!isBackendPage && <footer className={`footer${footerColumns ? ' footer-columns' : ''}`}>
         <div className="wrap footer-row">
           <div className="footer-brand">
             <p className="brand">{labels.brand ?? site.name}</p>
@@ -2871,7 +3016,7 @@ export const App = ({ path }: { path: string }) => {
           </div>
           {site.badge && <p className="footer-badge">{labels.badge}</p>}
         </div>
-      </footer>
+      </footer>}
     </div>
     </PhotoAlts.Provider>
     </SiteRoot.Provider>
