@@ -141,15 +141,18 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     };
     // A product made before its price was known gets it only with --update-prices: its one variant's price and
     // compare-at price (productVariantsBulkUpdate, so the variant and everything on it stays), and the needs-price tag
-    // removed (other tags stay). A product with more than one variant is left for --update-sizes.
+    // removed (other tags stay). A product with more than one variant is left for --update-sizes, and one whose
+    // store price is above 0.00 and differs from the file was changed by hand and is left alone.
     const priceKey = JSON.stringify([price, p.sku ? salePrice(regular[p.sku]) : null]);
     const compareAt = () => { const r = p.sku ? salePrice(regular[p.sku]) : null; return r && Number(r) > Number(price) ? r : null; };
     const readVariants = async (id) => (await api.gql(Q.variants, { id })).product;
     const setPrice = async (id) => {
-      if (!updatePrices || price == null || sz) return;
+      if (!updatePrices || price == null || sz || isSizePriced(p, rule, sizeSkus)) return;
       const prod = await readVariants(id);
       const vs = prod?.variants?.nodes ?? [];
       if (vs.length !== 1) { count('price not set (not one variant)'); return; }
+      // A price someone set in Shopify (anything but 0.00) is theirs: it is never written over from the file.
+      if (cents(vs[0].price) > 0 && cents(vs[0].price) !== cents(price)) { count('price changed in Shopify (left as is)'); return; }
       if (cents(vs[0].price) === cents(price) && state.get(`price:${p.handle}`)?.key === priceKey) { count('price already set'); return; }
       const u = (await api.gql(Q.prices, { id, v: [{ id: vs[0].id, price, compareAtPrice: compareAt() }] }, { retryServerErrors: false })).productVariantsBulkUpdate;
       if (u.userErrors?.length) { count('price failed'); state.error('price', p.handle, errorCodes(u.userErrors)); return; }

@@ -89,7 +89,9 @@ Practice run (changes nothing; it doesn't read the store):
 
 Expect `products in the site: 195`, `could be Active (has a price above 0): 118`, `would get its price (if made before at 0.00): 113`, `no price yet …: 77`, `with size choices: 5`.
 
-Real run: the same without `--dry-run`, with `--token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e`. Expect `already made (from the saved list): 195`, `price already set: 113`, and `set Active` plus `already Active` adding up to 118 (`already Active` counts the ones switched on by hand for the price demo), no line with `failed`, `wrote created.json (handles and status)`. Run it again: expect `already Active: 118` and no `set Active` line. An `Active with another price (left out of the site list)` line means a price was changed by hand in Shopify: that product stays on sale but the site won't link to it; send the output back.
+Real run: the same without `--dry-run`, with `--token-file $env:USERPROFILE\fly-migration\state\jk8019-7e-products.token.json --confirm-store jk8019-7e`. Expect `already made (from the saved list): 195`, `no price yet …: 77`, `with size choices: 5`, `size choices already set: 5`, `price already set: 113`, and `set Active` plus `already Active` adding up to 118 (`already Active` counts the ones switched on by hand for the price demo), no line with `failed`, `wrote created.json (handles and status)`. Run it again: expect `already Active: 118` and no `set Active` line.
+
+A price someone changed in Shopify (anything but 0.00) is never written over. Such a product prints `price changed in Shopify (left as is)` and is not switched on; if it was already on sale it prints `Active with another price (left out of the site list)` and stays on sale, but the site won't link to it. Either line means: send the output back. So do `size choices not set (made before; run with --update-sizes)` or `left Draft (price not on the store yet)`, which mean a price or size file changed since step 4d.
 
 Then copy the Active handles (public product names, no prices) and paste them back in chat; they go into the site's `shop.live` list:
 
