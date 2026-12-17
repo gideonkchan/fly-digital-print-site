@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Icon, Photo, PhotoAlts, resolveSrc, SiteRoot, type PhotoInput } from './Decor';
 import siteJson from './site.json';
 import { flushSync } from 'react-dom';
@@ -502,6 +502,13 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
   const [formKey, setFormKey] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
+  // A copy of each request for the backend's inbox (labels.inboxCopy "on"): saved to the site's data after the email is sent.
+  // It needs its own human check (a Turnstile token is used once), drawn only when Cloudflare wants the visitor to act.
+  const inboxOn = labels.inboxCopy === 'on' && !booking && !rsvp;
+  const [inbox, setInbox] = useState<ReturnType<typeof siteDataSettings>>(null);
+  const [inboxToken, setInboxToken] = useState('');
+  const inboxBox = useRef<HTMLDivElement>(null);
+  const inboxWidget = useRef<string | undefined>(undefined);
   // A category page's quote link (flag print_category_pages, gap C3) names its product in `?product=`: chosen here only
   // when it is one of the select's own choices, read after hydration so the prerendered HTML matches.
   const productPick = useRef<HTMLSelectElement>(null);
@@ -575,6 +582,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
   useEffect(() => {
     const guestData = rsvp?.siteData ? siteDataSettings() : null;
     setSettings(guestData ? { ...guestData, siteData: true } : formSettings());
+    if (inboxOn) setInbox(siteDataSettings());
     setStartedAt(Date.now());
     const kept = guestData ? readReply(guestData.endpoint) : null;
     if (!guestData || !kept) return;
@@ -622,6 +630,52 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
       setToken('');
     };
   }, [settings, locale, labels.formFailed, formKey]);
+  useEffect(() => {
+    if (!inbox?.turnstile || !inboxBox.current || !settings) return;
+    let active = true;
+    loadTurnstile().then(
+      (ts) => {
+        if (active && inboxBox.current) inboxWidget.current = ts.render(inboxBox.current, { sitekey: inbox.turnstile, language: locale, appearance: 'interaction-only', callback: setInboxToken, 'expired-callback': () => setInboxToken('') });
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+      if (inboxWidget.current) (window as unknown as { turnstile?: Turnstile }).turnstile?.remove?.(inboxWidget.current);
+      inboxWidget.current = undefined;
+      setInboxToken('');
+    };
+  }, [inbox, settings, locale, formKey]);
+  // The inbox copy: the request's own fields as text and its file names, never the files. A failed copy is not shown to
+  // the visitor: the email to the shop is the full record, so nothing is lost.
+  const saveCopy = async (data: FormData) => {
+    if (!inbox) return;
+    const fields: Record<string, string> = {};
+    const files: string[] = [];
+    for (const [k, v] of data.entries()) {
+      if (k.startsWith('_') || k.startsWith('cf-') || k === 'fax_number') continue;
+      if (typeof v !== 'string') {
+        if (v.name && v.size > 0) files.push(v.name.slice(0, 200));
+        continue;
+      }
+      const s = v.trim();
+      if (s) fields[k] = fields[k] ? `${fields[k]}, ${s}`.slice(0, 4000) : s.slice(0, 4000);
+    }
+    const form = checkOn ? 'artwork' : quote ? 'quote' : ship ? 'sample' : signup ? 'reseller' : topic ? 'consultation' : 'contact';
+    const record = { kind: 'request', form, page: `/${page}`, at: new Date().toISOString(), status: 'new', note: '', fields, files };
+    // The server keeps a record up to 16 KB: a long message is cut, never the contact details.
+    while (JSON.stringify(record).length > 14000 && fields.message) fields.message = fields.message.slice(0, Math.floor(fields.message.length / 2));
+    try {
+      const preview = previewTokenOfPage();
+      await fetch(`${inbox.endpoint}/registration`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(preview ? { 'x-midas-preview': preview } : {}) },
+        body: JSON.stringify({ data: record, fax_number: '', _t: String(startedAt), 'cf-turnstile-response': inboxToken }),
+      });
+    } catch {
+      // Offline or refused: the email already went.
+    }
+  };
   // "Reply for someone else": forget this device's reply and give a blank form, so a second guest adds their own row.
   const replyAfresh = () => {
     if (settings) writeReply(settings.endpoint, null);
@@ -783,6 +837,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
         return setError(labels.rsvpRemoved ?? labels.formFailed ?? '');
       }
       if (res.ok) {
+        if (!stored) await saveCopy(data);
         if (stored) {
           const created = changed ? null : ((await res.json().catch(() => ({}))) as { id?: unknown; editToken?: unknown });
           const next = changed && saved ? { ...saved, data: stored } : typeof created?.id === 'string' && typeof created.editToken === 'string' ? { id: created.id, editToken: created.editToken, data: stored } : null;
@@ -948,6 +1003,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
       {/* Spam trap: hidden from people and screen readers. Bots that fill every field are dropped quietly. */}
       <div className="hp" aria-hidden="true"><label>Fax<input name="fax_number" tabIndex={-1} autoComplete="off" /></label></div>
       {settings?.turnstile && <div ref={box} className="form-check" />}
+      {settings && inbox?.turnstile && <div ref={inboxBox} />}
       {error && <p role="alert" className="form-error">{error}</p>}
       {mailTo && startedAt > 0 && !settings && !mail && labels.formEmailNote && <p className="small form-note" data-email-note="">{labels.formEmailNote}</p>}
       {mail && (
@@ -2269,11 +2325,134 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
         </div>
       </section>
     );
-  return <BackendJobs section={section} ctx={ctx} signedLine={signedLine} onSignOut={() => signOut(labels.backendSignedOut ?? '')} />;
+  return <BackendJobs section={section} ctx={ctx} signedLine={signedLine} onSignOut={() => signOut(labels.backendSignedOut ?? '')} inbox={settings && live.current ? { endpoint: settings.endpoint, auth: live.current, call } : undefined} onEnded={() => signOut(labels.backendEnded ?? '')} />;
 };
 
 /** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). Shown only signed in. */
-const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLParagraphElement | null>; onSignOut: () => void }) => {
+type InboxAccess = { endpoint: string; auth: string; call: (endpoint: string, method: string, path: string, body?: unknown, auth?: string) => Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> };
+type Request = { id: string; data: { kind: 'request'; form: string; page: string; at: string; status: string; note: string; fields: Record<string, string>; files: string[]; doneAt?: string } };
+const REQUEST_STATUSES = ['new', 'in progress', 'done'] as const;
+const FORM_NAMES: Record<string, string> = { quote: 'Quote request', sample: 'Sample request', reseller: 'Reseller account', artwork: 'Artwork check', consultation: 'Consultation', contact: 'Message' };
+// A field's name as staff read it: the form's own label where the site has one, otherwise the field name in plain words.
+const FIELD_NAMES: Record<string, string> = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message', quote_product: 'Product', quote_width: 'Width (in)', quote_height: 'Height (in)', quote_quantity: 'Quantity', quote_date: 'Needed by', sample_street: 'Street', sample_city: 'City', sample_state: 'State', sample_postcode: 'ZIP code', sample_country: 'Country' };
+const fieldName = (k: string) => FIELD_NAMES[k] ?? k.replace(/^(quote|sample|reseller|check)_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const asRequest = (r: { id?: unknown; data?: unknown }): Request | null => {
+  const d = r.data as Partial<Request['data']> | undefined;
+  if (typeof r.id !== 'string' || !d || d.kind !== 'request' || typeof d.at !== 'string') return null;
+  const fields = d.fields && typeof d.fields === 'object' && !Array.isArray(d.fields) ? Object.fromEntries(Object.entries(d.fields).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
+  return { id: r.id, data: { kind: 'request', form: String(d.form ?? 'contact'), page: String(d.page ?? ''), at: d.at, status: REQUEST_STATUSES.includes(d.status as never) ? String(d.status) : 'new', note: typeof d.note === 'string' ? d.note : '', fields, files: Array.isArray(d.files) ? d.files.filter((f): f is string => typeof f === 'string') : [], ...(typeof d.doneAt === 'string' ? { doneAt: d.doneAt } : {}) } };
+};
+
+/**
+ * The backend's inbox: a copy of each request sent from the site's forms (quotes, samples, reseller accounts, artwork
+ * checks, messages), read with the admin session. Staff set each one to new, in progress or done and keep a note on it.
+ * Everything from a visitor is shown as text, never as HTML; an email address becomes a mailto link only when it looks like one.
+ */
+const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; locale: string; onEnded: () => void }) => {
+  const [items, setItems] = useState<Request[] | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState<'open' | 'done' | 'all'>('open');
+  const [kind, setKind] = useState('');
+  const [edits, setEdits] = useState<Record<string, { status: string; note: string }>>({});
+  const [saved, setSaved] = useState<Record<string, string>>({});
+  const load = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const out = await access.call(access.endpoint, 'GET', '/registration', undefined, access.auth);
+      if (out.status === 401) return onEnded();
+      if (!out.ok) return setError(out.status === 429 ? 'Too many tries just now. Please wait a minute and press Refresh.' : 'The requests could not be loaded. Please press Refresh.');
+      const records = Array.isArray(out.json.records) ? (out.json.records as { id?: unknown; data?: unknown }[]) : [];
+      setItems(records.map(asRequest).filter((r): r is Request => r !== null).sort((a, b) => b.data.at.localeCompare(a.data.at)));
+    } catch {
+      setError('The requests could not be loaded. Please check your connection and press Refresh.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    load();
+    // Once, when the signed-in page opens.
+  }, []);
+  const save = async (r: Request) => {
+    const edit = edits[r.id] ?? { status: r.data.status, note: r.data.note };
+    const data = { ...r.data, status: edit.status, note: edit.note.slice(0, 2000), ...(edit.status === 'done' ? { doneAt: r.data.doneAt ?? new Date().toISOString() } : {}) };
+    if (edit.status !== 'done') delete (data as { doneAt?: string }).doneAt;
+    setSaved((s) => ({ ...s, [r.id]: 'Saving…' }));
+    try {
+      const out = await access.call(access.endpoint, 'PUT', `/registration/${encodeURIComponent(r.id)}`, { data }, access.auth);
+      if (out.status === 401) return onEnded();
+      if (!out.ok) return setSaved((s) => ({ ...s, [r.id]: 'Not saved. Please try again.' }));
+      setItems((list) => (list ?? []).map((x) => (x.id === r.id ? { ...x, data } : x)));
+      setEdits((e) => {
+        const next = { ...e };
+        delete next[r.id];
+        return next;
+      });
+      setSaved((s) => ({ ...s, [r.id]: 'Saved.' }));
+    } catch {
+      setSaved((s) => ({ ...s, [r.id]: 'Not saved. Please check your connection and try again.' }));
+    }
+  };
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  };
+  const list = (items ?? []).filter((r) => (show === 'all' ? true : show === 'done' ? r.data.status === 'done' : r.data.status !== 'done') && (!kind || r.data.form === kind));
+  const counts = { new: (items ?? []).filter((r) => r.data.status === 'new').length, progress: (items ?? []).filter((r) => r.data.status === 'in progress').length };
+  const kinds = [...new Set((items ?? []).map((r) => r.data.form))];
+  return (
+    <div className="backend-part inbox">
+      <Sub>Requests from the website</Sub>
+      <p className="backend-desc">
+        {items ? `${counts.new} new, ${counts.progress} in progress.` : busy ? 'Loading…' : ''} Each request is also emailed to the shop as before. Requests sent before the inbox was added are only in that email.
+      </p>
+      <div className="inbox-bar">
+        <label>Show <select value={show} onChange={(e) => setShow(e.target.value as typeof show)}><option value="open">New and in progress</option><option value="done">Done</option><option value="all">All</option></select></label>
+        <label>Form <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All forms</option>{kinds.map((k) => <option key={k} value={k}>{FORM_NAMES[k] ?? k}</option>)}</select></label>
+        <button type="button" className="btn btn-outline btn-small" onClick={load} disabled={busy}>{busy ? 'Loading…' : 'Refresh'}</button>
+      </div>
+      {error && <p role="alert" className="form-error">{error}</p>}
+      {items && list.length === 0 && <p className="backend-desc">{items.length === 0 ? 'No requests yet.' : 'No requests here.'}</p>}
+      <ul className="inbox-list">
+        {list.map((r) => {
+          const f = r.data.fields;
+          const edit = edits[r.id] ?? { status: r.data.status, note: r.data.note };
+          const email = f.email && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email) ? f.email : '';
+          const rest = Object.entries(f).filter(([k]) => !['name', 'email', 'phone', 'message'].includes(k));
+          return (
+            <li key={r.id} className={`inbox-item inbox-${r.data.status.replace(' ', '-')}`}>
+              <details>
+                <summary>
+                  <span className="inbox-status">{r.data.status}</span> <strong>{FORM_NAMES[r.data.form] ?? r.data.form}</strong>{f.name ? ` from ${f.name}` : ''} · {when(r.data.at)}
+                </summary>
+                <dl className="inbox-fields">
+                  {f.name && <><dt>Name</dt><dd>{f.name}</dd></>}
+                  {f.email && <><dt>Email</dt><dd>{email ? <a href={`mailto:${email}`}>{email}</a> : f.email}</dd></>}
+                  {f.phone && <><dt>Phone</dt><dd>{f.phone}</dd></>}
+                  {rest.map(([k, v]) => <Fragment key={k}><dt>{fieldName(k)}</dt><dd>{v}</dd></Fragment>)}
+                  {r.data.files.length > 0 && <><dt>Files</dt><dd>{r.data.files.join(', ')} (in the email)</dd></>}
+                  {f.message && <><dt>Message</dt><dd className="inbox-message">{f.message}</dd></>}
+                  <dt>Sent from</dt><dd>{r.data.page || 'the website'}</dd>
+                  {r.data.doneAt && <><dt>Done</dt><dd>{when(r.data.doneAt)}</dd></>}
+                </dl>
+                <div className="inbox-edit">
+                  <label>Status <select value={edit.status} onChange={(e) => setEdits((x) => ({ ...x, [r.id]: { ...edit, status: e.target.value } }))}>{REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+                  <label>Staff note<textarea rows={2} maxLength={2000} value={edit.note} onChange={(e) => setEdits((x) => ({ ...x, [r.id]: { ...edit, note: e.target.value } }))} /></label>
+                  <button type="button" className="btn btn-small" onClick={() => save(r)}>Save</button>
+                  {saved[r.id] && <span role="status" className="small"> {saved[r.id]}</span>}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { section: Section; ctx: Ctx; signedLine: RefObject<HTMLParagraphElement | null>; onSignOut: () => void; inbox?: InboxAccess; onEnded: () => void }) => {
   const jobs = section.jobs ?? [];
   const words = section.statusLabels;
   const heads = section.groupHeadings ?? { site: 'On this site', shopify: 'In Shopify admin', open: 'Still to do', gone: 'Not moved' };
@@ -2316,6 +2495,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section
           {ctx.labels.backendSignedIn ?? 'Signed in.'}
           <button type="button" className="btn btn-outline btn-small" onClick={onSignOut}>{ctx.labels.backendSignOut ?? 'Sign out'}</button>
         </p>
+        {inbox && <RequestsInbox access={inbox} locale={ctx.locale} onEnded={onEnded} />}
         {siteJobs.length > 0 && (
           <div className="backend-part">
             <Sub>{heads.site}</Sub>

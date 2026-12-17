@@ -538,3 +538,23 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .backend-part a { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; font-weight: 600; }
 .backend-part a:hover, .backend-part a:focus-visible { text-decoration-thickness: 2px; }
 .backend-ext { font-weight: 400; margin-left: .2em; text-decoration: none; display: inline-block; }
+
+/* Backend inbox: requests from the site's forms, newest first. */
+.inbox-bar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: .75rem 0; }
+.inbox-bar label { display: inline-flex; gap: .5rem; align-items: center; font-weight: 600; }
+.inbox-bar select, .inbox-edit select { font: inherit; padding: .35rem .5rem; min-height: 44px; }
+.inbox-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.inbox-item { border: 1px solid var(--line, #ccc); border-left-width: 4px; border-radius: 8px; padding: .6rem .9rem; margin: 0 0 .6rem; background: var(--surface, transparent); }
+.inbox-new { border-left-color: var(--primary); }
+.inbox-in-progress { border-left-color: #b26a00; }
+.inbox-done { opacity: .8; }
+.inbox-item summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.inbox-status { text-transform: uppercase; font-size: .75rem; font-weight: 700; letter-spacing: .04em; padding: .1rem .45rem; border-radius: 999px; border: 1px solid currentColor; }
+.inbox-fields { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0; }
+.inbox-fields dt { font-weight: 600; }
+.inbox-fields dd { margin: 0; overflow-wrap: anywhere; }
+.inbox-message { white-space: pre-wrap; }
+.inbox-edit { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.inbox-edit label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+.inbox-edit textarea { font: inherit; min-width: min(28rem, 80vw); padding: .4rem; }
+@media (max-width: 600px) { .inbox-fields { grid-template-columns: 1fr; } .inbox-fields dd { margin-bottom: .4rem; } }
