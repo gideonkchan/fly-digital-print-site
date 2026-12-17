@@ -2570,9 +2570,14 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
     title.current?.focus();
     tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [area]);
-  // A hash typed in the address bar, or Back to an earlier one, opens that area too.
+  // A hash typed in the address bar opens that area too. Other hashes, such as the skip link's #main, leave the area as it is.
   useEffect(() => {
-    const onHash = () => setArea(fromHash());
+    const onHash = () => {
+      const h = window.location.hash.slice(1);
+      if (h !== '' && !(areas as string[]).includes(h)) return;
+      setFresh(false);
+      setArea(fromHash());
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
