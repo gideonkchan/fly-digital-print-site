@@ -511,12 +511,13 @@ a { color: inherit; }
 @media (max-width: 860px) { .brand-logo { height: 3rem; } }
 main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5rem); }
 
-/* The turnaround and artwork notice under the header, on every page (black bar, as on the old site). */
-.notice { background: #000; color: #fff; border: 0; border-radius: 0; box-shadow: none; text-align: center; padding-block: clamp(1rem, 2.5vw, 1.75rem); }
-.notice-group { margin-block: 0 1.1rem; }
-.notice-group:last-child { margin-bottom: 0; }
-.notice p { margin: 0; font-weight: 700; font-size: clamp(1.05rem, 2.4vw, 1.5rem); line-height: 1.35; text-wrap: balance; }
-.notice .notice-small p { font-weight: 500; font-size: clamp(.875rem, 1.8vw, 1rem); }
+/* The turnaround and artwork notice under the header, on every page (black bar, as on the old site). Its own class:
+   .notice is also the form's status line (sent, failed), which keeps its light box. */
+.site-notice { background: #000; color: #fff; border: 0; border-radius: 0; box-shadow: none; text-align: center; padding-block: clamp(1rem, 2.5vw, 1.75rem); }
+.site-notice .notice-group { margin-block: 0 1.1rem; }
+.site-notice .notice-group:last-child { margin-bottom: 0; }
+.site-notice p { margin: 0; font-weight: 700; font-size: clamp(1.05rem, 2.4vw, 1.5rem); line-height: 1.35; text-wrap: balance; }
+.site-notice .notice-small p { font-weight: 500; font-size: clamp(.875rem, 1.8vw, 1rem); }
 
 .order-online{display:inline-block;margin:.25rem 0 0 .9rem;font-weight:600}
 
