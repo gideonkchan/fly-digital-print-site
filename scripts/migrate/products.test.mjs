@@ -347,3 +347,30 @@ test('--activate leaves archived products and size-priced products as they are',
   assert.equal(f.S.activated, undefined);
   assert.equal(r['left archived (only Drafts are switched on)'], 1);
 });
+
+test('--update-prices never writes over a price changed in Shopify; such a product is not switched on or listed', async () => {
+  const f = fake();
+  const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  await loadProducts({ api, products, prices: { '101-1001': '12.50' }, state, rule });
+  const banner = f.S.products.get('matte-banner');
+  banner.input.variants[0].price = '14.00';
+  const d = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, state, rule, updatePrices: true, activate: true });
+  assert.equal(d['price changed in Shopify (left as is)'], 1);
+  assert.equal(f.S.priceCalls, undefined);
+  assert.equal(f.S.activated, undefined);
+  assert.equal(banner.input.variants[0].price, '14.00');
+  banner.status = 'ACTIVE';
+  const a = await loadProducts({ api, products, prices: { '101-1001': '12.50' }, state, rule, updatePrices: true, activate: true });
+  assert.equal(a['Active with another price (left out of the site list)'], 1);
+  assert.equal(f.S.priceCalls, undefined);
+  assert.deepEqual(createdList(products, state).filter((r) => r.status === 'ACTIVE'), []);
+});
+
+test('a dry run with --activate counts what the real run would switch on: priced, not priced by size', async () => {
+  const f = fake();
+  const { api, state } = setup(f);
+  const products = catalog(site, handles);
+  const r = await loadProducts({ api, products, prices: { '101-1001': '12.50', '601-1022': '9.00' }, state, rule, includeSizePriced: true, updatePrices: true, activate: true, dryRun: true });
+  assert.equal(r['could be Active (has a price above 0)'], 1);
+});
