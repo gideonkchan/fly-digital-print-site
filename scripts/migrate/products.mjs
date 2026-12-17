@@ -99,7 +99,7 @@ const Q = {
   variants: `query($id: ID!) { product(id: $id) { status variants(first: 3) { nodes { id price } } } }`,
   prices: `mutation($id: ID!, $v: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $id, variants: $v) { productVariants { id price } userErrors { field message code } } }`,
   untag: `mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags: $tags) { userErrors { field message } } }`,
-  status: `mutation($id: ID!) { productUpdate(product: {id: $id, status: ACTIVE}) { product { id status } userErrors { field message code } } }`,
+  status: `mutation($id: ID!) { productUpdate(product: {id: $id, status: ACTIVE}) { product { id status } userErrors { field message } } }`,
   publish: `mutation($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }`,
 };
 
@@ -119,7 +119,7 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
     let sz = p.sku ? sizes[p.sku] ?? null : null;
     if (sz && price == null) { count('size choices left out (no price for the item)'); sz = null; }
     if (sz) count('with size choices');
-    if (dryRun) { count('would make'); if (activate && price != null && !sz) count('could be Active (has a price above 0)'); continue; }
+    if (dryRun) { count('would make'); if (updatePrices && price != null && !sz) count('would get its price (if made before at 0.00)'); if (activate && price != null && !sz) count('could be Active (has a price above 0)'); continue; }
     const k = `product:${p.handle}`;
     const publish = async (id, status) => {
       const pub = (await api.gql(Q.publish, { id, input: [{ publicationId: onlineStore }] })).publishablePublish;
@@ -154,7 +154,8 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
       const u = (await api.gql(Q.prices, { id, v: [{ id: vs[0].id, price, compareAtPrice: compareAt() }] }, { retryServerErrors: false })).productVariantsBulkUpdate;
       if (u.userErrors?.length) { count('price failed'); state.error('price', p.handle, errorCodes(u.userErrors)); return; }
       const t2 = (await api.gql(Q.untag, { id, tags: ['needs-price'] })).tagsRemove;
-      if (t2.userErrors?.length) state.error('untag', p.handle, errorCodes(t2.userErrors));
+      // The price is on the store; a failed untag is counted, and the next run tries the tag again (the key is not saved).
+      if (t2.userErrors?.length) { count('price set, needs-price tag not removed (run again)'); state.error('untag', p.handle, errorCodes(t2.userErrors)); return; }
       state.set(`price:${p.handle}`, { key: priceKey });
       count('price set');
     };
@@ -165,7 +166,10 @@ export async function loadProducts({ api, products, prices = {}, regular = {}, s
       const prod = await readVariants(id);
       const vs = prod?.variants?.nodes ?? [];
       const ok = vs.length > 0 && vs.every((v) => cents(v.price) > 0) && (sz ? state.get(`sizes:${p.handle}`)?.key === sizeKey : vs.length === 1 && cents(vs[0].price) === cents(price));
+      // The saved status follows the store, so created.json never lists a product that is not on sale at the file's price.
+      if (prod?.status === 'ACTIVE' && !ok) { state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE_PRICE_DIFFERS', published: true }); count('Active with another price (left out of the site list)'); return; }
       if (prod?.status === 'ACTIVE') { state.set(k, { ...(state.get(k) ?? {}), id, status: 'ACTIVE', published: true }); count('already Active'); return; }
+      if (prod?.status && state.get(k)?.status !== prod.status) state.set(k, { ...(state.get(k) ?? {}), id, status: prod.status, published: true });
       if (!ok) { count('left Draft (price not on the store yet)'); return; }
       const u = (await api.gql(Q.status, { id }, { retryServerErrors: false })).productUpdate;
       if (u.userErrors?.length || u.product?.status !== 'ACTIVE') { count('activate failed'); state.error('activate', p.handle, errorCodes(u.userErrors ?? [])); return; }
