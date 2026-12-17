@@ -10,8 +10,8 @@
 //   size, priced the item's price plus the add-on. It is private like the price files. A product already made gets its sizes
 //   only with --update-sizes, which replaces its options and variants (status and tags stay), once per set of sizes and prices.
 // --update-prices: a product already made gets its price (and compare-at price) from --prices, and loses its needs-price
-//   tag, once per price, only while the store price is 0.00: a price above 0.00 that differs from the file (changed in
-//   Shopify, or an older file) is left as is. Products with size choices are priced by --update-sizes instead.
+//   tag, once per price (written again, unchanged, when no record of it was saved). A store price above 0.00 that differs
+//   from the file (changed in Shopify, or an older file) is left as is. Products with size choices are priced by --update-sizes instead.
 // --activate (with --update-prices): every product whose price this run or an earlier one set is made Active (for sale,
 //   still behind the store password). One with no price, or whose price is not set on the store yet, stays Draft. created.json then lists the Active handles for the site's shop.live.
 // A product with no price is made at 0.00 and tagged needs-price. A size-priced product (width x height) is left out unless
