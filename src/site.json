@@ -1131,14 +1131,9 @@
         },
         {
           "kind": "menu",
-          "variant": "photo",
+          "variant": "list",
           "itemLinks": true,
           "tone": "tint",
-          "photo": {
-            "subject": "Adjustable Banner Stand 8x8, or 10x8",
-            "alt": "Adjustable Banner Stand 8x8, or 10x8",
-            "src": "/images/fly-038.jpg"
-          },
           "groups": [
             {
               "title": "Blockout Banner",
