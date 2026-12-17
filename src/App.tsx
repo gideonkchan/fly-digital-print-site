@@ -2821,7 +2821,7 @@ export const App = ({ path }: { path: string }) => {
         </nav>
       </header>}
       {!isBackendPage && site.notice && site.notice.groups.length > 0 && (
-        <aside className="notice" aria-label={site.notice.label ?? 'Notice'}>
+        <aside className="site-notice" aria-label={site.notice.label ?? 'Notice'}>
           <div className="wrap">
             {site.notice.groups.map((group, g) => (
               <div key={g} className={`notice-group${group.small ? ' notice-small' : ''}`}>
