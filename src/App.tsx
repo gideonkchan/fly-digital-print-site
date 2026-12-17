@@ -2330,7 +2330,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section
                     </p>
                     <p className="backend-desc">
                       {own.length ? `${j.job}. ` : ''}{j.note}
-                      {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}<span className="sr-only">{` (${opensAdmin})`}</span></a></span>)}
+                      {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}<span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></a></span>)}
                     </p>
                   </li>
                 );
@@ -2347,7 +2347,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section
                 <ul className="backend-links">
                   {g.links.map((l) => (
                     <li key={l.url}>
-                      <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<span className="sr-only">{` (${opensAdmin})`}</span></a></p>
+                      <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></a></p>
                       <p className="backend-desc">{l.jobs.map(jobLine).join('; ')}</p>
                     </li>
                   ))}
