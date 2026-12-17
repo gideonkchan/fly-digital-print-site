@@ -10,16 +10,16 @@
 - **Match:** each side up to 1/8 in under the ordered side, or up to 3/8 in over it (bleed), either way round.
 - **Mismatch:** a warning with **Upload a different file** and **Use this file anyway**. The second shows a tick box with fixed wording (`labels.checkAckWording`); the form cannot be sent until it is ticked.
 - **What is sent:** through the same Midas Forms quote path as the quote form (the file, up to 50 MB, kept for the form's retention period), with a message that records: order, ordered size, file name, measured size, result, whether responsibility was accepted, the wording shown, and the time.
-- **Not done here:** adding the link to Patrick's Shopify order confirmation. It is a template edit on his store, so it needs the owner's yes first. The code to paste is below.
+- **Order confirmation email:** added to Patrick's Shopify Order confirmation template on 17 Dec 2026 with the owner's yes, pointing at the preview address until launch. The code is below.
 
 ## Link in the order confirmation email
 
-Where: Shopify admin, **Settings > Notifications > Customer notifications > Order confirmation > Edit code**. Paste the block below where the email should show the links, for example just after the order summary. Change nothing else in the template, and use **Send test email** before saving: on a test order, check that the links carry the right size for one item with a typed size (including a decimal like 24.5) and one with a fixed size.
+Where: Shopify admin, **Settings > Notifications > Customer notifications > Order confirmation > Edit code**. Paste the block below where the email should show the links. On Patrick's store it sits in its own section (the template's `row section` table markup) just before the Order summary section, between `{% comment %}` markers so it is easy to find or take out. Its variables all start with `art_` so they cannot change a variable the rest of the template uses. Change nothing else in the template, and use **Send test email** before saving: on a test order, check that the links carry the right size for one item with a typed size (including a decimal like 24.5) and one with a fixed size.
 
 The block makes one link for each printed item in the order:
 
 - **Order number:** `order_number` (the number without `#`).
-- **Ordered size, from the pricing app:** the first line item properties whose names start with `Width` and `Height`, when the value is a plain number of inches. This assumes the pricing app saves the typed sizes as line item properties with those names: check the names on a test order before relying on it.
+- **Ordered size, from the pricing app:** the first line item properties whose names start with `Width` and `Height` and hold a plain number of inches. This assumes the pricing app saves the typed sizes as line item properties with those names: check the names on a test order before relying on it.
 - **Ordered size, from a fixed size:** otherwise the size part of the variant name, when it is two plain numbers like `24" x 36"` or `24 x 36` (inches assumed). Names with other units, like `4' x 8'` or `60cm x 90cm`, give no size.
 - **No size found:** the link carries only the order number, and the customer types the size on the page.
 
@@ -28,49 +28,50 @@ Set `artwork_site` to the site's address before saving: the preview address whil
 ```liquid
 {% comment %} Artwork check links (Fly Digital Print site, docs/artwork-check.md) {% endcomment %}
 {% assign artwork_site = 'https://SITE-ADDRESS' %}
-<p><strong>Send your artwork</strong><br>
+<h3>Send your artwork</h3>
+<p>
 Check that each file is the size you ordered and send it to us:</p>
 <ul>
 {% for line in subtotal_line_items %}
   {% assign art_w = 0 %}
   {% assign art_h = 0 %}
-  {% assign has_size_props = false %}
+  {% assign art_has_size_props = false %}
   {% for p in line.properties %}
-    {% assign p_name = p.first | downcase | strip %}
-    {% assign p_w = p_name | slice: 0, 5 %}
-    {% assign p_h = p_name | slice: 0, 6 %}
-    {% if p_w == 'width' or p_h == 'height' %}{% assign has_size_props = true %}{% endif %}
-    {% assign v = p.last | strip %}
-    {% assign n = v | plus: 0 %}
-    {% assign back = n | append: '' %}
-    {% assign ip = v | split: '.' | first %}
-    {% assign dp = v | remove_first: ip | remove_first: '.' %}
-    {% if back == v and n > 0 and ip.size < 5 and dp.size < 4 %}
-      {% if p_w == 'width' and art_w == 0 %}{% assign art_w = n %}{% endif %}
-      {% if p_h == 'height' and art_h == 0 %}{% assign art_h = n %}{% endif %}
+    {% assign art_p_name = p.first | downcase | strip %}
+    {% assign art_p_w = art_p_name | slice: 0, 5 %}
+    {% assign art_p_h = art_p_name | slice: 0, 6 %}
+    {% if art_p_w == 'width' or art_p_h == 'height' %}{% assign art_has_size_props = true %}{% endif %}
+    {% assign art_v = p.last | strip %}
+    {% assign art_n = art_v | plus: 0 %}
+    {% assign art_back = art_n | append: '' %}
+    {% assign art_ip = art_v | split: '.' | first %}
+    {% assign art_dp = art_v | remove_first: art_ip | remove_first: '.' %}
+    {% if art_back == art_v and art_n > 0 and art_ip.size < 5 and art_dp.size < 4 %}
+      {% if art_p_w == 'width' and art_w == 0 %}{% assign art_w = art_n %}{% endif %}
+      {% if art_p_h == 'height' and art_h == 0 %}{% assign art_h = art_n %}{% endif %}
     {% endif %}
   {% endfor %}
   {% if art_w == 0 or art_h == 0 %}
     {% assign art_w = 0 %}
     {% assign art_h = 0 %}
   {% endif %}
-  {% if has_size_props == false %}
-    {% assign size_name = line.variant_title | split: '/' | first | downcase | replace: '×', 'x' | remove: '"' | remove: ' ' %}
-    {% assign size_parts = size_name | split: 'x' %}
-    {% if size_parts.size == 2 %}
-      {% assign a = size_parts[0] %}
-      {% assign b = size_parts[1] %}
-      {% assign na = a | plus: 0 %}
-      {% assign nb = b | plus: 0 %}
-      {% assign back_a = na | append: '' %}
-      {% assign back_b = nb | append: '' %}
-      {% assign ia = a | split: '.' | first %}
-      {% assign da = a | remove_first: ia | remove_first: '.' %}
-      {% assign ib = b | split: '.' | first %}
-      {% assign db = b | remove_first: ib | remove_first: '.' %}
-      {% if back_a == a and back_b == b and na > 0 and nb > 0 and ia.size < 5 and da.size < 4 and ib.size < 5 and db.size < 4 %}
-        {% assign art_w = na %}
-        {% assign art_h = nb %}
+  {% if art_has_size_props == false %}
+    {% assign art_size_name = line.variant_title | split: '/' | first | downcase | replace: '×', 'x' | remove: '"' | remove: ' ' %}
+    {% assign art_size_parts = art_size_name | split: 'x' %}
+    {% if art_size_parts.size == 2 %}
+      {% assign art_a = art_size_parts[0] %}
+      {% assign art_b = art_size_parts[1] %}
+      {% assign art_na = art_a | plus: 0 %}
+      {% assign art_nb = art_b | plus: 0 %}
+      {% assign art_back_a = art_na | append: '' %}
+      {% assign art_back_b = art_nb | append: '' %}
+      {% assign art_ia = art_a | split: '.' | first %}
+      {% assign art_da = art_a | remove_first: art_ia | remove_first: '.' %}
+      {% assign art_ib = art_b | split: '.' | first %}
+      {% assign art_db = art_b | remove_first: art_ib | remove_first: '.' %}
+      {% if art_back_a == art_a and art_back_b == art_b and art_na > 0 and art_nb > 0 and art_ia.size < 5 and art_da.size < 4 and art_ib.size < 5 and art_db.size < 4 %}
+        {% assign art_w = art_na %}
+        {% assign art_h = art_nb %}
       {% endif %}
     {% endif %}
   {% endif %}

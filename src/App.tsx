@@ -2343,7 +2343,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut }: { section: Section
             <Sub>{heads.shopify}</Sub>
             {adminSets.map((g) => (
               <div key={g.label} className="backend-group">
-                <p className="backend-group-name">{g.label}</p>
+                <h3 className="backend-group-name">{g.label}</h3>
                 <ul className="backend-links">
                   {g.links.map((l) => (
                     <li key={l.url}>
