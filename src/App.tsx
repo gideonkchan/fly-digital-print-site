@@ -667,7 +667,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
     // The server keeps a record up to 16 KB (counted in bytes): a long message is cut first, then the longest other fields.
     const bytes = () => new TextEncoder().encode(JSON.stringify(record)).length;
     while (bytes() > 14000) {
-      const longest = Object.keys(fields).sort((a, b) => (a === 'message' ? -1 : b === 'message' ? 1 : fields[b]!.length - fields[a]!.length))[0];
+      const longest = Object.keys(fields).sort((a, b) => fields[b]!.length - fields[a]!.length)[0];
       if (!longest || fields[longest]!.length < 2) break;
       fields[longest] = fields[longest]!.slice(0, Math.floor(fields[longest]!.length / 2));
     }
@@ -2334,14 +2334,17 @@ const Backend = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
 
 /** The old store's backend jobs by area: each with its status and links into the new tools (parity.md). Shown only signed in. */
 type InboxAccess = { endpoint: string; auth: string; call: (endpoint: string, method: string, path: string, body?: unknown, auth?: string) => Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> };
-type Request = { id: string; raw: Record<string, unknown>; data: { kind: 'request'; form: string; page: string; at: string; status: string; note: string; fields: Record<string, string>; files: string[]; doneAt?: string } };
+type InboxRequest = { id: string; raw: Record<string, unknown>; data: { kind: 'request'; form: string; page: string; at: string; status: string; note: string; fields: Record<string, string>; files: string[]; doneAt?: string } };
 const REQUEST_STATUSES = ['new', 'in progress', 'done'] as const;
 const FORM_NAMES: Record<string, string> = { quote: 'Quote request', sample: 'Sample request', reseller: 'Reseller account', artwork: 'Artwork check', consultation: 'Consultation', contact: 'Message' };
 // A field's name as staff read it: the form's own label where the site has one, otherwise the field name in plain words.
 const FIELD_NAMES: Record<string, string> = { name: 'Name', email: 'Email', phone: 'Phone', message: 'Message', quote_product: 'Product', quote_width: 'Width (in)', quote_height: 'Height (in)', quote_quantity: 'Quantity', quote_wanted_by: 'Wanted by', sample_street: 'Street', sample_city: 'City', sample_region: 'State', sample_postcode: 'ZIP code', sample_country: 'Country' };
-const fieldName = (k: string) => FIELD_NAMES[k] ?? k.replace(/^(quote|sample|reseller|check)_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-const asRequest = (r: { id?: unknown; data?: unknown }): Request | null => {
-  const d = r.data as Partial<Request['data']> | undefined;
+// Own keys only: a record anyone can post may use names like __proto__ or constructor.
+const ownName = (names: Record<string, string>, k: string) => (Object.prototype.hasOwnProperty.call(names, k) ? names[k] : undefined);
+const formName = (k: string) => ownName(FORM_NAMES, k) ?? k;
+const fieldName = (k: string) => ownName(FIELD_NAMES, k) ?? k.replace(/^(quote|sample|reseller|check)_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const asRequest = (r: { id?: unknown; data?: unknown }): InboxRequest | null => {
+  const d = r.data as Partial<InboxRequest['data']> | undefined;
   if (typeof r.id !== 'string' || !d || d.kind !== 'request' || typeof d.at !== 'string') return null;
   const fields = d.fields && typeof d.fields === 'object' && !Array.isArray(d.fields) ? Object.fromEntries(Object.entries(d.fields).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
   return { id: r.id, raw: d as Record<string, unknown>, data: { kind: 'request', form: String(d.form ?? 'contact'), page: String(d.page ?? ''), at: d.at, status: REQUEST_STATUSES.includes(d.status as never) ? String(d.status) : 'new', note: typeof d.note === 'string' ? d.note : '', fields, files: Array.isArray(d.files) ? d.files.filter((f): f is string => typeof f === 'string') : [], ...(typeof d.doneAt === 'string' ? { doneAt: d.doneAt } : {}) } };
@@ -2353,13 +2356,16 @@ const asRequest = (r: { id?: unknown; data?: unknown }): Request | null => {
  * Everything from a visitor is shown as text, never as HTML; an email address becomes a mailto link only when it looks like one.
  */
 const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; locale: string; onEnded: () => void }) => {
-  const [items, setItems] = useState<Request[] | null>(null);
+  const [items, setItems] = useState<InboxRequest[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState<'open' | 'done' | 'all'>('open');
   const [kind, setKind] = useState('');
   const [edits, setEdits] = useState<Record<string, { status: string; note: string }>>({});
   const [saved, setSaved] = useState<Record<string, string>>({});
+  // One status line for the whole inbox, outside the list, so a saved item that leaves the list is still announced.
+  const [announce, setAnnounce] = useState('');
+  const announceLine = useRef<HTMLParagraphElement>(null);
   const load = async () => {
     setBusy(true);
     setError('');
@@ -2368,7 +2374,7 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
       if (out.status === 401) return onEnded();
       if (!out.ok) return setError(out.status === 429 ? 'Too many tries just now. Please wait a minute and press Refresh.' : 'The requests could not be loaded. Please press Refresh.');
       const records = Array.isArray(out.json.records) ? (out.json.records as { id?: unknown; data?: unknown }[]) : [];
-      setItems(records.map(asRequest).filter((r): r is Request => r !== null).sort((a, b) => b.data.at.localeCompare(a.data.at)));
+      setItems(records.map(asRequest).filter((r): r is InboxRequest => r !== null).sort((a, b) => b.data.at.localeCompare(a.data.at)));
     } catch {
       setError('The requests could not be loaded. Please check your connection and press Refresh.');
     } finally {
@@ -2379,22 +2385,30 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
     load();
     // Once, when the signed-in page opens.
   }, []);
-  const save = async (r: Request) => {
+  const save = async (r: InboxRequest) => {
     const edit = edits[r.id] ?? { status: r.data.status, note: r.data.note };
-    const data = { ...r.raw, ...r.data, status: edit.status, note: edit.note.slice(0, 2000), ...(edit.status === 'done' ? { doneAt: r.data.doneAt ?? new Date().toISOString() } : {}) };
-    if (edit.status !== 'done') delete (data as { doneAt?: string }).doneAt;
+    const data: Record<string, unknown> = { ...r.raw, status: edit.status, note: edit.note.slice(0, 2000) };
+    if (edit.status === 'done') data.doneAt = r.data.doneAt ?? new Date().toISOString();
+    else delete data.doneAt;
+    // Saved as done in the open view, the item leaves the list: focus moves to the inbox's status line, which says so.
+    const leaves = (show === 'open' && edit.status === 'done') || (show === 'done' && edit.status !== 'done');
+    const what = `${formName(r.data.form)}${r.data.fields.name ? ` from ${r.data.fields.name}` : ''}`;
     setSaved((s) => ({ ...s, [r.id]: 'Saving…' }));
     try {
       const out = await access.call(access.endpoint, 'PUT', `/registration/${encodeURIComponent(r.id)}`, { data }, access.auth);
       if (out.status === 401) return onEnded();
       if (!out.ok) return setSaved((s) => ({ ...s, [r.id]: 'Not saved. Please try again.' }));
-      setItems((list) => (list ?? []).map((x) => (x.id === r.id ? { ...x, raw: data, data: { ...x.data, status: data.status, note: data.note, doneAt: data.doneAt } } : x)));
+      setItems((list) => (list ?? []).map((x) => (x.id === r.id ? { ...x, raw: data, data: { ...x.data, status: edit.status, note: String(data.note), ...(typeof data.doneAt === 'string' ? { doneAt: data.doneAt } : { doneAt: undefined }) } } : x)));
       setEdits((e) => {
         const next = { ...e };
         delete next[r.id];
         return next;
       });
       setSaved((s) => ({ ...s, [r.id]: 'Saved.' }));
+      if (leaves) {
+        flushSync(() => setAnnounce(`Saved: ${what} is now ${edit.status}.`));
+        announceLine.current?.focus();
+      }
     } catch {
       setSaved((s) => ({ ...s, [r.id]: 'Not saved. Please check your connection and try again.' }));
     }
@@ -2414,10 +2428,11 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
       </p>
       <div className="inbox-bar">
         <label>Show <select value={show} onChange={(e) => setShow(e.target.value as typeof show)}><option value="open">New and in progress</option><option value="done">Done</option><option value="all">All</option></select></label>
-        <label>Form <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All forms</option>{kinds.map((k) => <option key={k} value={k}>{FORM_NAMES[k] ?? k}</option>)}</select></label>
+        <label>Form <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All forms</option>{kinds.map((k) => <option key={k} value={k}>{formName(k)}</option>)}</select></label>
         <button type="button" className="btn btn-outline btn-small" onClick={load} disabled={busy}>{busy ? 'Loading…' : 'Refresh'}</button>
       </div>
       {error && <p role="alert" className="form-error">{error}</p>}
+      <p ref={announceLine} tabIndex={-1} role="status" className="small">{announce}</p>
       {items && list.length === 0 && <p className="backend-desc">{items.length === 0 ? 'No requests yet.' : 'No requests here.'}</p>}
       <ul className="inbox-list">
         {list.map((r) => {
@@ -2429,7 +2444,7 @@ const RequestsInbox = ({ access, locale, onEnded }: { access: InboxAccess; local
             <li key={r.id} className={`inbox-item inbox-${r.data.status.replace(' ', '-')}`}>
               <details>
                 <summary>
-                  <span className="inbox-status">{r.data.status}</span> <strong>{FORM_NAMES[r.data.form] ?? r.data.form}</strong>{f.name ? ` from ${f.name}` : ''} · {when(r.data.at)}
+                  <span className="inbox-status">{r.data.status}</span> <strong>{formName(r.data.form)}</strong>{f.name ? ` from ${f.name}` : ''} · {when(r.data.at)}
                 </summary>
                 <dl className="inbox-fields">
                   {f.name && <><dt>Name</dt><dd>{f.name}</dd></>}
