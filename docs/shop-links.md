@@ -2,7 +2,7 @@
 
 Each item on the category pages can show an "Order online" link to its product in the online store. The link is hidden until the store has that product.
 
-- **Handle:** the product's short name in the store. An item's own `handle` is used if it has one. Otherwise the handle is the item's name in lower case with dashes. The same product listed under several categories (same name and item number) is one store product and shares one handle; a different product with the same name adds its item number, then a count. Handles follow the order of the items, so a rename or a new same-name item can change a later handle: give an item its own `handle` once its product exists in the store. `npm run build` writes every handle to `dist/shop-handles.json`; the store loader makes its products with exactly these.
+- **Handle:** the product's short name in the store. An item's own `handle` is used if it has one. Otherwise the handle is the item's name in lower case with dashes. The same product listed under several categories (same name and item number) is one store product and shares one handle; a different product with the same name adds its item number, then a count. Handles follow the order of the items, so a rename or a new same-name item can change a later handle: give an item its own `handle` once its product exists in the store. The 74 size-priced items have their own `handle` (18 Dec). `npm run build` writes every handle to `dist/shop-handles.json`; the store loader makes its products with exactly these.
 - **Showing a link:** add the handle to `shop.live` in `src/site.json` once the loader reports the product created and active, or, for a product priced by size, once it is Active with its price rule switched on (added by hand; see below). Items not listed show no button (the Get a quote page was removed on 17 Dec).
 - **Safety check:** the build fails if a `live` handle is not an item here, or if two items share a handle.
 
@@ -15,7 +15,7 @@ Each item on the category pages can show an "Order online" link to its product i
 
 - Products are made as Draft, published to the Online Store only, with no email sent. A product already in the store is left as it is; one whose publish step failed is published on the next run. Run `authorize.mjs` again if the token was made before 15 Dec: it now asks for the product and sales-channel permissions.
 - `--prices` is a private JSON file `{ "<item number>": "12.50" }` from the old store's catalog. Keep it out of the repo. A product with no price is made at 0.00 and tagged `needs-price`; it must not be activated until it has one.
-- Products priced by size (the two in `pricing-client.json` and any "Custom Size" item) are left out until the pricing app is chosen; `--include-size-priced` makes them.
+- Products priced by size (the two in `pricing-client.json` and any "Custom Size" item) are left out unless `--include-size-priced` is given; all 74 were made that way on 15 Dec for the pricing app (Price by Formula).
 - It writes `created.json` (handle and status) in the state folder. Add only handles that are Active to `shop.live`.
 
 ## Pricing and switching on products already made

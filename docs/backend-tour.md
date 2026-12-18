@@ -31,7 +31,7 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 - **Reseller sign-up form:** the Open an account page now collects a reseller's business details, an optional resale ID and an optional copy of the resale permit and emails them to support@flydigitalprint.com, but it is not on his live site until the owner says yes to publishing it. Approving the reseller is still by hand: he reads the email, then adds the customer in Shopify (rows 19 and 20 in [parity.md](parity.md)).
 - **The print-floor feed:** left out unless Patrick asks.
 - **Settings tab on his live Midas project:** shown on staging only for now.
-- **"Order online" links:** on the 74 size-priced products only. The cutting fee and 6-or-more discount are not yet in every one of their price rules (row 30 of the backend list). Every other product gets one once it is Active in his store and its handle is added to `shop.live` in `src/site.json` (see [shop-links.md](shop-links.md)).
+- **"Order online" links:** on the 74 size-priced products only. The cutting fee and 6-or-more discount are not yet in every one of their price rules (row 30 in [parity.md](parity.md)). Every other product gets one once it is Active in his store and its handle is added to `shop.live` in `src/site.json` (see [shop-links.md](shop-links.md)).
 - The full list is under "Not yet" and "Ask Patrick" in [parity.md](parity.md).
 
 ## His steps at the switch
