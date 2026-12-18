@@ -312,7 +312,7 @@
             },
             {
               "title": "Paper & Other",
-              "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
+              "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
                 "page": "paper-and-other"
@@ -351,7 +351,7 @@
             },
             {
               "title": "Displays+Prints",
-              "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
+              "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
                 "page": "displays-and-prints"
@@ -456,7 +456,7 @@
             },
             {
               "title": "Paper & Other",
-              "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Heat Transfer Graphics · Packaging Mock-Up",
+              "text": "Backlit Film · Poster Paper · Propylene & Styrene · Static Cling (Window Cling) · Wall Cover · Packaging Mock-Up",
               "cta": {
                 "label": "See Paper & Other",
                 "page": "paper-and-other"
@@ -495,7 +495,7 @@
             },
             {
               "title": "Displays+Prints",
-              "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Window Roller Shades · Custom Printed Luggage",
+              "text": "Retractables - Standard · Retractables - Deluxe · A Frame Signs · X Stands · Banner Stands · Flags · Trapeze Bars · Table Throws & Table Runners · Tradeshow Pop Up Displays · Canopy & Tents · Custom Printed Luggage",
               "cta": {
                 "label": "See Displays+Prints",
                 "page": "displays-and-prints"
@@ -706,14 +706,6 @@
                   }
                 },
                 {
-                  "title": "Heat Transfer Graphics",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Heat Transfer Graphics"
-                  }
-                },
-                {
                   "title": "Packaging Mock-Up",
                   "cta": {
                     "label": "Ask for a quote",
@@ -902,14 +894,6 @@
                     "label": "Ask for a quote",
                     "page": "get-a-quote",
                     "product": "Canopy & Tents"
-                  }
-                },
-                {
-                  "title": "Window Roller Shades",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Window Roller Shades"
                   }
                 },
                 {
@@ -1954,28 +1938,6 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
-          "itemLinks": true,
-          "tone": "tint",
-          "groups": [
-            {
-              "title": "Heat Transfer Graphics",
-              "note": "Ask us for the full range in this line.",
-              "items": [
-                {
-                  "title": "Heat Transfer Graphics",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Heat Transfer Graphics"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "kind": "menu",
           "variant": "photo",
           "itemLinks": true,
           "photo": {
@@ -2687,7 +2649,7 @@
           "tone": "tint",
           "eyebrow": "Trade Only - No Retail Customers Please",
           "heading": "Displays+Prints",
-          "body": "Retractables - Standard, Retractables - Deluxe, A Frame Signs, X Stands, Banner Stands, Flags, Trapeze Bars, Table Throws & Table Runners, Tradeshow Pop Up Displays, Canopy & Tents, Window Roller Shades, Custom Printed Luggage.",
+          "body": "Retractables - Standard, Retractables - Deluxe, A Frame Signs, X Stands, Banner Stands, Flags, Trapeze Bars, Table Throws & Table Runners, Tradeshow Pop Up Displays, Canopy & Tents, Custom Printed Luggage.",
           "cta": {
             "label": "Request a quote",
             "page": "get-a-quote"
@@ -3435,27 +3397,6 @@
         },
         {
           "kind": "menu",
-          "variant": "list",
-          "itemLinks": true,
-          "groups": [
-            {
-              "title": "Window Roller Shades",
-              "note": "Ask us for the full range in this line.",
-              "items": [
-                {
-                  "title": "Window Roller Shades",
-                  "cta": {
-                    "label": "Ask for a quote",
-                    "page": "get-a-quote",
-                    "product": "Window Roller Shades"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "kind": "menu",
           "variant": "photo",
           "itemLinks": true,
           "tone": "tint",
@@ -4096,7 +4037,6 @@
                 "Poster Paper",
                 "Static Cling (Window Cling)",
                 "Wall Cover",
-                "Heat Transfer Graphics",
                 "Packaging Mock-Up",
                 "Canvas - Rolled",
                 "Canvas - Stretched",
@@ -4118,7 +4058,6 @@
                 "Table Throws & Table Runners",
                 "Tradeshow Pop Up Displays",
                 "Canopy & Tents",
-                "Window Roller Shades",
                 "Custom Printed Luggage",
                 "Accessories",
                 "A Frames",
@@ -4776,7 +4715,7 @@
           "kind": "contact",
           "variant": "form",
           "heading": "Open a reseller account",
-          "body": "Fly Digital Print sells to the trade only: businesses that resell in the sign, graphics or advertising trades. Send your business details and your resale ID, and Fly Digital Print will reply once it has checked them. Before it accepts orders, Fly Digital Print needs a copy of one of these documents, and it will tell you where to send it. California businesses need a California resale certificate. Businesses in other states can give a wholesale ID, state sales tax ID, reseller ID number, wholesale license, or business license and DBA. Businesses in Canada can give a vendor registration number or a Canada uniform sale and use tax certificate.",
+          "body": "Fly Digital Print sells to the trade only: businesses that resell in the sign, graphics or advertising trades. Send your business details with a copy of your resale permit, and Fly Digital Print will reply once it has checked them. Without a resale permit, Fly Digital Print can still open your account, but it charges sales tax on your orders. These documents count as a resale permit. California businesses need a California resale certificate. Businesses in other states can give a wholesale ID, state sales tax ID, reseller ID number, wholesale license, or business license and DBA. Businesses in Canada can give a vendor registration number or a Canada uniform sale and use tax certificate.",
           "items": [
             {
               "icon": "phone",
@@ -5043,8 +4982,8 @@
               "n": 12,
               "area": "Payments",
               "job": "Pay-later terms for some customers",
-              "status": "ask",
-              "note": "Patrick to say whether he still offers it, and to whom. Shopify's B2B companies give payment terms such as Net 30 on his plan.",
+              "status": "dropped",
+              "note": "Patrick (17 Dec): he doesn't give payment terms; every order is paid in full.",
               "links": [
                 {
                   "label": "Companies",
@@ -5069,8 +5008,8 @@
               "n": 14,
               "area": "Shipping",
               "job": "Offer a second carrier's rates at checkout",
-              "status": "ask",
-              "note": "One carrier's rates were decided; Patrick to confirm.",
+              "status": "dropped",
+              "note": "Patrick (17 Dec): UPS is enough, so there is one carrier.",
               "links": [
                 {
                   "label": "Shipping",
@@ -5083,7 +5022,7 @@
               "area": "Shipping",
               "job": "Customer gives their own carrier account number",
               "status": "shopify",
-              "note": "An optional box on the cart page for the carrier and account number, which shows under Additional details on the order. Patrick to confirm he still ships on customers' accounts.",
+              "note": "Patrick (17 Dec): customers can still ship on their own UPS account, giving the account number and its zip code in the optional box on the cart page, and he charges a packing fee on those orders (amount in the shop's private notes). The box's answers show under Additional details on the order; staff add the packing fee to the order before it ships.",
               "links": [
                 {
                   "label": "Orders",
@@ -5138,7 +5077,7 @@
               "area": "Customers",
               "job": "Approve a reseller account by hand",
               "status": "site",
-              "note": "The Open an account form emails the request; staff then add the customer in Shopify. Not on the live site yet.",
+              "note": "The Open an account form emails the request with the customer's resale permit attached. Staff add the customer in Shopify and mark them tax exempt only when a resale permit came with the request; without one, Patrick still approves them, and they pay sales tax (Patrick, 17 Dec). Not on the live site yet.",
               "links": [
                 {
                   "label": "Open an account form",
@@ -5155,7 +5094,7 @@
               "area": "Customers",
               "job": "Collect reseller details at sign-up",
               "status": "site",
-              "note": "Business name, phone, address and resale ID. Not on the live site yet.",
+              "note": "Business name, phone, address, resale ID and a copy of the resale permit (a PDF or picture, optional). Not on the live site yet.",
               "links": [
                 {
                   "label": "Open an account form",
@@ -5168,7 +5107,7 @@
               "area": "Customers",
               "job": "Mark a customer tax exempt",
               "status": "shopify",
-              "note": "On the customer's page.",
+              "note": "On the customer's page. Only for a customer who sent a resale permit (Patrick, 17 Dec).",
               "links": [
                 {
                   "label": "Customers",
@@ -5206,8 +5145,8 @@
               "n": 24,
               "area": "Customers",
               "job": "Automatic discount for loyalty-tier customers",
-              "status": "ask",
-              "note": "We suggest it ends with the reward points; Patrick to confirm.",
+              "status": "dropped",
+              "note": "Patrick (17 Dec): the new website has no rewards or points, so the loyalty discounts end too.",
               "links": [
                 {
                   "label": "Discounts",
@@ -5306,7 +5245,8 @@
                   "label": "Discounts",
                   "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
                 }
-              ]
+              ],
+              "note": "Patrick (17 Dec): 6 or more pieces of a product should cost less than one, at the rate in the shop's private notes. That is an automatic discount here (amount off products, minimum 6 items); not set up yet."
             },
             {
               "n": 33,
@@ -5372,7 +5312,7 @@
               "area": "Catalogue",
               "job": "Send order details to the print floor automatically",
               "status": "ask",
-              "note": "We suggest leaving it out; Patrick to confirm."
+              "note": "Patrick (17 Dec) answered \"leave it both\" to the question about this and the upload check. The upload check is built (job 36); we read his answer as leaving the print-floor feed out, to confirm with him."
             },
             {
               "n": 38,
@@ -5429,7 +5369,7 @@
               "area": "Pages and forms",
               "job": "Information pages: about, artwork help, FAQs, reprint policy, privacy, terms, sample request, newsletter, loyalty page, error page",
               "status": "site",
-              "note": "On the new site, with privacy and terms word for word. Sample requests use the Samples form. There is no newsletter sign-up on the new site, and the loyalty page goes with the reward points.",
+              "note": "On the new site, with privacy and terms word for word. Sample requests use the Samples form. There is no newsletter sign-up on the new site, and the loyalty page goes with the reward points (Patrick, 17 Dec: no rewards or points on the new site).",
               "links": [
                 {
                   "label": "About",
@@ -5512,14 +5452,8 @@
               "n": 46,
               "area": "Pages and forms",
               "job": "Run a blog",
-              "status": "ask",
-              "links": [
-                {
-                  "label": "Blog posts",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/content/articles"
-                }
-              ],
-              "note": "Patrick to say whether any posts are worth keeping."
+              "status": "dropped",
+              "note": "Patrick (17 Dec): he doesn't use a blog."
             },
             {
               "n": 47,

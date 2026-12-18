@@ -437,7 +437,7 @@ export const RESELLER_FIELDS: [string, string, string, boolean][] = [
   ['reseller_region', 'resellerRegion', 'State or province', true],
   ['reseller_postcode', 'resellerPostcode', 'Zip or postal code', true],
   ['reseller_country', 'resellerCountry', 'Country (optional)', false],
-  ['reseller_id', 'resellerId', 'Resale certificate, state sales tax ID, reseller ID or license number (any document listed above, not a Social Security number)', true],
+  ['reseller_id', 'resellerId', 'Resale certificate, state sales tax ID, reseller ID or license number (optional: any document listed above, not a Social Security number)', false],
   ['reseller_type', 'resellerType', 'Type of business, such as sign shop, print broker or agency (optional)', false],
   ['reseller_website', 'resellerWebsite', 'Website (optional)', false],
 ];
@@ -756,6 +756,12 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
       if (!folded) return setError(labels.resellerInvalid ?? labels.formInvalid ?? '');
       for (const [name] of RESELLER_FIELDS) data.delete(name);
       data.set('message', folded);
+      // The resale permit (Patrick, 17 Dec): one optional file. An empty file input still posts one empty file: drop it.
+      const permit = data.getAll('artwork').filter((f): f is File => typeof f !== 'string' && f.size > 0);
+      data.delete('artwork');
+      if (permit.length > 1) return refuseArtwork(labels.permitTooMany ?? 'Please choose one file for your resale permit.');
+      if (permit.some((f) => f.size > ARTWORK_MAX_BYTES)) return refuseArtwork(labels.artworkTooLarge ?? labels.formFailed ?? '');
+      for (const f of permit) data.append('artwork', f, f.name);
     }
     if (checkOn) {
       const text = (k: string) => String(data.get(k) ?? '').trim();
@@ -799,7 +805,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
         data,
         labels,
         job ? labels.quoteNotes ?? 'Notes' : ship ? labels.sampleNotes ?? 'Notes' : labels.formMessage ?? 'Message',
-        labels.formEmailFilesLine ?? 'Artwork files (attached to this email)',
+        signup ? labels.permitEmailFilesLine ?? 'Resale permit (attached to this email)' : labels.formEmailFilesLine ?? 'Artwork files (attached to this email)',
       );
     setMail(null);
     if (!settings) {
@@ -821,6 +827,9 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
     if (booking) data.set('_kind', 'booking');
     if (rsvp) data.set('_kind', 'rsvp');
     if (quote) data.set('_kind', 'quote');
+    // The forms server takes files only on a quote request, as the artwork check page does, so a reseller request with
+    // its permit attached goes as one. Its message still opens "Reseller account request", and the inbox files it as a reseller request.
+    if (signup && data.getAll('artwork').length > 0) data.set('_kind', 'quote');
     if (ship) data.set('_kind', 'sample');
     if (topic) data.set('_kind', 'consultation');
     if (phoneForm) data.set('_contact', 'phone_or_email');
@@ -868,7 +877,7 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
       // A refusal the visitor can fix on the form (a field, a file, the check) keeps them here; anything else (forms
       // switched off, server error, rate limit) also offers the same entries by email.
       if (!(code && (FIXABLE_CODES.has(code) || code.startsWith('artwork')))) offerMail();
-      if (quote && code?.startsWith('artwork')) refuseArtwork(labels[code] ?? labels.artworkFailed ?? labels.formFailed ?? '');
+      if ((quote || signup) && code?.startsWith('artwork')) refuseArtwork(labels[code] ?? labels.artworkFailed ?? labels.formFailed ?? '');
       else setError(code === 'rateLimited' ? labels.formRateLimited ?? '' : code === 'invalidEmail' ? labels.formInvalid ?? '' : code === 'invalidContact' ? labels.formContactRequired ?? 'Please leave a phone number or an email address.' : code === 'captchaFailed' ? labels.formCaptcha ?? '' : code === 'invalidBooking' ? labels.bookingInvalid ?? '' : code === 'invalidRsvp' ? labels.rsvpInvalid ?? '' : code === 'invalidQuote' ? labels.quoteInvalid ?? labels.formInvalid ?? '' : code === 'invalidSample' ? labels.sampleInvalid ?? labels.formInvalid ?? '' : code === 'collectionFull' ? labels.rsvpClosed ?? labels.formFailed ?? '' : (quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
     } catch {
       setError((quote ? labels.quoteFailed : undefined) ?? labels.formFailed ?? '');
@@ -968,6 +977,8 @@ const ContactForm = ({ labels, page, locale, booking, rsvp, quote, artworkCheck,
           {RESELLER_FIELDS.map(([name, key, fallback, required]) => (
             <label key={name}>{labels[key] ?? fallback}<input name={name} aria-invalid={resellerBad.includes(name)} maxLength={name === 'reseller_postcode' ? 20 : name === 'reseller_phone' ? 40 : name === 'reseller_city' || name === 'reseller_region' || name === 'reseller_country' ? 100 : 200} required={required} {...(name === 'reseller_phone' ? { type: 'tel', autoComplete: 'tel', inputMode: 'tel' as const } : name === 'reseller_business' ? { autoComplete: 'organization' } : name === 'reseller_street' ? { autoComplete: 'address-line1' } : name === 'reseller_city' ? { autoComplete: 'address-level2' } : name === 'reseller_region' ? { autoComplete: 'address-level1' } : name === 'reseller_postcode' ? { autoComplete: 'postal-code' } : name === 'reseller_country' ? { autoComplete: 'country-name' } : name === 'reseller_website' ? { type: 'url', autoComplete: 'url' } : {})} /></label>
           ))}
+          <label>{labels.permitLabel ?? 'Resale permit (optional): one PDF, PNG or JPG file, up to 50 MB'}<input ref={artworkPick} name="artwork" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" /></label>
+          <p className="small form-note">{labels.permitHint ?? 'Without a resale permit, Fly Digital Print can still open your account, but it charges sales tax on your orders.'}</p>
         </fieldset>
       )}
       {checkOn && (
