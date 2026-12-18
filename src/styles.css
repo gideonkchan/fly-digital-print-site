@@ -464,7 +464,7 @@ a { color: inherit; }
 .site { --ink-c: #00A0DF; --ink-m: #E6007E; --ink-y: #FFD500; --ink-k: #1E1B4B; }
 .site .nav, .site .footer { border-top: 0; background-image: linear-gradient(90deg, var(--ink-c) 0 25%, var(--ink-m) 25% 50%, var(--ink-y) 50% 75%, var(--ink-k) 75%); background-size: 100% 5px; background-repeat: no-repeat; }
 .site .nav { background-color: var(--bg); }
-/* Footer bar sits 6 px below the footer's top edge, so a cream strip keeps the K quarter apart from a navy band above
+/* Footer bar sits 6 px below the footer's top edge, so a white strip keeps the K quarter apart from a navy band above
  * it (Design Critic 1 7076370491, Site Quality 7076560456). The header is solid so headings don't ghost under it. */
 .site .footer { background-position: 0 6px; }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n+1) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n+1) { box-shadow: 7px 7px 0 var(--ink-c); }
@@ -472,7 +472,7 @@ a { color: inherit; }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n+3) .product-photo, [data-direction='bold-playful'] .hero-collage .ph:nth-child(3n) { box-shadow: 7px 7px 0 var(--ink-y); }
 [data-direction='bold-playful'] .products-compact > :nth-child(4n) .product-photo { box-shadow: 7px 7px 0 var(--ink-k); }
 /*
- * Print shop site only (#1852, Design Critic 1 7077004320, Site Quality 7077185134 nit 1): on Get a quote the Product
+ * Print shop site only (#1852, Design Critic 1 7077004320, Site Quality 7077185134 nit 1): on the former Get a quote page the Product
  * dropdown gets the same bordered box as every other field (the template styles inputs and textareas, not selects), with
  * a drawn chevron in the text colour, and "The job" group label takes the other labels' weight. The same fix is proposed
  * for the template on midas #3564.
@@ -496,7 +496,7 @@ a { color: inherit; }
 .promo-link img { display: block; width: 100%; height: auto; }
 .promo-link:focus-visible { outline: 3px solid var(--accent, currentColor); outline-offset: 3px; }
 
-/* Cart and Sign in / My orders: their own group beside the quote button; in the phone menu they sit under the page links. */
+/* Cart and Sign in / My orders: their own group at the end of the header row; in the phone menu they sit under the page links. */
 .nav-shop-links { display: flex; align-items: center; gap: .25rem 1.25rem; margin-left: auto; white-space: nowrap; }
 .nav-shop-links + .nav-cta { margin-left: 0; }
 .nav-shop-links a, .nav-drop .nav-shop { text-decoration: none; min-height: 44px; font-weight: 500; font-size: .9375rem; display: inline-flex; align-items: center; white-space: nowrap; }
@@ -509,7 +509,7 @@ a { color: inherit; }
 /* The shop's logo picture in the header. */
 /* The header row can squeeze the link; the logo keeps its own width so it never looks narrowed (owner, 17 Dec). */
 .brand:has(.brand-logo) { flex: none; }
-.brand-logo { display: block; height: 4rem; width: auto; max-width: none; aspect-ratio: 200 / 96; object-fit: contain; }
+.brand-logo { display: block; height: 4rem; width: auto; max-width: none; }
 @media (max-width: 860px) { .brand-logo { height: 3rem; } }
 main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5rem); }
 
@@ -549,7 +549,7 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .admin-top { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line, rgba(0,0,0,.12)); }
 .admin-top-row { display: flex; align-items: center; gap: .9rem; height: 4.25rem; padding-inline: clamp(1rem, 3vw, 2rem); }
 .admin-brand { display: inline-flex; align-items: center; text-decoration: none; font-weight: 700; flex: none; }
-.admin-logo { height: 2.5rem; width: auto; max-width: none; aspect-ratio: 200 / 96; object-fit: contain; flex: none; display: block; }
+.admin-logo { height: 2.5rem; width: auto; max-width: none; flex: none; display: block; }
 .admin-divider { width: 1px; height: 1.75rem; background: var(--line, rgba(0,0,0,.15)); flex: none; }
 .admin-role { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .admin-top-actions { margin-left: auto; display: flex; align-items: center; gap: .75rem; min-width: 0; }

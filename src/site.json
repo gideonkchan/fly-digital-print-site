@@ -89,7 +89,7 @@
     "artworkSiteDaily": "We cannot take more files online today. Please email them to support@flydigitalprint.com.",
     "artworkSiteFull": "We cannot take more files online today. Please email them to support@flydigitalprint.com.",
     "artworkFailed": "We could not take your files online. Please email them to support@flydigitalprint.com.",
-    "artworkCleared": "We took the files off the form. You can send your quote request without them, or choose other files.",
+    "artworkCleared": "We took the files off the form. Please choose other files, or email them to support@flydigitalprint.com.",
     "quoteJob": "The job",
     "quoteBusiness": "Business name",
     "quotePhone": "Phone",
@@ -106,7 +106,7 @@
     "quoteInvalid": "Please check the size, quantity, date and phone.",
     "quoteSend": "Request a quote",
     "quoteSent": "Thank you. Your quote request is with Fly Digital Print. Custom estimates are ready within 24 hours; we reply by email.",
-    "quoteFailed": "Sorry, your quote request could not be sent. Please try again in a moment, or call 626.448.7000.",
+    "quoteFailed": "Sorry, your request could not be sent. Please try again in a moment, or call 626.448.7000.",
     "sampleBusiness": "Business name",
     "samplePhone": "Phone",
     "sampleAddress": "Where to send the samples",
@@ -2661,11 +2661,7 @@
           "tone": "tint",
           "eyebrow": "Trade Only - No Retail Customers Please",
           "heading": "Let us be your print partner",
-          "body": "Fly Digital Print is a Trade Only wholesale large format printing company specializing in wholesale printing for resellers including large format prints and displays, wholesale banners, premium quality grand format printing and so much more!",
-          "cta": {
-            "label": "See all products",
-            "page": "products"
-          }
+          "body": "Fly Digital Print is a Trade Only wholesale large format printing company specializing in wholesale printing for resellers including large format prints and displays, wholesale banners, premium quality grand format printing and so much more!"
         },
         {
           "kind": "text",
