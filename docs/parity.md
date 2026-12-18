@@ -32,7 +32,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 24 | Customers | Give loyalty-tier customers an automatic discount | yes | customers | dropped (Patrick, 17 Dec: no rewards or points on the new site) | none | Tell the loyalty-tier customers once at the switch. |
 | 25 | Customers | Keep staff notes on a customer | no (old notes only) | staff | keep (data only) | Shopify admin | Move the notes as customer notes. |
 | 26 | Customers | See who is on the site right now | yes | staff | keep | Shopify admin | Shopify live view. |
-| 27 | Quotes | Receive a quote request (with artwork) and send the quote back | yes | customers, staff | keep | Midas forms + Shopify admin | Request form, then staff send a draft-order invoice. |
+| 27 | Quotes | Receive a quote request (with artwork) and send the quote back | yes | customers, staff | keep | Midas forms + Shopify admin | The Get a quote page was removed (owner, 17 Dec): customers ask by phone, email or the Contact form, then staff send a draft-order invoice. |
 | 28 | Rewards | Earn and spend reward points | yes | customers | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | Points end at the switch; holders get notice a few weeks before (decided 8 Dec). |
 | 29 | Rewards | Earn points for social shares and referrals | no | nobody | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | None. |
 | 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Cutting fee in the 3M film price rule (Price by Formula); over-size fee waits on Patrick; other vinyl gets the fee with its price rule; the PDF proof fee is not set up yet. |
@@ -50,7 +50,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 42 | Pages | Show information pages: about, artwork help, FAQs, reprint policy, privacy, terms, sample request, newsletter, loyalty page, error page | yes | customers | keep | new site + Shopify admin | Privacy and Terms are on the new site word for word. The loyalty page is dropped (Patrick, 17 Dec: no rewards or points). |
 | 43 | Pages | Show a header announcement and reusable blocks (call us, upload instructions, footer links) | yes | customers | keep | Shopify admin | Theme sections. The turnaround and artwork notice is on the new site. |
 | 44 | Pages | Show a banner slideshow on the home page | yes | customers | keep | Shopify admin | Theme slideshow. The new site has a home banner. |
-| 45 | Pages | Build and receive forms (estimate request, sample, feedback) | yes | customers | keep | Midas forms | Sample and feedback forms. |
+| 45 | Pages | Build and receive forms (estimate request, sample, feedback) | yes | customers | keep | Midas forms | Sample and feedback (Contact) forms; the estimate request form was removed with the Get a quote page (owner, 17 Dec). |
 | 46 | Pages | Run a blog | no | nobody | dropped (Patrick, 17 Dec: no blog) | none | None. |
 | 47 | Pages | Show a cookie notice | yes | customers | keep | Shopify admin | Privacy banner. |
 | 48 | Pages | Offer live chat | yes | customers | dropped (owner, 7–8 Dec ([1](https://github.com/midasappai/midas/issues/1852#issuecomment-7504215706), [2](https://github.com/midasappai/midas/issues/1852#issuecomment-7505098209), [3](https://github.com/midasappai/midas/issues/1852#issuecomment-7505371556))) | none | None. |
