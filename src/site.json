@@ -3723,7 +3723,7 @@
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
               "status": "app",
-              "note": "Patrick (18 Dec): the cutting fee goes on every size-priced product, per 50 pieces over 50; 6 or more of one item cost less, per item, and the cutting fee is not discounted; the PDF proof is charged once per file (the rules already charge it once per cart line); next-day turnaround adds half the price. All of this goes inside each Price by Formula rule, amounts in the shop's private notes. On 18 Dec it was on 24 of the 72 rules and the rest are in progress. The over-size fee is for boards only; the cutoff is to settle (suggested: the UPS Additional Handling sizes, a side over 48 in or a second side over 30 in).",
+              "note": "Patrick (18 Dec): the cutting fee goes on every size-priced product: once an order line has more than 50 pieces, a fixed amount for every started 50 pieces. 6 or more of one item cost less, per item, and the cutting fee is not discounted. The PDF proof is charged once per file (the rules already charge it once per cart line). Next-day turnaround adds a percent of the whole price. All of this goes inside each Price by Formula rule, with the amounts and rates in the shop's private notes. On 18 Dec the cutting fee and the 6-or-more discount were on 24 of the 72 rules (69 for his products, plus 3 shared by the five demo-era products); the rest are in progress. The over-size fee is for boards only; the cutoff is to settle (suggested: the UPS Additional Handling sizes, a side over 48 in or a second side over 30 in).",
               "links": [
                 {
                   "label": "Price rules",
@@ -3752,6 +3752,10 @@
                 {
                   "label": "Discounts",
                   "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
+                },
+                {
+                  "label": "Price rules",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/yeeformula/app/rules"
                 }
               ],
               "note": "The discount for 6 or more pieces of one item is built into each size price rule (job 30), not a Shopify discount, because Shopify's automatic discount counts all items in the cart together."
@@ -3777,7 +3781,7 @@
               "area": "Catalogue",
               "job": "Custom-size products priced by size",
               "status": "app",
-              "note": "The Price by Formula app works out the price from width and height. All 74 size-priced products have a price rule (18 Dec), with media, size and must-have extras required. One product from each of the 12 rate groups was checked in a real cart against the old store's prices, and all 12 match. All 74 are Active as of 18 Dec, behind the store password until the switch. Patrick is keeping the app. 501-1030 asks for width and height, as Patrick confirmed (18 Dec). Supersmooth Banner gets a price rule at the rate Patrick gave on 18 Dec.",
+              "note": "The Price by Formula app works out the price from width and height. All 74 size-priced products have a price rule (18 Dec), with media, size and must-have extras required. One product from each of the 12 rate groups was checked in a real cart against the old store's prices, and all 12 match. All 74 are Active as of 18 Dec, behind the store password until the switch. Patrick is keeping the app. 501-1030 asks for width and height, as Patrick confirmed (18 Dec). Supersmooth Banner gets a price rule at the rate Patrick gave on 18 Dec, and stays Draft until then.",
               "links": [
                 {
                   "label": "Price rules",
