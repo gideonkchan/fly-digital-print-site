@@ -78,7 +78,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 
 ## Not yet (each needs a build)
 
-Also partly open inside their new homes: reseller approval, and the over-size and PDF proof fees (row 30).
+Also partly open inside their new homes: reseller approval, the over-size fee, and whether the cutting fee goes on the other vinyl rules (row 30).
 
 1. Send order details to the print floor automatically. Suggested: leave it out unless Patrick asks (Ask 6).
 
