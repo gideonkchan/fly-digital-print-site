@@ -4205,7 +4205,7 @@
             {
               "n": 60,
               "area": "Store",
-              "job": "Ask Shopify's assistant to change a store setting: he signs in on Shopify's own page, types the change in the Work with Sidekick box, and reads each change before he accepts it",
+              "job": "Ask Shopify's assistant (Sidekick) to change a store setting; he accepts each change first",
               "status": "shopify",
               "note": "New on this store: the old backend had no assistant. Patrick signs in to his Shopify admin on Shopify's own page, with his own password or passkey, so no sign-in goes through this site. Then he types what he wants in the Work with Sidekick box on Shopify's home page, for example \"turn on local pickup\". Sidekick shows each change for him to accept before it is saved, so he reads it first. An assistant that also changes this website is a request with Midas (18 Dec).",
               "links": [
