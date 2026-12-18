@@ -33,7 +33,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 25 | Customers | Keep staff notes on a customer | no (old notes only) | staff | keep (data only) | Shopify admin | Move the notes as customer notes. |
 | 26 | Customers | See who is on the site right now | yes | staff | keep | Shopify admin | Shopify live view. |
 | 27 | Quotes | Receive a quote request (with artwork) and send the quote back | yes | customers, staff | keep | Midas forms + Shopify admin | The Get a quote page was removed (owner, 17 Dec): customers ask by phone, email or the Contact form, then staff send a draft-order invoice. |
-| 28 | Rewards | Earn and spend reward points | yes | customers | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | Points end at the switch; holders get notice a few weeks before (decided 8 Dec). |
+| 28 | Rewards | Earn and spend reward points | yes | customers | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | Points end at the switch (decided 8 Dec); Patrick tells the holders himself, and the switch does not wait for it (owner, 17 Dec). |
 | 29 | Rewards | Earn points for social shares and referrals | no | nobody | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | None. |
 | 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Cutting fee in the 3M film price rule (Price by Formula); over-size fee waits on Patrick; other vinyl gets the fee with its price rule; the PDF proof fee is not set up yet. |
 | 31 | Promotions | Use coupons and cart discounts | no | nobody recently | keep (capability) | Shopify admin | None. |
@@ -91,7 +91,7 @@ Answered by Patrick on 17 Dec:
 
 1. Pay-later arrangements: none. Every order is paid in full.
 2. Loyalty-tier discount: none. There are no rewards or points on the new site.
-3. Reward points at the switch: they end, and holders get notice a few weeks before (decided 8 Dec).
+3. Reward points at the switch: they end (decided 8 Dec). Patrick tells the holders himself; the switch does not wait for it (owner, 17 Dec).
 4. Second carrier: no, UPS only.
 5. Blog: none.
 7. Staff sign-ins: none for now (owner, 17 Dec).
