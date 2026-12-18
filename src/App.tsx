@@ -1341,7 +1341,7 @@ export const shopHandles = (): Map<Item, string> => {
 const handleOf = shopHandles();
 const shopBase = site.shop && /^https:\/\/[a-z0-9.-]+\/?$/i.test(site.shop.url) ? site.shop.url.replace(/\/$/, '') : '';
 const liveHandles = new Set(site.shop?.live ?? []);
-/** "Order online" on an item, only once the store loader has reported its product as created and active. */
+/** "Order online" on an item, only once its handle is in `shop.live`: the loader's Active handles, plus the size-priced ones added by hand. */
 const OrderOnline = ({ item }: { item: Item }) => {
   const h = handleOf.get(item);
   return shopBase && h && liveHandles.has(h) ? (
