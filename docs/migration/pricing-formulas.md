@@ -53,15 +53,24 @@ The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/a
 
 ## Add-ons
 
-The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. They are not in the private files yet. Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. One item per rate group was checked in a real cart on 18 Dec; the rest are checked in the rehearsal before the store goes live.
+The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. Most are not in the private files yet (Patrick's 18 Dec answers below settle some). Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. One item per rate group was checked in a real cart on 18 Dec; the rest are checked in the rehearsal before the store goes live.
+
+Patrick's answers of 18 Dec, as they are being built into each rule's Total formula (on 24 of the 72 rules on 18 Dec, the rest in progress): the PDF proof is added once per cart line, outside the quantity; turnaround is a percent of the whole price before the cutting fee, fixed extras included (the next-day rate is in the private files). As built, and still to confirm with Patrick (Ask 13 in parity.md), the area discount applies to the printed area only. Then the whole is multiplied by the 6-or-more discount, and the cutting fee is added after it, so it is never discounted. The cutting fee applies once a cart line has more than 50 pieces: a fixed amount for every started 50 pieces (so twice for 51 to 100, three times for 101 to 150). The formula ends (the app writes the field as `quantity`):
+
+```
+... / quantity * if(quantity >= 6, DISCOUNT, 1) + if(quantity > 50, CUT * ceil(quantity / 50), 0) / quantity
+```
+
+with DISCOUNT (the multiplier, 1 minus the rate) and CUT in the private files. The app rounds the price per piece to the cent, so a fixed amount spread over many pieces can be a few cents off on the line total; check a 51-piece line in the rehearsal.
 
 ## Other notes
 
 - None of the 11 products with quantity-break prices (10 at their single price, plus 701-1128, whose break looks like a data error) is size-priced, so no item combines a quantity break with an area discount.
-- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others; whether that is right is still open with Patrick (Ask 9 in parity.md).
+- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others, as Patrick confirmed on 18 Dec.
+- Supersmooth Banner had no price on the old store. Patrick gave it a per-square-foot rate on 18 Dec (in the private files); it gets a rule like the other banners and stays Draft until its rule is made.
 
 ## What another app must support
 
-A replacement app fits only if it can do all of these: width, height and quantity fields in the formula; `max()` for the minimum; a rate chosen by a dropdown; area steps with a percent off; half-up rounding to the cent; a cart price equal to the product page price; and pricing the cart line on the client's own store plan, which is Basic, not only on the development test store. If the app's cart pricing does not run, the cart charges the product's own 0.00, so this matters.
+A replacement app fits only if it can do all of these: width, height and quantity fields in the formula; `max()` for the minimum; a rate chosen by a dropdown; area steps with a percent off; `if()` and `ceil()` on the quantity, and a fixed amount per cart line divided by the quantity (the PDF proof and the cutting fee); half-up rounding to the cent; a cart price equal to the product page price; and pricing the cart line on the client's own store plan, which is Basic, not only on the development test store. If the app's cart pricing does not run, the cart charges the product's own 0.00, so this matters.
 
 `scripts/app-price.mjs` checks four things on the development test store, for its two test products only: the minimum is per cart line (it reads Quantity), the cart quantity equals the Quantity field, the cart price equals the product page to the cent, and rounding is half up. The minimum check needs the coroplast test product, so it waits for a paid plan (the free plan covers the banner only). It does not check area steps. It cannot check the Basic plan (see `BASIC_CAVEAT`): ask the app in writing. It runs only for an app that has a profile in its `APPS` list, so a replacement app needs a profile there first.

@@ -35,11 +35,11 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 27 | Quotes | Receive a quote request (with artwork) and send the quote back | yes | customers, staff | keep | Midas forms + Shopify admin | The Get a quote page was removed (owner, 17 Dec): customers ask by phone, email or the Contact form, then staff send a draft-order invoice. |
 | 28 | Rewards | Earn and spend reward points | yes | customers | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | Points end at the switch (decided 8 Dec); Patrick tells the holders himself, and the switch does not wait for it (owner, 17 Dec). |
 | 29 | Rewards | Earn points for social shares and referrals | no | nobody | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | None. |
-| 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Cutting fee in the 3M film price rule (Price by Formula); whether other vinyl rules get it is still to check. The online PDF proof is a choice in each size price rule that offered it on the old store. Over-size fee waits on Patrick. |
+| 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Patrick (18 Dec): the cutting fee goes on every size-priced product: once an order line has more than 50 pieces, a fixed amount for every started 50 pieces. 6 or more of one item cost less, per item, and the cutting fee is not discounted. The PDF proof is charged once per file (the rules already charge it once per cart line). Next-day turnaround adds a percent of the whole price before the cutting fee. All of this goes inside each Price by Formula rule, with the amounts and rates in the shop's private notes. On 18 Dec the cutting fee and the 6-or-more discount were on 24 of the 72 rules (the 72 are 69 for his products plus 3 shared by the five demo-era products); the rest are in progress. The over-size fee is for boards only; the cutoff is to settle (suggested: the UPS Additional Handling sizes, a side over 48 in or a second side over 30 in). |
 | 31 | Promotions | Use coupons and cart discounts | no | nobody recently | keep (capability) | Shopify admin | None. |
-| 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | Patrick (17 Dec) wants 6 or more pieces to cost less, at a rate in the shop's private notes: not set up yet. Shopify's automatic discount counts all items in the cart toward a minimum of 6, so a per-item rule needs one discount per product or an app; to settle with Patrick, and it waits on the owner's yes on his store. |
+| 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | Patrick wants 6 or more pieces of one item to cost less (17 Dec), per item (18 Dec), at a rate in the shop's private notes. It is built into each size price rule (row 30), not a Shopify discount, because Shopify's automatic discount counts all items in the cart together. Items with a single fixed price don't have it yet (Ask 14). |
 | 33 | Catalogue | Browse and buy products by category | yes | customers | keep | Shopify admin | None. |
-| 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | All 74 size-priced products have a Price by Formula rule (18 Dec); one product per rate group (12 of 12) matched the old store's prices in a real cart. All 74 are Active as of 18 Dec, and Patrick is keeping the app. 501-1030's width and height fields are still to confirm (Ask 9). |
+| 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | All 74 size-priced products have a Price by Formula rule (18 Dec); one product per rate group (12 of 12) matched the old store's prices in a real cart. All 74 are Active as of 18 Dec, and Patrick is keeping the app. 501-1030 asks for width and height, as Patrick confirmed (18 Dec). Supersmooth Banner, the one listing that had no price, gets a size price rule at the rate Patrick gave on 18 Dec (it will be the 75th size-priced product); it stays Draft until its rule is made. |
 | 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify admin | Size choices are variants with their own prices; two of the five size-choice products checked against the price list on 17 Dec match. Paid extras are in the price rules (row 30). |
 | 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | keep | new site | Artwork check page, linked from the order confirmation email ([artwork-check.md](artwork-check.md)). |
 | 37 | Catalogue | Send order details to the print floor automatically | unclear | unclear | ask | not yet | Patrick (17 Dec) said "leave it both"; read here as keeping the artwork check and leaving the print-floor feed out. To confirm with him. Ask 6. |
@@ -78,26 +78,45 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 
 ## Not yet (each needs a build)
 
-Also partly open inside their new homes: reseller approval, the over-size fee, and whether the cutting fee goes on the other vinyl rules (row 30).
+Also partly open inside their new homes: reseller approval, the over-size fee's cutoff, the cutting fee and 6-or-more discount on the remaining price rules (row 30), and the 6-or-more discount on fixed-price items (Ask 14).
 
 1. Send order details to the print floor automatically. Suggested: leave it out unless Patrick asks (Ask 6).
 
-Built in December 2026: order stages (row 2), the needed-by date (row 3), artwork after ordering with a flag (row 4), the carrier account box (row 15), the cutting fee for the 3M film products (row 30) and the artwork check (row 36).
+Built in December 2026: order stages (row 2), the needed-by date (row 3), artwork after ordering with a flag (row 4), the carrier account box (row 15), the cutting fee and the 6-or-more discount in the size price rules (row 30, in progress) and the artwork check (row 36).
 
 
 ## Ask Patrick (recommended answer in brackets)
 
 Answered by Patrick on 17 Dec:
 
-1. Pay-later arrangements: none. Every order is paid in full.
-2. Loyalty-tier discount: none. There are no rewards or points on the new site.
-3. Reward points at the switch: they end (decided 8 Dec). Patrick tells the holders himself; the switch does not wait for it (owner, 17 Dec).
-4. Second carrier: no, UPS only.
-5. Blog: none.
-7. Staff sign-ins: none for now (owner, 17 Dec).
-8. Customer's own carrier account: still needed (UPS account number and zip code), with a packing fee.
+1\. Pay-later arrangements: none. Every order is paid in full.
+
+2\. Loyalty-tier discount: none. There are no rewards or points on the new site.
+
+3\. Reward points at the switch: they end (decided 8 Dec). Patrick tells the holders himself; the switch does not wait for it (owner, 17 Dec).
+
+4\. Second carrier: no, UPS only.
+
+5\. Blog: none.
+
+7\. Staff sign-ins: none for now (owner, 17 Dec).
+
+8\. Customer's own carrier account: still needed (UPS account number and zip code), with a packing fee.
+
+Answered by Patrick on 18 Dec:
+
+9\. Stretched Canvas 501-1030: yes, its price rule asks for width and height.
+
+10\. Price by Formula: keep it.
+
+11\. Fees: cutting fee on every size-priced product; 6-or-more discount per item; PDF proof once per file; next day adds a percent of the whole price before the cutting fee; over-size only for boards (row 30).
 
 Still open:
 
-6. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
-9. Stretched Canvas 501-1030: should its price rule ask for width and height? (Yes, as built on 18 Dec; the old store had no size fields for it.)
+6\. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
+
+12\. Over-size fee for boards: from what size? (A side over 48 in or a second side over 30 in, the sizes where UPS adds its Additional Handling charge.)
+
+13\. Lamination is an extra priced by brand. Does the area discount apply to the print only, or to extras such as lamination too? (The print only, as built.)
+
+14\. Does the 6-or-more discount apply to items with a single fixed price too? (No for now: the size-priced products are where quantity orders come in; a fixed-price discount would need a Shopify discount per product or an app.)
