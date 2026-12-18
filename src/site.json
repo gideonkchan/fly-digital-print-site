@@ -752,19 +752,23 @@
               "items": [
                 {
                   "title": "Glossy Banner - Ultraflex Superprint Plus Glossy",
-                  "text": "Item 101-1001G"
+                  "text": "Item 101-1001G",
+                  "handle": "glossy-banner-ultraflex-superprint-plus-glossy"
                 },
                 {
                   "title": "Matte Banner - 13oz. Scrim",
-                  "text": "Item 101-1001"
+                  "text": "Item 101-1001",
+                  "handle": "matte-banner-13oz-scrim"
                 },
                 {
                   "title": "Matte Banner - 14oz. Premium Coated Banner",
-                  "text": "Item 101-1004"
+                  "text": "Item 101-1004",
+                  "handle": "matte-banner-14oz-premium-coated-banner"
                 },
                 {
                   "title": "Matte Banner - 15oz. Premium Coated Banner",
-                  "text": "Item 101-1080"
+                  "text": "Item 101-1080",
+                  "handle": "matte-banner-15oz-premium-coated-banner"
                 },
                 {
                   "title": "Pennant Banner 12\" x 18\"",
@@ -772,7 +776,8 @@
                 },
                 {
                   "title": "Pennant Banner Custom Size",
-                  "text": "Item 101-1020"
+                  "text": "Item 101-1020",
+                  "handle": "pennant-banner-custom-size"
                 }
               ]
             }
@@ -794,7 +799,8 @@
               "items": [
                 {
                   "title": "Mesh Banner - 9oz. (Strip Mesh)",
-                  "text": "Item 101-1007"
+                  "text": "Item 101-1007",
+                  "handle": "mesh-banner-9oz-strip-mesh"
                 }
               ]
             }
@@ -836,11 +842,13 @@
                 },
                 {
                   "title": "Blockout Banner - 18oz. Scrim",
-                  "text": "Item 101-1008"
+                  "text": "Item 101-1008",
+                  "handle": "blockout-banner-18oz-scrim"
                 },
                 {
                   "title": "Supersmooth Blockout Banner - 12 oz.",
-                  "text": "Item 101-1009"
+                  "text": "Item 101-1009",
+                  "handle": "supersmooth-blockout-banner-12-oz"
                 }
               ]
             }
@@ -861,7 +869,8 @@
               "items": [
                 {
                   "title": "Backlit Banner - 15oz. (Ultraflex Vulite Pro)",
-                  "text": "Item 101-1006"
+                  "text": "Item 101-1006",
+                  "handle": "backlit-banner-15oz-ultraflex-vulite-pro"
                 }
               ]
             }
@@ -883,19 +892,23 @@
               "items": [
                 {
                   "title": "Duratex Polystyrene Film - 15 mil",
-                  "text": "Item 401-1014"
+                  "text": "Item 401-1014",
+                  "handle": "duratex-polystyrene-film-15-mil"
                 },
                 {
                   "title": "Pos Pro 400 16.5 mil Display Film (Intellicoat)",
-                  "text": "Item 401-1008"
+                  "text": "Item 401-1008",
+                  "handle": "pos-pro-400-16-5-mil-display-film-intellicoat"
                 },
                 {
                   "title": "Propylene Pop Up Banner - 10 mil (Pop Up Brand)",
-                  "text": "Item 401-1007"
+                  "text": "Item 401-1007",
+                  "handle": "propylene-pop-up-banner-10-mil-pop-up-brand"
                 },
                 {
                   "title": "Styrene - 30 & 20 mil (0.03\")",
-                  "text": "Item 401-1012"
+                  "text": "Item 401-1012",
+                  "handle": "styrene-30-and-20-mil-0-03"
                 }
               ]
             }
@@ -916,11 +929,13 @@
               "items": [
                 {
                   "title": "Street (Boulevard) Banner",
-                  "text": "Item 101-1012"
+                  "text": "Item 101-1012",
+                  "handle": "street-boulevard-banner"
                 },
                 {
                   "title": "Street Pole Banner",
-                  "text": "Item 101-1014"
+                  "text": "Item 101-1014",
+                  "handle": "street-pole-banner"
                 }
               ]
             }
@@ -960,7 +975,8 @@
               "items": [
                 {
                   "title": "Changeable Window Clear Film (3M™ IJ61)",
-                  "text": "Item 201-1028"
+                  "text": "Item 201-1028",
+                  "handle": "changeable-window-clear-film-3m-ij61"
                 }
               ]
             }
@@ -982,11 +998,13 @@
               "items": [
                 {
                   "title": "High Tack Graphic Film (3M IJ39)",
-                  "text": "Item 201-1032"
+                  "text": "Item 201-1032",
+                  "handle": "high-tack-graphic-film-3m-ij39"
                 },
                 {
                   "title": "White Intermediate Vinyl (3M IJ35C)",
-                  "text": "Item 201-1021"
+                  "text": "Item 201-1021",
+                  "handle": "white-intermediate-vinyl-3m-ij35c"
                 }
               ]
             }
@@ -1007,7 +1025,8 @@
               "items": [
                 {
                   "title": "Floor Graphics Vinyl Combo - Indoors (3M IJ40C)",
-                  "text": "Item 201-1004"
+                  "text": "Item 201-1004",
+                  "handle": "floor-graphics-vinyl-combo-indoors-3m-ij40c"
                 }
               ]
             }
@@ -1029,19 +1048,23 @@
               "items": [
                 {
                   "title": "3M™ Controltac™ Print Film 40C",
-                  "text": "Item 201-1003"
+                  "text": "Item 201-1003",
+                  "handle": "3m-controltac-print-film-40c"
                 },
                 {
                   "title": "Car Wrap Cast Vinyl - (3M IJ180mC) + Lamination",
-                  "text": "Item 201-1006"
+                  "text": "Item 201-1006",
+                  "handle": "car-wrap-cast-vinyl-3m-ij180mc-lamination"
                 },
                 {
                   "title": "Clear Controltac™ Print Film (3M™ 40C-114R)",
-                  "text": "Item 201-1030"
+                  "text": "Item 201-1030",
+                  "handle": "clear-controltac-print-film-3m-40c-114r"
                 },
                 {
                   "title": "White Controltac CAST Vinyl (3M IJ180Cv3)",
-                  "text": "Item 201-1005"
+                  "text": "Item 201-1005",
+                  "handle": "white-controltac-cast-vinyl-3m-ij180cv3"
                 }
               ]
             }
@@ -1082,51 +1105,63 @@
               "items": [
                 {
                   "title": "3M™ Controltac™ Print Film 40C",
-                  "text": "Item 201-1003"
+                  "text": "Item 201-1003",
+                  "handle": "3m-controltac-print-film-40c"
                 },
                 {
                   "title": "Backlit Translucent Vinyl (Ritrama)",
-                  "text": "Item 201-1012"
+                  "text": "Item 201-1012",
+                  "handle": "backlit-translucent-vinyl-ritrama"
                 },
                 {
                   "title": "Car Wrap Cast Vinyl - (3M IJ180mC) + Lamination",
-                  "text": "Item 201-1006"
+                  "text": "Item 201-1006",
+                  "handle": "car-wrap-cast-vinyl-3m-ij180mc-lamination"
                 },
                 {
                   "title": "Car Wrap Cast Vinyl - (GF230 Automark Vinyl)",
-                  "text": "Item 201-1027"
+                  "text": "Item 201-1027",
+                  "handle": "car-wrap-cast-vinyl-gf230-automark-vinyl"
                 },
                 {
                   "title": "Carpet Floor Combo - Briteline Carpet Film",
-                  "text": "Item 201-1052"
+                  "text": "Item 201-1052",
+                  "handle": "carpet-floor-combo-briteline-carpet-film"
                 },
                 {
                   "title": "Chalk Talk Vinyl",
-                  "text": "Item 201-1023"
+                  "text": "Item 201-1023",
+                  "handle": "chalk-talk-vinyl"
                 },
                 {
                   "title": "Changeable Window Clear Film (3M™ IJ61)",
-                  "text": "Item 201-1028"
+                  "text": "Item 201-1028",
+                  "handle": "changeable-window-clear-film-3m-ij61"
                 },
                 {
                   "title": "Clear Controltac™ Print Film (3M™ 40C-114R)",
-                  "text": "Item 201-1030"
+                  "text": "Item 201-1030",
+                  "handle": "clear-controltac-print-film-3m-40c-114r"
                 },
                 {
                   "title": "Clear Permanent Vinyl (Oracal 3651)",
-                  "text": "Item 201-1010"
+                  "text": "Item 201-1010",
+                  "handle": "clear-permanent-vinyl-oracal-3651"
                 },
                 {
                   "title": "Clear Removable Vinyl (Oracal 3620)",
-                  "text": "Item 201-1009"
+                  "text": "Item 201-1009",
+                  "handle": "clear-removable-vinyl-oracal-3620"
                 },
                 {
                   "title": "Concrete Floor Vinyl (Mactac Streetrap)",
-                  "text": "Item 201-1014"
+                  "text": "Item 201-1014",
+                  "handle": "concrete-floor-vinyl-mactac-streetrap"
                 },
                 {
                   "title": "Easy Apply Print 'N Walk Dot Adhesive Floor Vinyl",
-                  "text": "Item 201-1025"
+                  "text": "Item 201-1025",
+                  "handle": "easy-apply-print-n-walk-dot-adhesive-floor-vinyl"
                 }
               ]
             }
@@ -1148,7 +1183,8 @@
               "items": [
                 {
                   "title": "Adhesive Textile",
-                  "text": "Item 501-1018"
+                  "text": "Item 501-1018",
+                  "handle": "adhesive-textile"
                 }
               ]
             }
@@ -1169,11 +1205,13 @@
               "items": [
                 {
                   "title": "Poster Paper - Adhesive Backed Poster (Sihl 3683)",
-                  "text": "Item 301-1005"
+                  "text": "Item 301-1005",
+                  "handle": "poster-paper-adhesive-backed-poster-sihl-3683"
                 },
                 {
                   "title": "Wall Paper - Water Activated (Hewlett Packard)",
-                  "text": "Item 301-1007"
+                  "text": "Item 301-1007",
+                  "handle": "wall-paper-water-activated-hewlett-packard"
                 }
               ]
             }
@@ -1196,11 +1234,13 @@
               "items": [
                 {
                   "title": "Cut Vinyl - Intermediate Grey Backed",
-                  "text": "Item 201-1020"
+                  "text": "Item 201-1020",
+                  "handle": "cut-vinyl-intermediate-grey-backed"
                 },
                 {
                   "title": "Cut Vinyl - Standard (Oracal 3164)",
-                  "text": "Item 201-1019"
+                  "text": "Item 201-1019",
+                  "handle": "cut-vinyl-standard-oracal-3164"
                 }
               ]
             }
@@ -1235,7 +1275,8 @@
               "items": [
                 {
                   "title": "Backlit Film- 8 mil (Magiclee SBL-7)",
-                  "text": "Item 401-1001"
+                  "text": "Item 401-1001",
+                  "handle": "backlit-film-8-mil-magiclee-sbl-7"
                 }
               ]
             }
@@ -1258,23 +1299,28 @@
               "items": [
                 {
                   "title": "Photo Paper - 10 mil Glossy - (Kodak)",
-                  "text": "Item 301-1002"
+                  "text": "Item 301-1002",
+                  "handle": "photo-paper-10-mil-glossy-kodak"
                 },
                 {
                   "title": "Poster Paper",
-                  "text": "Item 301-1001"
+                  "text": "Item 301-1001",
+                  "handle": "poster-paper"
                 },
                 {
                   "title": "Poster Paper - Adhesive Backed Poster (Sihl 3683)",
-                  "text": "Item 301-1005"
+                  "text": "Item 301-1005",
+                  "handle": "poster-paper-adhesive-backed-poster-sihl-3683"
                 },
                 {
                   "title": "Poster Paper - Chrome (Converd)",
-                  "text": "Item 301-1004"
+                  "text": "Item 301-1004",
+                  "handle": "poster-paper-chrome-converd"
                 },
                 {
                   "title": "Poster Paper - Wet Strength Poster",
-                  "text": "Item 301-1010"
+                  "text": "Item 301-1010",
+                  "handle": "poster-paper-wet-strength-poster"
                 }
               ]
             }
@@ -1295,19 +1341,23 @@
               "items": [
                 {
                   "title": "Duratex Polystyrene Film - 15 mil",
-                  "text": "Item 401-1014"
+                  "text": "Item 401-1014",
+                  "handle": "duratex-polystyrene-film-15-mil"
                 },
                 {
                   "title": "Pos Pro 400 16.5 mil Display Film (Intellicoat)",
-                  "text": "Item 401-1008"
+                  "text": "Item 401-1008",
+                  "handle": "pos-pro-400-16-5-mil-display-film-intellicoat"
                 },
                 {
                   "title": "Propylene Pop Up Banner - 10 mil (Pop Up Brand)",
-                  "text": "Item 401-1007"
+                  "text": "Item 401-1007",
+                  "handle": "propylene-pop-up-banner-10-mil-pop-up-brand"
                 },
                 {
                   "title": "Styrene - 30 & 20 mil (0.03\")",
-                  "text": "Item 401-1012"
+                  "text": "Item 401-1012",
+                  "handle": "styrene-30-and-20-mil-0-03"
                 }
               ]
             }
@@ -1329,15 +1379,18 @@
               "items": [
                 {
                   "title": "Optical Clear PET Static Cling",
-                  "text": "Item 401-1009"
+                  "text": "Item 401-1009",
+                  "handle": "optical-clear-pet-static-cling"
                 },
                 {
                   "title": "Static Cling Clear - Clear Window Cling",
-                  "text": "Item 401-1002"
+                  "text": "Item 401-1002",
+                  "handle": "static-cling-clear-clear-window-cling"
                 },
                 {
                   "title": "Static Cling White - White Window Cling",
-                  "text": "Item 401-1003"
+                  "text": "Item 401-1003",
+                  "handle": "static-cling-white-white-window-cling"
                 }
               ]
             }
@@ -1358,15 +1411,18 @@
               "items": [
                 {
                   "title": "Adhesive Textile",
-                  "text": "Item 501-1018"
+                  "text": "Item 501-1018",
+                  "handle": "adhesive-textile"
                 },
                 {
                   "title": "Chalk Talk Vinyl",
-                  "text": "Item 201-1023"
+                  "text": "Item 201-1023",
+                  "handle": "chalk-talk-vinyl"
                 },
                 {
                   "title": "Wall Paper - Water Activated (Hewlett Packard)",
-                  "text": "Item 301-1007"
+                  "text": "Item 301-1007",
+                  "handle": "wall-paper-water-activated-hewlett-packard"
                 }
               ]
             }
@@ -1387,11 +1443,13 @@
               "items": [
                 {
                   "title": "Vinyl Mount - 1.5mm E-Flute Carton",
-                  "text": "Item 601-1067"
+                  "text": "Item 601-1067",
+                  "handle": "vinyl-mount-1-5mm-e-flute-carton"
                 },
                 {
                   "title": "Vinyl Mount - 3mm B-Flute Carton",
-                  "text": "Item 601-1068"
+                  "text": "Item 601-1068",
+                  "handle": "vinyl-mount-3mm-b-flute-carton"
                 }
               ]
             }
@@ -1431,7 +1489,8 @@
               "items": [
                 {
                   "title": "Canvas Rolled (Frederix Semi-Gloss Canvas)",
-                  "text": "Item 501-1001"
+                  "text": "Item 501-1001",
+                  "handle": "canvas-rolled-frederix-semi-gloss-canvas"
                 }
               ]
             }
@@ -1453,7 +1512,8 @@
               "items": [
                 {
                   "title": "Stretched Canvas",
-                  "text": "Item 501-1030"
+                  "text": "Item 501-1030",
+                  "handle": "stretched-canvas"
                 }
               ]
             }
@@ -1474,7 +1534,8 @@
               "items": [
                 {
                   "title": "Adhesive Textile",
-                  "text": "Item 501-1018"
+                  "text": "Item 501-1018",
+                  "handle": "adhesive-textile"
                 },
                 {
                   "title": "Adjustable Banner Stand 8x8, or 10x8",
@@ -1482,31 +1543,38 @@
                 },
                 {
                   "title": "Art Textile",
-                  "text": "Item 501-1003"
+                  "text": "Item 501-1003",
+                  "handle": "art-textile"
                 },
                 {
                   "title": "Back Drop Fabric (Triple White)",
-                  "text": "Item 501-1004"
+                  "text": "Item 501-1004",
+                  "handle": "back-drop-fabric-triple-white"
                 },
                 {
                   "title": "Blockout Fabric by Fisher Textiles",
-                  "text": "Item 501-1005"
+                  "text": "Item 501-1005",
+                  "handle": "blockout-fabric-by-fisher-textiles"
                 },
                 {
                   "title": "Flag Fabric (Mesh Fabric)",
-                  "text": "Item 501-1009"
+                  "text": "Item 501-1009",
+                  "handle": "flag-fabric-mesh-fabric"
                 },
                 {
                   "title": "Heavy Knit Fabric by Fisher Textiles",
-                  "text": "Item 501-1010"
+                  "text": "Item 501-1010",
+                  "handle": "heavy-knit-fabric-by-fisher-textiles"
                 },
                 {
                   "title": "Soft Knit Fabric by Fisher Textiles",
-                  "text": "Item 501-1015"
+                  "text": "Item 501-1015",
+                  "handle": "soft-knit-fabric-by-fisher-textiles"
                 },
                 {
                   "title": "Textile Premium",
-                  "text": "Item 501-1017"
+                  "text": "Item 501-1017",
+                  "handle": "textile-premium"
                 }
               ]
             }
@@ -1576,7 +1644,8 @@
                 },
                 {
                   "title": "White Alumboard (1/8\" Dibond) 3mm - Custom",
-                  "text": "Item 601-1038"
+                  "text": "Item 601-1038",
+                  "handle": "white-alumboard-1-8-dibond-3mm-custom"
                 },
                 {
                   "title": "White Aluminum Sheet .040\" - 12 x 18",
@@ -1592,7 +1661,8 @@
                 },
                 {
                   "title": "White Aluminum Sheet .040\" - Custom Size",
-                  "text": "Item 601-1064"
+                  "text": "Item 601-1064",
+                  "handle": "white-aluminum-sheet-040-custom-size"
                 },
                 {
                   "title": "White Aluminum Sheet .063\" - 24 x 24",
@@ -1621,7 +1691,8 @@
                 },
                 {
                   "title": "Coroplast - Custom Size (4mm, 6mm)",
-                  "text": "Item 601-1022"
+                  "text": "Item 601-1022",
+                  "handle": "coroplast-custom-size-4mm-6mm"
                 }
               ]
             }
@@ -1643,23 +1714,28 @@
               "items": [
                 {
                   "title": "PVC (Palight Brand)",
-                  "text": "Item 601-1010"
+                  "text": "Item 601-1010",
+                  "handle": "pvc-palight-brand"
                 },
                 {
                   "title": "Foam Board (Gilman Brothers)",
-                  "text": "Item 601-1001"
+                  "text": "Item 601-1001",
+                  "handle": "foam-board-gilman-brothers"
                 },
                 {
                   "title": "Ultra Board - White",
-                  "text": "Item 601-1014"
+                  "text": "Item 601-1014",
+                  "handle": "ultra-board-white"
                 },
                 {
                   "title": "Ultra White DP",
-                  "text": "Item 601-1012"
+                  "text": "Item 601-1012",
+                  "handle": "ultra-white-dp"
                 },
                 {
                   "title": "Ultra Board - Black *with White Face",
-                  "text": "Item 601-1018"
+                  "text": "Item 601-1018",
+                  "handle": "ultra-board-black-with-white-face"
                 },
                 {
                   "title": "4 pcs of Standoff",
@@ -1696,11 +1772,13 @@
                 },
                 {
                   "title": "Magnetic - Custom Size (Magnum Brand)",
-                  "text": "Item 601-1004"
+                  "text": "Item 601-1004",
+                  "handle": "magnetic-custom-size-magnum-brand"
                 },
                 {
                   "title": "Magnetic Receptive",
-                  "text": "Item 601-1061"
+                  "text": "Item 601-1061",
+                  "handle": "magnetic-receptive"
                 }
               ]
             }
@@ -1722,19 +1800,23 @@
               "items": [
                 {
                   "title": "Duratex Polystyrene Film - 15 mil",
-                  "text": "Item 401-1014"
+                  "text": "Item 401-1014",
+                  "handle": "duratex-polystyrene-film-15-mil"
                 },
                 {
                   "title": "Pos Pro 400 16.5 mil Display Film (Intellicoat)",
-                  "text": "Item 401-1008"
+                  "text": "Item 401-1008",
+                  "handle": "pos-pro-400-16-5-mil-display-film-intellicoat"
                 },
                 {
                   "title": "Propylene Pop Up Banner - 10 mil (Pop Up Brand)",
-                  "text": "Item 401-1007"
+                  "text": "Item 401-1007",
+                  "handle": "propylene-pop-up-banner-10-mil-pop-up-brand"
                 },
                 {
                   "title": "Styrene - 30 & 20 mil (0.03\")",
-                  "text": "Item 401-1012"
+                  "text": "Item 401-1012",
+                  "handle": "styrene-30-and-20-mil-0-03"
                 }
               ]
             }
@@ -1792,23 +1874,28 @@
               "items": [
                 {
                   "title": "Stretched Canvas",
-                  "text": "Item 501-1030"
+                  "text": "Item 501-1030",
+                  "handle": "stretched-canvas"
                 },
                 {
                   "title": "Vinyl Mount - 1.5mm E-Flute Carton",
-                  "text": "Item 601-1067"
+                  "text": "Item 601-1067",
+                  "handle": "vinyl-mount-1-5mm-e-flute-carton"
                 },
                 {
                   "title": "Vinyl Mount - 3mm B-Flute Carton",
-                  "text": "Item 601-1068"
+                  "text": "Item 601-1068",
+                  "handle": "vinyl-mount-3mm-b-flute-carton"
                 },
                 {
                   "title": "Vinyl Mount - 3mm White PVC",
-                  "text": "Item 601-1042"
+                  "text": "Item 601-1042",
+                  "handle": "vinyl-mount-3mm-white-pvc"
                 },
                 {
                   "title": "Vinyl Mount - 6mm White PVC",
-                  "text": "Item 601-1043"
+                  "text": "Item 601-1043",
+                  "handle": "vinyl-mount-6mm-white-pvc"
                 }
               ]
             }
@@ -2091,31 +2178,38 @@
               "items": [
                 {
                   "title": "Trapeze Bars - 18\" With Graphics",
-                  "text": "Item 801-1081"
+                  "text": "Item 801-1081",
+                  "handle": "trapeze-bars-18-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 22\" With Graphics",
-                  "text": "Item 801-1082"
+                  "text": "Item 801-1082",
+                  "handle": "trapeze-bars-22-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 24\" With Graphics",
-                  "text": "Item 801-1083"
+                  "text": "Item 801-1083",
+                  "handle": "trapeze-bars-24-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 28\" With Graphics",
-                  "text": "Item 801-1084"
+                  "text": "Item 801-1084",
+                  "handle": "trapeze-bars-28-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 36\" With Graphics",
-                  "text": "Item 801-1085"
+                  "text": "Item 801-1085",
+                  "handle": "trapeze-bars-36-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 48\" With Graphics",
-                  "text": "Item 801-1086"
+                  "text": "Item 801-1086",
+                  "handle": "trapeze-bars-48-with-graphics"
                 },
                 {
                   "title": "Trapeze Bars - 60\" With Graphics",
-                  "text": "Item 801-1087"
+                  "text": "Item 801-1087",
+                  "handle": "trapeze-bars-60-with-graphics"
                 }
               ]
             }
