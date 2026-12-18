@@ -89,6 +89,10 @@ type Section = {
   adminGroups?: { label: string; paths: string[] }[];
   /** Backend sections: the headings of its parts. */
   groupHeadings?: { site: string; shopify: string; open: string; gone: string };
+  /** Backend sections: what behaves differently from the old site, in groups, each item with how it was and how it is now. */
+  changes?: { group: string; items: { what: string; before?: string; now: string }[] }[];
+  /** Backend sections: the heading of the What has changed area. */
+  changesHeading?: string;
 };
 /** `role`: "privacy" (footer and form only), "detail" (reached from Products), "unlisted" (no link anywhere, no search engines, no sitemap). */
 type Page = { path: string; title: string; description: string; locale?: string; sections: Section[]; role?: string; review?: boolean };
@@ -2506,9 +2510,9 @@ const RequestsInbox = ({ access, locale, onEnded, onCounts }: { access: InboxAcc
   );
 };
 
-type BackendArea = 'overview' | 'requests' | 'site' | 'shopify' | 'open' | 'gone';
-const BACKEND_AREAS: BackendArea[] = ['overview', 'requests', 'site', 'shopify', 'open', 'gone'];
-const BACKEND_ICONS: Record<BackendArea, string> = { overview: 'home', requests: 'mail', site: 'globe', shopify: 'chart', open: 'chat', gone: 'leaf' };
+type BackendArea = 'overview' | 'requests' | 'changes' | 'site' | 'shopify' | 'open' | 'gone';
+const BACKEND_AREAS: BackendArea[] = ['overview', 'requests', 'changes', 'site', 'shopify', 'open', 'gone'];
+const BACKEND_ICONS: Record<BackendArea, string> = { overview: 'home', requests: 'mail', changes: 'spark', site: 'globe', shopify: 'chart', open: 'chat', gone: 'leaf' };
 
 /**
  * #1852: the signed-in backend, laid out like the wedding site's admin: a top bar that stays in view (logo, "Backend",
@@ -2558,12 +2562,15 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
   const names: Record<BackendArea, string> = {
     overview: ctx.labels.backendOverview ?? 'Overview',
     requests: ctx.labels.backendRequests ?? 'Requests',
+    changes: section.changesHeading ?? 'What has changed',
     site: heads.site,
     shopify: heads.shopify,
     open: heads.open,
     gone: heads.gone,
   };
-  const has: Record<BackendArea, boolean> = { overview: true, requests: Boolean(inbox), site: siteJobs.length > 0, shopify: adminSets.length > 0, open: openJobs.length > 0, gone: goneJobs.length > 0 };
+  const changes = (section.changes ?? []).filter((g) => g.items.length > 0);
+  const changeCount = changes.reduce((n, g) => n + g.items.length, 0);
+  const has: Record<BackendArea, boolean> = { overview: true, requests: Boolean(inbox), changes: changeCount > 0, site: siteJobs.length > 0, shopify: adminSets.length > 0, open: openJobs.length > 0, gone: goneJobs.length > 0 };
   const areas = BACKEND_AREAS.filter((a) => has[a]);
   const fromHash = (): BackendArea => {
     const h = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
@@ -2633,6 +2640,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
   const ext = <><span className="backend-ext" aria-hidden="true">↗</span><span className="sr-only">{` (${opensAdmin})`}</span></>;
   const cards: { a: BackendArea; line: string }[] = [
     { a: 'requests', line: counts ? `${counts.new} new, ${counts.progress} in progress` : 'Quote, sample and account requests from the website' },
+    { a: 'changes', line: `${changeCount} ${changeCount === 1 ? 'thing works' : 'things work'} differently from the old site` },
     { a: 'shopify', line: `${adminLinkCount} Shopify admin pages in ${adminSets.length} areas: orders, products, customers and more` },
     { a: 'site', line: `${siteJobs.length} jobs the new website does itself` },
     { a: 'open', line: `${openJobs.length} ${openJobs.length === 1 ? 'job' : 'jobs'} ${openJobs.every((j) => j.status === 'ask') ? (words?.ask ?? 'Waiting on Patrick').replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : 'still to settle'}` },
@@ -2693,6 +2701,27 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
           {inbox && (
             <div hidden={area !== 'requests'}>
               <RequestsInbox access={inbox} locale={ctx.locale} onEnded={onEnded} onCounts={setCounts} />
+            </div>
+          )}
+
+          {changes.length > 0 && (
+            <div hidden={area !== 'changes'} className="backend-part">
+              <div className="admin-groups">
+                {changes.map((g) => (
+                  <div key={g.group} className="backend-group admin-panel">
+                    <h2 className="backend-group-name">{g.group}</h2>
+                    <ul className="backend-links">
+                      {g.items.map((c) => (
+                        <li key={c.what}>
+                          <p className="backend-title">{c.what}</p>
+                          {c.before && <p className="backend-desc"><strong>{ctx.labels.backendBefore ?? 'Before'}:</strong> {c.before}</p>}
+                          <p className="backend-desc"><strong>{ctx.labels.backendNow ?? 'Now'}:</strong> {c.now}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

@@ -4216,6 +4216,205 @@
               ]
             }
           ],
+          "changesHeading": "What has changed",
+          "changes": [
+            {
+              "group": "What his customers notice",
+              "items": [
+                {
+                  "what": "Signing in",
+                  "before": "Email address and password.",
+                  "now": "Email address, then a one-time code that Shopify emails them. No password, and passwords can't be moved. Their account, company name, addresses and store credit are already there."
+                },
+                {
+                  "what": "Saved cards",
+                  "before": "A card could be saved in the account.",
+                  "now": "Saved cards don't move. Each customer enters their card again once, on their first order after the switch, and can save it."
+                },
+                {
+                  "what": "Reward points and loyalty discount",
+                  "before": "Customers earned and spent points, loyalty-tier customers got an automatic discount, and the site had a loyalty page.",
+                  "now": "No points, loyalty discount or loyalty page. Points end at the switch, and Patrick tells the customers who hold them."
+                },
+                {
+                  "what": "Past orders in their account",
+                  "before": "Every past order.",
+                  "now": "The last 24 months of orders. Patrick keeps a file of every order since 2014."
+                },
+                {
+                  "what": "Sending artwork",
+                  "before": "Upload the file with the order at checkout, or later.",
+                  "now": "No upload at checkout. After ordering, the customer uses the Artwork check link in the order confirmation email: it checks the file's size against the ordered size and emails the file to support."
+                },
+                {
+                  "what": "Getting a quote",
+                  "before": "A Get a quote page with an estimate request form.",
+                  "now": "No quote page. Customers ask by phone, email or the Contact form, and staff send the quote as an invoice they can pay online."
+                },
+                {
+                  "what": "Paying later",
+                  "before": "Some customers could pay on terms.",
+                  "now": "Every order is paid in full at checkout."
+                },
+                {
+                  "what": "Shipping",
+                  "before": "Rates from a second carrier as well as UPS.",
+                  "now": "UPS rates only. A customer can still ship on their own UPS account: they enter the account number and zip code on the cart page, and staff add a packing fee before it ships."
+                },
+                {
+                  "what": "Needed by date",
+                  "before": "Every order had a due date.",
+                  "now": "Customers can pick a Needed by date on the cart page, and it shows on the order."
+                },
+                {
+                  "what": "Ordering a custom size",
+                  "before": "The old product page's own size and option boxes.",
+                  "now": "The product page in the store asks for the width, height and options, and works out the price. 501-1030 now asks for width and height too, and Supersmooth Banner now has an online price."
+                },
+                {
+                  "what": "6 or more of one item",
+                  "before": "No discount for 6 or more. 10 fixed-price products had their own quantity-break prices.",
+                  "now": "6 or more pieces of one custom-size item cost less per piece, at the rate Patrick gave. Those 10 fixed-price products now sell at their single price, and items with one fixed price don't have the 6-or-more discount yet (still to settle)."
+                },
+                {
+                  "what": "Cutting, next day and proof fees",
+                  "before": "The cutting and PDF proof fees were extras at the cart, and next day was an option on the product.",
+                  "now": "Worked into each custom-size price: the cutting fee once one item in an order has more than 50 pieces, charged again for every started 50 pieces and never discounted; next day as a percent of the whole price; and the PDF proof once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off."
+                },
+                {
+                  "what": "Over-size fee",
+                  "before": "An extra at the cart.",
+                  "now": "Not charged yet. It will be for boards only, once Patrick settles the size where it starts."
+                },
+                {
+                  "what": "Turnaround times on the site",
+                  "before": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm.",
+                  "now": "Standard 2-3 Business Days at 3:30pm / Optional Next Day Turnaround at 12:30pm."
+                },
+                {
+                  "what": "Order progress",
+                  "now": "Signed-in customers see which production stage their order is at. Emails for each stage are off for now."
+                },
+                {
+                  "what": "Opening a reseller account",
+                  "before": "A sign-up form on the old site.",
+                  "now": "The Open an account form on the new site, with an optional copy of the resale permit. Patrick approves each account. Without a permit, the customer pays sales tax."
+                },
+                {
+                  "what": "Blog and live chat",
+                  "before": "The old site had a blog (not used lately) and live chat.",
+                  "now": "Neither is on the new site."
+                },
+                {
+                  "what": "Newsletter",
+                  "before": "A newsletter sign-up.",
+                  "now": "None on the new site."
+                },
+                {
+                  "what": "Finding products",
+                  "now": "The new Products page has its own search box. The 74 size-priced products and Supersmooth Banner have an Order online link to the store; the other products get it once they are switched on in the store."
+                },
+                {
+                  "what": "Old web addresses",
+                  "before": "Each page had its old address.",
+                  "now": "Planned, not set up yet: each old address will lead to the matching page of the new site when the domain moves."
+                }
+              ]
+            },
+            {
+              "group": "What Patrick and staff notice",
+              "items": [
+                {
+                  "what": "Where the backend is",
+                  "before": "The Magento admin.",
+                  "now": "Shopify admin for orders, products and customers, and this backend page for website requests and links to each Shopify page."
+                },
+                {
+                  "what": "Changing prices",
+                  "before": "Custom options on each product in Magento.",
+                  "now": "Rates live in Price by Formula's price rules (Apps > Price by Formula). Other items keep their prices on the product, one per size where there are sizes."
+                },
+                {
+                  "what": "Production stages",
+                  "before": "Order statuses and a graphic uploaded flag.",
+                  "now": "The order status app's five stages, saved as order tags. Staff set Artwork received by hand when the file arrives, where the old flag came with the upload. The app's free plan tracks 50 orders a month, and the old store averaged about 200, so a paid plan may be needed."
+                },
+                {
+                  "what": "Due date",
+                  "before": "A due date field.",
+                  "now": "The customer's Needed by date shows under Additional details on the order. Staff can still set the due date."
+                },
+                {
+                  "what": "Quotes",
+                  "before": "Quote requests from the website form.",
+                  "now": "Make a draft order in Shopify and send it as an invoice."
+                },
+                {
+                  "what": "Approving resellers",
+                  "before": "Approved in the Magento admin.",
+                  "now": "The request arrives by email and in Requests on this page. Patrick adds the customer in Shopify and marks them tax exempt only if they sent a permit."
+                },
+                {
+                  "what": "Sales tax for resellers",
+                  "before": "Tax followed the customer's group (Wholesale or Retail).",
+                  "now": "The move marks no one tax exempt. Patrick marks a reseller tax exempt on their customer page when they have sent a resale permit; without one, they pay sales tax."
+                },
+                {
+                  "what": "Card payments",
+                  "before": "Cards went through Authorize.Net.",
+                  "now": "Shopify Payments, which Patrick turns on himself at the switch."
+                },
+                {
+                  "what": "Old orders",
+                  "before": "Every order since 2014 in the admin.",
+                  "now": "The last 24 months are in Shopify, numbered #M and the old number. The old ship date is under the order's details, because Shopify shows the day they were moved. Every order since 2014 is in a file Patrick keeps."
+                },
+                {
+                  "what": "The old admin",
+                  "now": "It stays open, read only, for reference after the switch."
+                },
+                {
+                  "what": "Customer groups",
+                  "before": "Customer groups for pricing.",
+                  "now": "Customer tags and segments, such as wholesale and retail."
+                },
+                {
+                  "what": "Staff notes on customers",
+                  "before": "Notes on each customer.",
+                  "now": "Not moved yet."
+                },
+                {
+                  "what": "Invoices",
+                  "before": "Invoices carried the order number.",
+                  "now": "The invoice template doesn't carry the order number yet (still to do)."
+                },
+                {
+                  "what": "Search report",
+                  "before": "Searches on the site were counted.",
+                  "now": "Searches in the new Products page's box are not counted in Shopify's search report."
+                },
+                {
+                  "what": "Staff sign-ins",
+                  "before": "Each staff member had their own.",
+                  "now": "None for now. Patrick uses the owner account. Adding them later needs Shopify's Grow plan."
+                },
+                {
+                  "what": "Print floor feed",
+                  "before": "The old site could send order details to the print floor automatically.",
+                  "now": "Not moved (still to confirm with Patrick)."
+                },
+                {
+                  "what": "Reviews",
+                  "now": "A reviews app is still to be chosen, and the approved old reviews are to be moved into it.",
+                  "before": "Customers could leave reviews."
+                },
+                {
+                  "what": "Asking for a change",
+                  "now": "Shopify's own assistant, Sidekick, can change store settings when asked. It shows each change for Patrick to accept first."
+                }
+              ]
+            }
+          ],
           "groupHeadings": {
             "site": "On this site",
             "shopify": "In Shopify admin",
