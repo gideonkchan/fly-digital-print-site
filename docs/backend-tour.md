@@ -39,7 +39,7 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 
 - **Payments:** turning on Shopify Payments is his own step. No "Pre-Authorized Order" method is needed: every order is paid in full (Patrick, 17 Dec).
 - **FormulaPrice paid plan:** his choice and his bill, for the rest of the size-priced products.
-- **His last answers to the "Ask Patrick" list** in [parity.md](parity.md): the print-floor feed and staff sign-ins.
-- **Staff sign-ins:** who gets a staff account.
+- **His last answers to the "Ask Patrick" list** in [parity.md](parity.md): the print-floor feed.
+- **Staff sign-ins:** none for now (owner, 17 Dec); add them later if he wants, which needs the Grow plan.
 - **Going live:** removing the store password, pointing his domain and mail, and publishing his site, each only when he says yes.
 - **Cleanup:** removing everything with DEMO in its name before launch, and setting the five demo-priced products back to Draft (with their rules removed) unless their own cart check passed.
