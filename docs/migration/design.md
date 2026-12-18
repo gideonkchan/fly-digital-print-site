@@ -17,8 +17,8 @@ These hold at every step, in rehearsal and for real.
    - Such a session only starts the scripts and reads `report.txt`. It never opens, lists the contents of, or searches any other file under `~/fly-migration/`, so no real record ever enters its chat log.
 3. **The database export is read only.** Nothing is ever written to the old store.
 4. **Only the tables in §2 are exported.** Card data, password hashes, admin users, configuration and API keys are not needed, so they are not taken. Where a needed table also holds something sensitive, the transform drops it at once (§3).
-5. **The move itself emails nobody.** Imported customers get no invitation, and imported orders send no receipt or shipping email (§4). The only messages to customers are the notices in rule 6, written by the shop.
-6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, any notice to customers (the reward points notice, §6 step 4, and the switch announcement, §7), and deleting the export at the end.
+5. **The move itself emails nobody.** Imported customers get no invitation, and imported orders send no receipt or shipping email (§4). The only messages to customers are the switch announcement in rule 6 and Patrick's own reward points notice (§6 step 4), both written by the shop.
+6. **The owner's explicit yes is needed for each of these steps:** the export, every write to the shop's real Shopify store, sending the history file to the shop, the switch announcement to customers (§7; Patrick sends the reward points notice himself, owner 17 Dec), and deleting the export at the end.
 
 ## 2. Source: a read-only export of the old store's database
 
@@ -264,7 +264,7 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
    - **Then the real load.** It sends nothing, and the store is not live yet.
    - **Then `verify`:** the owner spot-checks 10 customers and 10 orders in both admins, and checks the store's notification log for anything sent.
    - **Undo:** if anything about the dry run must change (the transform, the credit map), every record tagged `magento-import` is removed from the store before loading again. That removal is a delete on the shop's store, so it needs the owner's yes and the shop's agreement. It also removes anything set on those customers in Shopify since, tax exemptions included, so it is done before the shop sets any there.
-4. **Points notice, a few weeks before the switch, with his yes (rule 6):** customers holding reward points are told that points end at the switch and have time to spend them (§8 question 4). The shop writes it and picks who gets it from its own old admin; the export is never opened for it (rule 2).
+4. **Points notice (owner, 17 Dec): Patrick sends it himself, and the switch does not wait for it.** Customers holding reward points are told that points end at the switch (§8 question 4). The shop writes it and picks who gets it from its own old admin; the export is never opened for it (rule 2).
 5. **At the switch, with his yes:**
    - stop new orders on the old store;
    - export once more, with every §2 table including the ship dates (`sales_flat_shipment`), which the 8 Dec export left out;
@@ -283,14 +283,14 @@ The test store holds only our own sample data, so cleaning it up needs no owner 
 - Their account is there. They sign in with their email and a one-time code; no new password is needed.
 - Their company name, addresses and credit are there (and their B2B company, if they have one). Their last 24 months of orders are under "Orders".
 - They re-enter a card once (decided 8 Dec). The switch announcement says so.
-- Their reward points are gone; they were told a few weeks before and could spend them (decided 8 Dec).
+- Their reward points are gone (decided 8 Dec); Patrick tells them himself (owner, 17 Dec).
 
 ## 8. Open questions (for the shop, through the owner)
 
 1. **O12, decided (owner in chat, 8 Dec): companies only for net-terms (purchase-order) customers.** No order in the last 24 months was paid by purchase order (§2.1), so under §3's rule no companies are expected. Question 2 applies only if any are made.
 2. **Payment terms** for purchase-order customers: net 15, 30 or something else? Recommendation: one term for all of them, chosen by the shop.
 3. **Tax-exempt status: decided (owner in chat, 8 Dec):** "don't change anything about tax-exempt status. These were handled by tax specialist." The transform marks nobody exempt and makes no list of customers for it. The loader never sends tax-exempt status on an update (§4), so an exemption set in Shopify is kept at the switch.
-4. **Reward points: decided (owner in chat, 8 Dec): (c), points end at the switch.** Customers get notice before the switch and a few weeks to spend their points (§6 step 4). No points move into Shopify. Points already spent on past orders still count in those orders' totals (§3).
+4. **Reward points: decided (owner in chat, 8 Dec): (c), points end at the switch.** Patrick tells the customers holding points himself; the switch does not wait for his notice (owner, 17 Dec; §6 step 4). No points move into Shopify. Points already spent on past orders still count in those orders' totals (§3).
 5. **Store credit above Shopify's cap:** settled by O14. No balance is above $15,000; the largest is $4,000.
 6. **Accounts with no orders in 24 months:** they all move (decided 8 Dec). They are tagged `inactive-24m` (§3), so the shop can leave them out of emails.
 
