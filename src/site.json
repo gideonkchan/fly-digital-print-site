@@ -128,6 +128,13 @@
     "formEmailOpen": "Open my email",
     "formEmailCopy": "No email app on this device? Copy this text into an email to support@flydigitalprint.com, or call 626.448.7000.",
     "formEmailFilesLine": "Artwork files (attached to this email)",
+    "permitLabel": "Resale permit (optional): one PDF, PNG or JPG file, up to 50 MB",
+    "permitHint": "Without a resale permit, Fly Digital Print can still open your account, but it charges sales tax on your orders.",
+    "permitType": "Please choose a PDF, PNG or JPG file for your resale permit.",
+    "permitFailed": "We could not take your resale permit online. Please email it to support@flydigitalprint.com.",
+    "permitCleared": "We took the file off the form. You can send your request without it, or choose another file.",
+    "permitEmailFiles": "Files can’t be added through this link. Please attach your resale permit to the email before you send it.",
+    "permitEmailFilesLine": "Resale permit (attached to this email)",
     "formEmailSubjectQuote": "Quote request",
     "formEmailSubjectSample": "Sample request",
     "formEmailSubject": "Message from the website",
@@ -5246,7 +5253,7 @@
                   "href": "https://admin.shopify.com/store/jk8019-7e/discounts"
                 }
               ],
-              "note": "Patrick (17 Dec): 6 or more pieces of a product should cost less than one, at the rate in the shop's private notes. That is an automatic discount here (amount off products, minimum 6 items); not set up yet."
+              "note": "Patrick (17 Dec): 6 or more pieces of one product should cost less each, at the rate in the shop's private notes. Not set up yet: Shopify's automatic discount counts all items in the cart toward a minimum of 6, so 6 of one product needs one discount per product or an app."
             },
             {
               "n": 33,

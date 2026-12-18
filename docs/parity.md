@@ -37,7 +37,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 29 | Rewards | Earn points for social shares and referrals | no | nobody | dropped ([Patrick](https://github.com/midasappai/midas/issues/1852#issuecomment-7082590387)) | none | None. |
 | 30 | Promotions | Add paid extras at the cart: cutting fee, over-size fee, PDF proof fee | yes | customers | keep | Shopify app | Cutting fee in the 3M film price rule (Price by Formula); over-size fee waits on Patrick; other vinyl gets the fee with its price rule; the PDF proof fee is not set up yet. |
 | 31 | Promotions | Use coupons and cart discounts | no | nobody recently | keep (capability) | Shopify admin | None. |
-| 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | Patrick (17 Dec) wants 6 or more pieces to cost less, at a rate in the shop's private notes: an automatic discount with a minimum of 6, not set up yet (it waits on the owner's yes on Patrick's store). |
+| 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | Patrick (17 Dec) wants 6 or more pieces to cost less, at a rate in the shop's private notes: not set up yet. Shopify's automatic discount counts all items in the cart toward a minimum of 6, so a per-item rule needs one discount per product or an app; to settle with Patrick, and it waits on the owner's yes on his store. |
 | 33 | Catalogue | Browse and buy products by category | yes | customers | keep | Shopify admin | None. |
 | 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | Check the size and price calculator covers every custom-size product. |
 | 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify admin | Size choices are variants with their own prices; two of the five size-choice products checked against the price list on 17 Dec match. Paid extras are in the price rules (row 30). |
@@ -69,12 +69,12 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 ## Totals
 
 - Jobs found: 59
-- Used in the last 12 months: 39
+- Used in the last 12 months: 40
 - Keep: 48
-- Dropped: 3
-- Ask Patrick: 5
+- Dropped: 7
+- Ask Patrick: 1
 - Not used: 3
-- New home "not yet" (each needs a build): 2
+- New home "not yet" (each needs a build): 1
 
 ## Not yet (each needs a build)
 
