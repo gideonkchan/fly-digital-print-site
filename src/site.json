@@ -150,7 +150,7 @@
     "resellerNotes": "Notes",
     "resellerNotesLabel": "Anything else we should know (optional)",
     "resellerInvalid": "Some business details are missing or need a fix.",
-    "resellerSent": "Thank you. Fly Digital Print has your account request and will reply by email or phone once it has checked your resale ID.",
+    "resellerSent": "Thank you. Fly Digital Print has your account request and will reply by email or phone once it has checked your details.",
     "formEmailSubjectReseller": "Reseller account request",
     "backendCode": "Code",
     "backendSignIn": "Sign in",

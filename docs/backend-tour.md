@@ -24,7 +24,7 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 
 ## Not yet
 
-- **Prices for the rest:** 75 products are still at 0.00 with the `needs-price` tag, and most size-priced products need the paid FormulaPrice plan.
+- **Prices for the rest:** 75 products are still at 0.00 with the `needs-price` tag (the store's filter shows 77 until the two dropped Drafts are deleted), and most size-priced products need the paid FormulaPrice plan.
 - **The base price line:** the theme still shows the product's base price above the calculator; hiding it is a theme change still to make.
 - **Cutting and over-size fees:** the cutting fee is in the price rule for the 3M film products, and the other vinyl products get it with their price rule; the over-size fee is still to come from Patrick. A PDF proof option shows on a calculator only if the demo rule has one; check in the rehearsal. The real add-on amounts aren't in the price files yet.
 - **Stage emails:** emails to customers at each stage are off for now (tour step 8).
