@@ -204,7 +204,7 @@ const site = {
     { path: '/', title: 'Home', description: 'Trade-only wholesale large format printing for resellers: banners, 3M products, adhesives, rigids, textiles, displays and hardware. El Monte, CA.', sections: [
       { ...homeHero(), eyebrow: TRADE, heading: 'Wholesale Large Format Printing & Displays.', body: 'Banners, 3M window, wall, floor and vehicle graphics, adhesives, textiles, rigids and trade-show displays, printed in El Monte for resellers and sign shops.', cta: quote, secondaryCta: { label: 'See all products', page: '/products' } },
       { kind: 'highlights', variant: 'grid', heading: 'How we print', items: [
-        { icon: 'clock', title: 'Turnaround', text: 'Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time begins once the final proof is approved (or waived), not at the time of order.' },
+        { icon: 'clock', title: 'Turnaround', text: 'Standard 2-3 Business Days at 3:30pm / Optional Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time begins once the final proof is approved (or waived), not at the time of order.' },
         { icon: 'spark', title: 'Color', text: 'CMYK only. We Cannot Guarantee RGB and Pantone color accuracy.' },
         { icon: 'shield', title: 'No Banding Lines Guarantee', text: 'When you order a printed product from us you can have confidence that it will be free from banding lines. We only use original manufacturers inks and name brand products.', cta: { label: 'About us', page: '/about' } },
       ] },
