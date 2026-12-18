@@ -3723,11 +3723,11 @@
               "area": "Promotions and fees",
               "job": "Paid extras at the cart: cutting, over-size and PDF proof fees",
               "status": "app",
-              "note": "The cutting fee is in the price rule for the 3M film products, and the other vinyl products get it when they get a price rule. The over-size fee is still to come from Patrick, and the PDF proof fee is not set up yet.",
+              "note": "The online PDF proof is a choice in each size price rule that offered it on the old store. The cutting fee is in the price rule for the 3M film products; whether it also goes on the other vinyl rules is still to check. The over-size fee is still to come from Patrick.",
               "links": [
                 {
-                  "label": "Price by Formula",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/apps"
+                  "label": "Price rules",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/yeeformula/app/rules"
                 }
               ]
             },
@@ -3777,11 +3777,11 @@
               "area": "Catalogue",
               "job": "Custom-size products priced by size",
               "status": "app",
-              "note": "The FormulaPrice app works out the price from width and height. Its paid plan, needed for most size-priced products, is Patrick's choice.",
+              "note": "The Price by Formula app works out the price from width and height. All 74 size-priced products have a price rule (18 Dec), with media, size and must-have extras required. One product from each of the 12 rate groups was checked in a real cart against the old store's prices, and all 12 match. The 69 newer products stay Draft until the owner switches them on. The app's Pro plan trial started on 18 Dec; keeping it is Patrick's choice.",
               "links": [
                 {
-                  "label": "Apps",
-                  "href": "https://admin.shopify.com/store/jk8019-7e/settings/apps"
+                  "label": "Price rules",
+                  "href": "https://admin.shopify.com/store/jk8019-7e/apps/yeeformula/app/rules"
                 }
               ]
             },
