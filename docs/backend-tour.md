@@ -38,7 +38,7 @@ Before the tour, the owner runs these once (they are in the run sheet, [products
 
 - **Payments:** turning on Shopify Payments is his own step. No "Pre-Authorized Order" method is needed: every order is paid in full (Patrick, 17 Dec).
 - **Price by Formula Pro plan:** Patrick is keeping it (18 Dec), so its monthly charge is on his bill once the trial ends. The size-priced products need it.
-- **His last answers to the "Ask Patrick" list** in [parity.md](parity.md): the print-floor feed, and whether 501-1030's price rule should ask for width and height.
+- **His last answers to the "Ask Patrick" list** in [parity.md](parity.md): the print-floor feed (Ask 6), the over-size cutoff for boards (Ask 12), whether the area discount covers extras such as lamination (Ask 13), and the 6-or-more discount on fixed-price items (Ask 14).
 - **Staff sign-ins:** none for now (owner, 17 Dec); add them later if he wants, which needs the Grow plan.
 - **Going live:** removing the store password, pointing his domain and mail, and publishing his site, each only when he says yes.
 - **Cleanup:** removing everything with DEMO in its name before launch. The five demo-priced products keep the rules made for the demo; check in the rehearsal that their cart price matches the page.
