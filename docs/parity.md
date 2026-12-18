@@ -109,7 +109,7 @@ Answered by Patrick on 18 Dec:
 
 10\. Price by Formula: keep it.
 
-11\. Fees: cutting fee on every size-priced product; 6-or-more discount per item; PDF proof once per file; next day adds a percent of the whole price; over-size only for boards (row 30).
+11\. Fees: cutting fee on every size-priced product; 6-or-more discount per item; PDF proof once per file; next day adds a percent of the whole price before the cutting fee; over-size only for boards (row 30).
 
 Still open:
 
@@ -119,4 +119,4 @@ Still open:
 
 13\. Lamination is an extra priced by brand. Does the area discount apply to the print only, or to extras such as lamination too? (The print only, as built.)
 
-14\. Does the 6-or-more discount apply to items with a single fixed price too? (Yes, if he wants it; it would need a Shopify discount per product or an app.)
+14\. Does the 6-or-more discount apply to items with a single fixed price too? (No for now: the size-priced products are where quantity orders come in; a fixed-price discount would need a Shopify discount per product or an app.)

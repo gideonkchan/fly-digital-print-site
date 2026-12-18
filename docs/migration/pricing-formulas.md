@@ -55,13 +55,13 @@ The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/a
 
 The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. Most are not in the private files yet (Patrick's 18 Dec answers below settle some). Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. One item per rate group was checked in a real cart on 18 Dec; the rest are checked in the rehearsal before the store goes live.
 
-Patrick's answers of 18 Dec, as built into each rule's Total formula: the PDF proof is added once per cart line, outside the quantity; turnaround is a percent of the whole price before the cutting fee, fixed extras included (the next-day rate is in the private files). As built, and still to confirm with Patrick (Ask 13 in parity.md), the area discount applies to the printed area only. Then the whole is multiplied by the 6-or-more discount, and the cutting fee is added after it, so it is never discounted. The cutting fee applies once a cart line has more than 50 pieces: a fixed amount for every started 50 pieces (so twice for 51 to 100, three times for 101 to 150). The formula ends (the app writes the field as `quantity`):
+Patrick's answers of 18 Dec, as they are being built into each rule's Total formula (on 24 of the 72 rules on 18 Dec, the rest in progress): the PDF proof is added once per cart line, outside the quantity; turnaround is a percent of the whole price before the cutting fee, fixed extras included (the next-day rate is in the private files). As built, and still to confirm with Patrick (Ask 13 in parity.md), the area discount applies to the printed area only. Then the whole is multiplied by the 6-or-more discount, and the cutting fee is added after it, so it is never discounted. The cutting fee applies once a cart line has more than 50 pieces: a fixed amount for every started 50 pieces (so twice for 51 to 100, three times for 101 to 150). The formula ends (the app writes the field as `quantity`):
 
 ```
 ... / quantity * if(quantity >= 6, DISCOUNT, 1) + if(quantity > 50, CUT * ceil(quantity / 50), 0) / quantity
 ```
 
-with DISCOUNT and CUT in the private files.
+with DISCOUNT (the multiplier, 1 minus the rate) and CUT in the private files. The app rounds the price per piece to the cent, so a fixed amount spread over many pieces can be a few cents off on the line total; check a 51-piece line in the rehearsal.
 
 ## Other notes
 
