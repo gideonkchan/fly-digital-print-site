@@ -1,6 +1,6 @@
 # Size-priced products: pricing formulas
 
-The 74 products on the site that are priced by width x height get their checkout price from a pricing app (Price by Formula, formerly FormulaPrice; Patrick is keeping its Pro plan, 18 Dec). They were loaded as Drafts at 0.00, tagged needs-price, and stayed so until a priced cart line passed; then the tag was taken off and the product set Active in Shopify admin by hand (the loader's `--activate` never switches on a product priced by width x height). Only an Active product shows "Order online" on the site. On 18 Dec all 74 on Patrick's store had their price rule switched on, lost the tag and were set Active, behind the store password. This page keeps the formulas, so that another app could take them over in one session if Price by Formula goes away. It holds no prices: every rate, minimum and discount stays in the private files on the owner's computer (`~/fly-migration/private/`, on Windows `%USERPROFILE%\fly-migration\private`), never in this repo.
+The 74 products on the site that are priced by width x height get their checkout price from a pricing app (Price by Formula, formerly FormulaPrice; Patrick is keeping its Pro plan, 18 Dec). They were loaded as Drafts at 0.00, tagged needs-price, and stayed so until their price rule was built. On 18 Dec one product per rate group (12 of 12) matched the old store in a real cart, and all 74 on Patrick's store then had their price rule switched on, lost the tag and were set Active by hand, behind the store password (the loader's `--activate` never switches on a product priced by width x height). A product shows "Order online" on the site once it is Active and its handle is in `shop.live`. This page keeps the formulas, so that another app could take them over in one session if Price by Formula goes away. It holds no prices: every rate, minimum and discount stays in the private files on the owner's computer (`~/fly-migration/private/`, on Windows `%USERPROFILE%\fly-migration\private`), never in this repo.
 
 ## Where the numbers are
 
@@ -16,7 +16,7 @@ On the site, 54 items have one media choice, 8 have 2, 4 have 3, 1 has 4 and 7 h
 
 What is known and what is assumed:
 
-- **Fitted, not confirmed.** The rule below is the one fitted to the client's own 8 quoted prices on two products, 101-1001 and 601-1022 (`scripts/pricing-client.json`, "not his confirmed formula"). Only 601-1022's fit (coroplast) has a minimum; the fit for 101-1001 (the 13oz banner) has none, although the banner formula kept in `app-price.mjs` adds a minimum, so taking MINIMUM from `min-area.json` for every item extends the fit. The other 72 items assume the same rule until a priced cart line checks each one.
+- **Fitted, not confirmed.** The rule below is the one fitted to the client's own 8 quoted prices on two products, 101-1001 and 601-1022 (`scripts/pricing-client.json`, "not his confirmed formula"). Only 601-1022's fit (coroplast) has a minimum; the fit for 101-1001 (the 13oz banner) has none, although the banner formula kept in `app-price.mjs` adds a minimum, so taking MINIMUM from `min-area.json` for every item extends the fit. The other 72 items assume the same rule; on 18 Dec one item per rate group was checked in a real cart, and the rest are checked in the rehearsal.
 - **Fitted: sides as typed.** Width and height are used as typed, with no rounding up. In `scripts/area-price.mjs` this needs `"sizeRounding": "none"` on each product; without it the script rounds each side up to the next inch.
 - **Fitted: minimum per cart line.** The minimum applies to the whole cart line, not to each piece, so 25 small pieces share one minimum (`scripts/pricing-client.json`, row 8).
 - **No unit floor.** No minimum price per piece is known in the old store (only the minimum area), so `minUnitCents` stays unset.
@@ -39,7 +39,7 @@ This differs from the quantity `breaks` in `scripts/area-price.mjs`, which round
 
 ## In Price by Formula
 
-Superseded on 18 Dec: the rules on Patrick's store were built in Price by Formula's own rule form, and one product from each of the 12 rate groups matched the old store's prices in a real cart. The note below is from 7 Dec and kept for history. Nothing in this section had been proven in FormulaPrice then. The formula form, the field names and the "Use as Quantity" setting come from the formulas written for Apippa (task T823) and kept in `scripts/app-price.mjs`; whether FormulaPrice accepts the same syntax and has that setting is not confirmed. Its store check runs were on the free plan, banner only; the last one, on 7 Dec, ended NOT PROVEN because the storefront answered 429 (too many requests), so no price was read on the product page or in the cart. That says nothing yet about FormulaPrice itself. Try every form below on the test store before relying on it.
+Superseded on 18 Dec: the rules on Patrick's store were built in Price by Formula's own rule form, and one product from each of the 12 rate groups matched the old store's prices in a real cart. The note below is from 7 Dec and kept for history. Nothing in this section had been proven in FormulaPrice then. The formula form, the field names and the "Use as Quantity" setting come from the formulas written for Apippa (task T823) and kept in `scripts/app-price.mjs`; whether FormulaPrice accepts the same syntax and has that setting is not confirmed. Its store check runs were on the free plan, banner only; the last one, on 7 Dec, ended NOT PROVEN because the storefront answered 429 (too many requests), so no price was read on the product page or in the cart. That said nothing then about FormulaPrice itself (historical).
 
 The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/app-price.mjs` (Apippa's names). One item with two media choices and two area steps, with placeholders in capitals (STEP2 is the larger step, so it is tested first):
 
@@ -53,12 +53,12 @@ The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/a
 
 ## Add-ons
 
-The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. They are not in the private files yet. Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. Each item gets a priced cart line check before it shows "Order online".
+The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. They are not in the private files yet. Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. One item per rate group was checked in a real cart on 18 Dec; the rest are checked in the rehearsal before the store goes live.
 
 ## Other notes
 
 - None of the 11 products with quantity-break prices (10 at their single price, plus 701-1128, whose break looks like a data error) is size-priced, so no item combines a quantity break with an area discount.
-- 501-1030 has a media rate but no width or height fields in the old store, It is one of the 74 loaded at 0.00 and stays there until it has a fixed size, or Patrick answers, so only 73 can pass a priced cart line until then.
+- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others; whether that is right is on the list to confirm with Patrick.
 
 ## What another app must support
 
