@@ -89,23 +89,23 @@ Built in December 2026: order stages (row 2), the needed-by date (row 3), artwor
 
 Answered by Patrick on 17 Dec:
 
-1. Pay-later arrangements: none. Every order is paid in full.
-2. Loyalty-tier discount: none. There are no rewards or points on the new site.
-3. Reward points at the switch: they end (decided 8 Dec). Patrick tells the holders himself; the switch does not wait for it (owner, 17 Dec).
-4. Second carrier: no, UPS only.
-5. Blog: none.
-7. Staff sign-ins: none for now (owner, 17 Dec).
-8. Customer's own carrier account: still needed (UPS account number and zip code), with a packing fee.
+1\. Pay-later arrangements: none. Every order is paid in full.
+2\. Loyalty-tier discount: none. There are no rewards or points on the new site.
+3\. Reward points at the switch: they end (decided 8 Dec). Patrick tells the holders himself; the switch does not wait for it (owner, 17 Dec).
+4\. Second carrier: no, UPS only.
+5\. Blog: none.
+7\. Staff sign-ins: none for now (owner, 17 Dec).
+8\. Customer's own carrier account: still needed (UPS account number and zip code), with a packing fee.
 
 Answered by Patrick on 18 Dec:
 
-9. Stretched Canvas 501-1030: yes, its price rule asks for width and height.
-10. Price by Formula: keep it.
-11. Fees: cutting fee on every size-priced product; 6-or-more discount per item; PDF proof once per file; next day adds a percent of the whole price; over-size only for boards (row 30).
+9\. Stretched Canvas 501-1030: yes, its price rule asks for width and height.
+10\. Price by Formula: keep it.
+11\. Fees: cutting fee on every size-priced product; 6-or-more discount per item; PDF proof once per file; next day adds a percent of the whole price; over-size only for boards (row 30).
 
 Still open:
 
-6. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
-12. Over-size fee for boards: from what size? (A side over 48 in or a second side over 30 in, the sizes where UPS adds its Additional Handling charge.)
-13. Lamination is an extra priced by brand. Does the area discount apply to the print only, or to extras such as lamination too? (The print only, as built.)
-14. Does the 6-or-more discount apply to items with a single fixed price too? (Yes, if he wants it; it would need a Shopify discount per product or an app.)
+6\. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
+12\. Over-size fee for boards: from what size? (A side over 48 in or a second side over 30 in, the sizes where UPS adds its Additional Handling charge.)
+13\. Lamination is an extra priced by brand. Does the area discount apply to the print only, or to extras such as lamination too? (The print only, as built.)
+14\. Does the 6-or-more discount apply to items with a single fixed price too? (Yes, if he wants it; it would need a Shopify discount per product or an app.)
