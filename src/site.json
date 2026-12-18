@@ -4279,7 +4279,7 @@
                 {
                   "what": "Cutting, next day and proof fees",
                   "before": "The cutting and PDF proof fees were extras at the cart, and next day was an option on the product.",
-                  "now": "Worked into each custom-size price: the cutting fee once one item in an order has more than 50 pieces, charged again for every started 50 pieces and never discounted; next day as a percent of the whole price; and the PDF proof once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off."
+                  "now": "Worked into each custom-size price: once one item in an order has more than 50 pieces, the cutting fee is charged for every started 50 pieces (twice for 51 to 100) and is never discounted; next day is a percent of the whole price; and the PDF proof is charged once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off."
                 },
                 {
                   "what": "Over-size fee",
@@ -4308,7 +4308,7 @@
                 {
                   "what": "Newsletter",
                   "before": "A newsletter sign-up.",
-                  "now": "None on the new site."
+                  "now": "No sign-up box on the new site. Everyone who signed up moves into Shopify as an email subscriber, so the list is kept."
                 },
                 {
                   "what": "Finding products",
