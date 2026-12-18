@@ -65,9 +65,11 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 57 | Staff | Give staff their own sign-ins | yes | staff | keep (later) | Shopify admin | No staff sign-ins for now (owner, 17 Dec); Patrick uses the owner account. Ask 7. |
 | 58 | Staff | Import or export products and orders in bulk by file | no | nobody | not used | none | None. |
 | 59 | Store | Sell in US dollars | yes | everyone | keep | Shopify admin | None. |
+| 60 | Store | Ask an assistant to change a store setting (new: the old store had no assistant) | n/a (new) | staff | keep | Shopify admin | Shopify's Sidekick, on his admin's Home, behind his own Shopify sign-in; it shows each change for him to accept. The backend links to it (owner, 18 Dec). An assistant that also changes the website is a Midas request (18 Dec). |
 
 ## Totals
 
+- Totals cover rows 1-59; row 60 is new on the new store, not an old job.
 - Jobs found: 59
 - Used in the last 12 months: 40
 - Keep: 48
