@@ -4279,7 +4279,7 @@
                 {
                   "what": "Cutting, next day and proof fees",
                   "before": "The cutting and PDF proof fees were extras at the cart, and next day was an option on the product.",
-                  "now": "Worked into each custom-size price: the cutting fee once one item in an order is over 50 pieces, next day as a percent of the whole price, and the PDF proof once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off the old total."
+                  "now": "Worked into each custom-size price: the cutting fee once one item in an order has more than 50 pieces, charged again for every started 50 pieces and never discounted; next day as a percent of the whole price; and the PDF proof once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off."
                 },
                 {
                   "what": "Over-size fee",
@@ -4313,6 +4313,11 @@
                 {
                   "what": "Finding products",
                   "now": "The new Products page has its own search box. The 74 size-priced products and Supersmooth Banner have an Order online link to the store; the other products get it once they are switched on in the store."
+                },
+                {
+                  "what": "Old web addresses",
+                  "before": "Each page had its old address.",
+                  "now": "Planned, not set up yet: each old address will lead to the matching page of the new site when the domain moves."
                 }
               ]
             },
@@ -4350,6 +4355,11 @@
                   "now": "The request arrives by email and in Requests on this page. Patrick adds the customer in Shopify and marks them tax exempt only if they sent a permit."
                 },
                 {
+                  "what": "Sales tax for resellers",
+                  "before": "Tax followed the customer's group (Wholesale or Retail).",
+                  "now": "The move marks no one tax exempt. Patrick marks a reseller tax exempt on their customer page when they have sent a resale permit; without one, they pay sales tax."
+                },
+                {
                   "what": "Card payments",
                   "before": "Cards went through Authorize.Net.",
                   "now": "Shopify Payments, which Patrick turns on himself at the switch."
@@ -4358,6 +4368,10 @@
                   "what": "Old orders",
                   "before": "Every order since 2014 in the admin.",
                   "now": "The last 24 months are in Shopify, numbered #M and the old number. The old ship date is under the order's details, because Shopify shows the day they were moved. Every order since 2014 is in a file Patrick keeps."
+                },
+                {
+                  "what": "The old admin",
+                  "now": "It stays open, read only, for reference after the switch."
                 },
                 {
                   "what": "Customer groups",
@@ -4391,7 +4405,8 @@
                 },
                 {
                   "what": "Reviews",
-                  "now": "A reviews app is still to be chosen, and the approved old reviews moved into it."
+                  "now": "A reviews app is still to be chosen, and the approved old reviews are to be moved into it.",
+                  "before": "Customers could leave reviews."
                 },
                 {
                   "what": "Asking for a change",
