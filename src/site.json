@@ -34,7 +34,7 @@
       },
       {
         "lines": [
-          "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm",
+          "Standard 2-3 Business Days at 3:30pm / Optional Next Day Turnaround at 12:30pm",
           "*Rigids Turnaround 2-3 Business Days"
         ]
       },
@@ -248,7 +248,7 @@
             {
               "icon": "clock",
               "title": "Turnaround",
-              "text": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time begins once the final proof is approved (or waived), not at the time of order."
+              "text": "Standard 2-3 Business Days at 3:30pm / Optional Next Day Turnaround at 12:30pm. Rigids Turnaround 2-3 Business Days. Turnaround time begins once the final proof is approved (or waived), not at the time of order."
             },
             {
               "icon": "spark",
