@@ -4229,7 +4229,7 @@
                 {
                   "what": "Saved cards",
                   "before": "A card could be saved in the account.",
-                  "now": "Each customer enters a card once, on their first order after the switch."
+                  "now": "Saved cards don't move. Each customer enters their card again once, on their first order after the switch, and can save it."
                 },
                 {
                   "what": "Reward points and loyalty discount",
@@ -4239,7 +4239,7 @@
                 {
                   "what": "Past orders in their account",
                   "before": "Every past order.",
-                  "now": "The last 24 months of orders."
+                  "now": "The last 24 months of orders. Patrick keeps a file of every order since 2014."
                 },
                 {
                   "what": "Sending artwork",
@@ -4263,7 +4263,7 @@
                 },
                 {
                   "what": "Needed by date",
-                  "before": "Staff set a due date on the order.",
+                  "before": "Every order had a due date.",
                   "now": "Customers can pick a Needed by date on the cart page, and it shows on the order."
                 },
                 {
@@ -4273,21 +4273,21 @@
                 },
                 {
                   "what": "6 or more of one item",
-                  "before": "Only 10 products had quantity-break prices.",
-                  "now": "6 or more pieces of one custom-size item cost less per piece, at the rate Patrick gave. Items with one fixed price don't have it yet (still to settle)."
+                  "before": "No discount for 6 or more. 10 fixed-price products had their own quantity-break prices.",
+                  "now": "6 or more pieces of one custom-size item cost less per piece, at the rate Patrick gave. Those 10 fixed-price products now sell at their single price, and items with one fixed price don't have the 6-or-more discount yet (still to settle)."
                 },
                 {
                   "what": "Cutting, next day and proof fees",
-                  "before": "Added as extras at the cart.",
-                  "now": "Worked into each custom-size price: the cutting fee once an order line is over 50 pieces, next day as a percent of the whole price, and the PDF proof once per file. The price per piece is rounded to the cent, so a big line can be a few cents off the old total."
+                  "before": "The cutting and PDF proof fees were extras at the cart, and next day was an option on the product.",
+                  "now": "Worked into each custom-size price: the cutting fee once one item in an order is over 50 pieces, next day as a percent of the whole price, and the PDF proof once per item in the order. The price per piece is rounded to the cent, so a big order can be a few cents off the old total."
                 },
                 {
                   "what": "Over-size fee",
                   "before": "An extra at the cart.",
-                  "now": "For boards only. The size where it starts is still to settle."
+                  "now": "Not charged yet. It will be for boards only, once Patrick settles the size where it starts."
                 },
                 {
-                  "what": "Turnaround line",
+                  "what": "Turnaround times on the site",
                   "before": "Standard 1-2 Business Days at 3:30pm / Next Day Turnaround at 12:30pm.",
                   "now": "Standard 2-3 Business Days at 3:30pm / Optional Next Day Turnaround at 12:30pm."
                 },
@@ -4306,8 +4306,13 @@
                   "now": "Neither is on the new site."
                 },
                 {
+                  "what": "Newsletter",
+                  "before": "A newsletter sign-up.",
+                  "now": "None on the new site."
+                },
+                {
                   "what": "Finding products",
-                  "now": "The new Products page has its own search box, and each priced product has an Order online link to the store."
+                  "now": "The new Products page has its own search box. The 74 size-priced products and Supersmooth Banner have an Order online link to the store; the other products get it once they are switched on in the store."
                 }
               ]
             },
@@ -4322,12 +4327,12 @@
                 {
                   "what": "Changing prices",
                   "before": "Custom options on each product in Magento.",
-                  "now": "Rates live in Price by Formula's price rules (Apps > Price by Formula). Items with set sizes keep their prices on the product."
+                  "now": "Rates live in Price by Formula's price rules (Apps > Price by Formula). Other items keep their prices on the product, one per size where there are sizes."
                 },
                 {
                   "what": "Production stages",
                   "before": "Order statuses and a graphic uploaded flag.",
-                  "now": "The order status app's five stages, saved as order tags. The Artwork received stage replaces the graphic uploaded flag."
+                  "now": "The order status app's five stages, saved as order tags. Staff set Artwork received by hand when the file arrives, where the old flag came with the upload. The app's free plan tracks 50 orders a month, and the old store averaged about 200, so a paid plan may be needed."
                 },
                 {
                   "what": "Due date",
@@ -4342,12 +4347,42 @@
                 {
                   "what": "Approving resellers",
                   "before": "Approved in the Magento admin.",
-                  "now": "The request arrives by email and in Requests on this page. Patrick approves the customer in Shopify and marks them tax exempt only if they sent a permit."
+                  "now": "The request arrives by email and in Requests on this page. Patrick adds the customer in Shopify and marks them tax exempt only if they sent a permit."
+                },
+                {
+                  "what": "Card payments",
+                  "before": "Cards went through Authorize.Net.",
+                  "now": "Shopify Payments, which Patrick turns on himself at the switch."
+                },
+                {
+                  "what": "Old orders",
+                  "before": "Every order since 2014 in the admin.",
+                  "now": "The last 24 months are in Shopify, numbered #M and the old number. The old ship date is under the order's details, because Shopify shows the day they were moved. Every order since 2014 is in a file Patrick keeps."
+                },
+                {
+                  "what": "Customer groups",
+                  "before": "Customer groups for pricing.",
+                  "now": "Customer tags and segments, such as wholesale and retail."
+                },
+                {
+                  "what": "Staff notes on customers",
+                  "before": "Notes on each customer.",
+                  "now": "Not moved yet."
+                },
+                {
+                  "what": "Invoices",
+                  "before": "Invoices carried the order number.",
+                  "now": "The invoice template doesn't carry the order number yet (still to do)."
+                },
+                {
+                  "what": "Search report",
+                  "before": "Searches on the site were counted.",
+                  "now": "Searches in the new Products page's box are not counted in Shopify's search report."
                 },
                 {
                   "what": "Staff sign-ins",
                   "before": "Each staff member had their own.",
-                  "now": "None for now. Patrick uses the owner account."
+                  "now": "None for now. Patrick uses the owner account. Adding them later needs Shopify's Grow plan."
                 },
                 {
                   "what": "Print floor feed",
