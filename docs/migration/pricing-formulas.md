@@ -1,6 +1,6 @@
 # Size-priced products: pricing formulas
 
-The 74 products on the site that are priced by width x height get their checkout price from a pricing app (Price by Formula, formerly FormulaPrice; Patrick is keeping its Pro plan, 18 Dec). They were loaded as Drafts at 0.00, tagged needs-price, and stayed so until their price rule was built. On 18 Dec one product per rate group (12 of 12) matched the old store in a real cart, and all 74 on Patrick's store then had their price rule switched on, lost the tag and were set Active by hand, behind the store password (the loader's `--activate` never switches on a product priced by width x height). A product shows "Order online" on the site once it is Active and its handle is in `shop.live`. This page keeps the formulas, so that another app could take them over in one session if Price by Formula goes away. It holds no prices: every rate, minimum and discount stays in the private files on the owner's computer (`~/fly-migration/private/`, on Windows `%USERPROFILE%\fly-migration\private`), never in this repo.
+The 74 products on the site that are priced by width x height get their checkout price from a pricing app (Price by Formula, formerly FormulaPrice; Patrick is keeping its Pro plan, 18 Dec). They were loaded as Drafts at 0.00, tagged needs-price, and stayed so until they were switched on. On 18 Dec one product per rate group (12 of 12) matched the old store in a real cart, and the other 69 on Patrick's store then had their price rule switched on, lost the tag and were set Active by hand, behind the store password (the five demo products were already Active with the rules made for the demo) (the loader's `--activate` never switches on a product priced by width x height). A product shows "Order online" on the site once it is Active and its handle is in `shop.live`. This page keeps the formulas, so that another app could take them over in one session if Price by Formula goes away. It holds no prices: every rate, minimum and discount stays in the private files on the owner's computer (`~/fly-migration/private/`, on Windows `%USERPROFILE%\fly-migration\private`), never in this repo.
 
 ## Where the numbers are
 
@@ -39,7 +39,7 @@ This differs from the quantity `breaks` in `scripts/area-price.mjs`, which round
 
 ## In Price by Formula
 
-Superseded on 18 Dec: the rules on Patrick's store were built in Price by Formula's own rule form, and one product from each of the 12 rate groups matched the old store's prices in a real cart. The note below is from 7 Dec and kept for history. Nothing in this section had been proven in FormulaPrice then. The formula form, the field names and the "Use as Quantity" setting come from the formulas written for Apippa (task T823) and kept in `scripts/app-price.mjs`; whether FormulaPrice accepts the same syntax and has that setting is not confirmed. Its store check runs were on the free plan, banner only; the last one, on 7 Dec, ended NOT PROVEN because the storefront answered 429 (too many requests), so no price was read on the product page or in the cart. That said nothing then about FormulaPrice itself (historical).
+Superseded on 18 Dec: the rules on Patrick's store were built in Price by Formula's own rule form, and one product from each of the 12 rate groups matched the old store's prices in a real cart. The note below is from 7 Dec and kept for history. Nothing in this section had been proven in FormulaPrice then. The formula form, the field names and the "Use as Quantity" setting come from the formulas written for Apippa (task T823) and kept in `scripts/app-price.mjs`; whether FormulaPrice accepts the same syntax and has that setting is not confirmed. Its store check runs were on the free plan, banner only; the last one, on 7 Dec, ended NOT PROVEN because the storefront answered 429 (too many requests), so no price was read on the product page or in the cart. That said nothing then about FormulaPrice itself. The formula form and notes below are the 7 Dec form, kept for a replacement app.
 
 The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/app-price.mjs` (Apippa's names). One item with two media choices and two area steps, with placeholders in capitals (STEP2 is the larger step, so it is tested first):
 
@@ -58,7 +58,7 @@ The old store also has add-on options on these items, such as turnaround, lamina
 ## Other notes
 
 - None of the 11 products with quantity-break prices (10 at their single price, plus 701-1128, whose break looks like a data error) is size-priced, so no item combines a quantity break with an area discount.
-- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others; whether that is right is on the list to confirm with Patrick.
+- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others; whether that is right is still open with Patrick (Ask 9 in parity.md).
 
 ## What another app must support
 

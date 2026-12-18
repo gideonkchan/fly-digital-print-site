@@ -39,7 +39,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 31 | Promotions | Use coupons and cart discounts | no | nobody recently | keep (capability) | Shopify admin | None. |
 | 32 | Promotions | Run catalogue-wide price rules | no | nobody | keep (capability) | Shopify admin | Patrick (17 Dec) wants 6 or more pieces to cost less, at a rate in the shop's private notes: not set up yet. Shopify's automatic discount counts all items in the cart toward a minimum of 6, so a per-item rule needs one discount per product or an app; to settle with Patrick, and it waits on the owner's yes on his store. |
 | 33 | Catalogue | Browse and buy products by category | yes | customers | keep | Shopify admin | None. |
-| 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | All 74 size-priced products have a Price by Formula rule (18 Dec); one product per rate group (12 of 12) matched the old store's prices in a real cart. All 74 are switched on (18 Dec), and Patrick is keeping the app. |
+| 34 | Catalogue | Sell custom-size products priced by size | yes | customers | keep | Shopify app | All 74 size-priced products have a Price by Formula rule (18 Dec); one product per rate group (12 of 12) matched the old store's prices in a real cart. All 74 are Active as of 18 Dec, and Patrick is keeping the app. 501-1030's width and height fields are still to confirm (Ask 9). |
 | 35 | Catalogue | Choose product options that change the price | unclear | customers | keep | Shopify admin | Size choices are variants with their own prices; two of the five size-choice products checked against the price list on 17 Dec match. Paid extras are in the price rules (row 30). |
 | 36 | Catalogue | Check an uploaded file before accepting it | unclear | customers | keep | new site | Artwork check page, linked from the order confirmation email ([artwork-check.md](artwork-check.md)). |
 | 37 | Catalogue | Send order details to the print floor automatically | unclear | unclear | ask | not yet | Patrick (17 Dec) said "leave it both"; read here as keeping the artwork check and leaving the print-floor feed out. To confirm with him. Ask 6. |
@@ -100,3 +100,4 @@ Answered by Patrick on 17 Dec:
 Still open:
 
 6. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
+9. Stretched Canvas 501-1030: should its price rule ask for width and height? (Yes, as built on 18 Dec; the old store had no size fields for it.)
