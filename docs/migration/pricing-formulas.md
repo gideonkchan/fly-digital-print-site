@@ -55,10 +55,19 @@ The fields `Width (in)`, `Height (in)` and `Quantity` are named as in `scripts/a
 
 The old store also has add-on options on these items, such as turnaround, lamination, grommets, pole pockets and a PDF proof. They are not in the private files yet. Each must be set up as a fixed amount or a percent, and for a percent it must be checked whether it is taken before or after the area discount and the rounding. One item per rate group was checked in a real cart on 18 Dec; the rest are checked in the rehearsal before the store goes live.
 
+Patrick's answers of 18 Dec, as built into each rule's Total formula: the PDF proof is added once per cart line, outside the quantity; turnaround is a percent of the whole price, fixed extras included (next day adds half); the area discount applies to the printed area only. Then the whole is multiplied by the 6-or-more discount, and the cutting fee is added after it, so it is never discounted. The cutting fee is a fixed amount for each started 50 pieces over 50. The formula ends:
+
+```
+... / quantity * if(quantity >= 6, DISCOUNT, 1) + if(quantity > 50, CUT * ceil(quantity / 50), 0) / quantity
+```
+
+with DISCOUNT and CUT in the private files.
+
 ## Other notes
 
 - None of the 11 products with quantity-break prices (10 at their single price, plus 701-1128, whose break looks like a data error) is size-priced, so no item combines a quantity break with an area discount.
-- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others; whether that is right is still open with Patrick (Ask 9 in parity.md).
+- 501-1030 has a media rate but no width or height fields in the old store. Its 18 Dec price rule asks for width and height like the others, as Patrick confirmed on 18 Dec.
+- Supersmooth Banner had no price on the old store. Patrick gave it a per-square-foot rate on 18 Dec (in the private files); it gets a rule like the other banners.
 
 ## What another app must support
 
