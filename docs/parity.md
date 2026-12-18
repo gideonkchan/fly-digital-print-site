@@ -62,7 +62,7 @@ Source: a review of the old store's jobs, December 2026. Plain jobs only; no tec
 | 54 | Checkout | Check out in one step | yes | customers | keep | Shopify admin | None. |
 | 55 | Checkout | Charge sales tax correctly | yes | customers | keep | Shopify admin | Check the tax rates. |
 | 56 | Reports | See sales, tax, refund, coupon, abandoned cart and search reports | yes | staff | keep | Shopify admin | None. |
-| 57 | Staff | Give staff their own sign-ins | yes | staff | keep | Shopify admin | Decide who needs a sign-in. Ask 7. |
+| 57 | Staff | Give staff their own sign-ins | yes | staff | keep (later) | Shopify admin | No staff sign-ins for now (owner, 17 Dec); Patrick uses the owner account. Ask 7. |
 | 58 | Staff | Import or export products and orders in bulk by file | no | nobody | not used | none | None. |
 | 59 | Store | Sell in US dollars | yes | everyone | keep | Shopify admin | None. |
 
@@ -94,9 +94,9 @@ Answered by Patrick on 17 Dec:
 3. Reward points at the switch: they end, and holders get notice a few weeks before (decided 8 Dec).
 4. Second carrier: no, UPS only.
 5. Blog: none.
+7. Staff sign-ins: none for now (owner, 17 Dec).
 8. Customer's own carrier account: still needed (UPS account number and zip code), with a packing fee.
 
 Still open:
 
 6. Is the automatic print-floor feed used? (No; leave it out.) Patrick answered "leave it both", which reads as keeping the artwork check and leaving the feed out; to confirm. The upload file check is now the Artwork check page.
-7. Who needs a staff sign-in? (Decide with Patrick.)
