@@ -9,7 +9,7 @@
 - **Reading the file:** in the browser, from the file's own header; nothing is uploaded until the customer presses Send. PNG, JPEG, TIFF and Photoshop (PSD) by pixels and saved resolution (72 dpi assumed, and said, when none is saved); PDF by the first page's TrimBox, else MediaBox (PDFs that pack their page objects, and AI and EPS files, are marked "staff to check").
 - **Match:** each side up to 1/8 in under the ordered side, or up to 3/8 in over it (bleed), either way round.
 - **Mismatch:** a warning with **Upload a different file** and **Use this file anyway**. The second shows a tick box with fixed wording (`labels.checkAckWording`); the form cannot be sent until it is ticked.
-- **What is sent:** through the same Midas Forms quote path as the quote form (the file, up to 50 MB, kept for the form's retention period), with a message that records: order, ordered size, file name, measured size, result, whether responsibility was accepted, the wording shown, and the time.
+- **What is sent:** through the Midas Forms quote path (the quote page itself was removed on 17 Dec) (the file, up to 50 MB, kept for the form's retention period), with a message that records: order, ordered size, file name, measured size, result, whether responsibility was accepted, the wording shown, and the time.
 - **Order confirmation email:** added to Patrick's Shopify Order confirmation template on 17 Dec 2026 with the owner's yes, pointing at the preview address until launch. The code is below.
 
 ## Link in the order confirmation email

@@ -94,7 +94,7 @@ until the owner moves the domain (his go only; rule 4).
 | 75 | `/wholesale-textile-printing/wholesale-printed-textiles.html` | `/textiles/` | subcategory | subcategory: a section of its category page |
 | 76 | `/wholesale-textile-printing/wholesale-stretched-canvas.html` | `/textiles/` | subcategory | subcategory: a section of its category page |
 | 77 | `/catalog/seo_sitemap/category/` | `/products/` | HTML sitemap | old HTML sitemap |
-| 78 | `/Quotation/Quote/List/` | `/get-a-quote/` | form (estimate request + login area) | estimate request |
+| 78 | `/Quotation/Quote/List/` | `/contact/` | form (estimate request + login area) | estimate request; the quote page was removed (owner, 17 Dec) |
 | 79 | `/no-route` | `/` | 404 page | old 404 page |
 
 ## Patterns (old store system addresses, not linked from public pages)
@@ -108,11 +108,11 @@ until the owner moves the domain (his go only; rule 4).
 | `/index.php/<path>` | the row for `/<path>` | Magento's alternative spelling |
 | `/customer/account/create*` | `/open-an-account/` | reseller sign-up; checked before the `/customer/*` row |
 | `/checkout/*`, `/customer/*`, `/wishlist/*`, `/sales/*` | `/` | cart and accounts are not on the new site (store move is a separate lane) |
-| `/Quotation/*` | `/get-a-quote/` | |
+| `/Quotation/*` | `/contact/` | the quote page was removed (owner, 17 Dec) |
 | `/sitemap.xml`, `/robots.txt` | served by the new site itself | not redirected |
 
 ## New pages (built by this repo)
 
 `/`, `/products/`, `/banners/`, `/3m-products/`, `/adhesives/`, `/paper-and-other/`, `/textiles/`, `/rigids/`,
-`/displays-and-prints/`, `/hardware-only/`, `/get-a-quote/`, `/samples/`, `/about/`, `/faq/`, `/artwork-setup/`,
+`/displays-and-prints/`, `/hardware-only/`, `/samples/`, `/about/`, `/faq/`, `/artwork-setup/`,
 `/reprint-policy/`, `/privacy-policy/`, `/terms-and-conditions/`, `/open-an-account/`, `/contact/`.
