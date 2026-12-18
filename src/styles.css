@@ -577,6 +577,10 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .admin-card-go { color: var(--muted); align-self: center; }
 .admin-panel { background: var(--bg); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: var(--radius, 12px); padding: 1.25rem 1.25rem .25rem; margin: 0; }
 .admin .backend-part { margin-top: 0; }
+.admin-jobs { list-style: disc; margin: .3rem 0 0; padding-left: 1.15rem; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+.admin-jobs li { margin: .15rem 0 0; }
+.admin-open { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; margin: .4rem 0 0; font-size: .9375rem; }
+.admin-open-label { color: var(--muted); }
 .admin-groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .admin-groups .backend-group { margin-top: 0; }
 @media (min-width: 64rem) {

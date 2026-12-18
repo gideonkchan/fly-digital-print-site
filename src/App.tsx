@@ -2570,6 +2570,20 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
     title.current?.focus();
     tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [area]);
+  // The tab's title says where staff are, not "Sign in", and goes back when they sign out.
+  useEffect(() => {
+    const before = document.title;
+    return () => {
+      document.title = before;
+    };
+  }, []);
+  useEffect(() => {
+    document.title = `${names[area]} | ${ctx.labels.backendRole ?? 'Backend'} | ${site.name}`;
+  }, [area]);
+  // On a phone, an area opened from the address shows its button in the row too.
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, []);
   // A hash typed in the address bar opens that area too. Other hashes, such as the skip link's #main, leave the area as it is.
   useEffect(() => {
     const onHash = () => {
@@ -2602,7 +2616,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
     { a: 'requests', line: counts ? `${counts.new} new, ${counts.progress} in progress` : 'Quote, sample and account requests from the website' },
     { a: 'shopify', line: `${adminLinkCount} Shopify admin pages in ${adminSets.length} areas: orders, products, customers and more` },
     { a: 'site', line: `${siteJobs.length} jobs the new website does itself` },
-    { a: 'open', line: `${openJobs.length} ${openJobs.length === 1 ? 'job' : 'jobs'} ${openJobs.every((j) => j.status === 'ask') ? (words?.ask ?? 'waiting on Patrick').toLowerCase() : 'still to settle'}` },
+    { a: 'open', line: `${openJobs.length} ${openJobs.length === 1 ? 'job' : 'jobs'} ${openJobs.every((j) => j.status === 'ask') ? (words?.ask ?? 'Waiting on Patrick').replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : 'still to settle'}` },
     { a: 'gone', line: `${goneJobs.length} old jobs that were not moved` },
   ];
 
@@ -2671,13 +2685,15 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
                   const admin = (j.links ?? []).filter((l) => adminUrl(l.href));
                   return (
                     <li key={j.n}>
-                      <p className="backend-title">
-                        {own.length ? own.map((l, i) => <span key={l.label}>{i > 0 && ' · '}<a href={ctx.href(l.page!)}>{l.label}</a></span>) : j.job}
-                      </p>
-                      <p className="backend-desc">
-                        {own.length ? `${j.job}. ` : ''}{j.note}
-                        {admin.map((l) => <span key={l.label}> <a href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}{ext}</a></span>)}
-                      </p>
+                      <p className="backend-title">{j.job}</p>
+                      {j.note && <p className="backend-desc">{j.note}</p>}
+                      {(own.length > 0 || admin.length > 0) && (
+                        <p className="admin-open">
+                          <span className="admin-open-label">{ctx.labels.backendOpen ?? 'Open'}:</span>
+                          {own.map((l) => <a key={l.label} href={ctx.href(l.page!)}>{l.label}</a>)}
+                          {admin.map((l) => <a key={l.label} href={adminUrl(l.href)} target="_blank" rel="noopener noreferrer">{l.label}{ext}</a>)}
+                        </p>
+                      )}
                     </li>
                   );
                 })}
@@ -2696,7 +2712,7 @@ const BackendJobs = ({ section, ctx, signedLine, onSignOut, inbox, onEnded }: { 
                       {g.links.map((l) => (
                         <li key={l.url}>
                           <p className="backend-title"><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}{ext}</a></p>
-                          <p className="backend-desc">{l.jobs.map(jobLine).join('; ')}</p>
+                          <ul className="admin-jobs">{l.jobs.map((j) => <li key={j.n}>{jobLine(j)}</li>)}</ul>
                         </li>
                       ))}
                     </ul>
