@@ -8,7 +8,7 @@ Each item on the category pages can show an "Order online" link to its product i
 
 ## Making the products in the store
 
-`scripts/migrate/products.mjs` makes one store product per distinct item (195 now, from 220 listings). Run it on the owner's computer like the order move: test store first (`--dry-run` first), then the real store with `--confirm-store`.
+`scripts/migrate/products.mjs` makes one store product per distinct item (193 now, from 218 listings). Run it on the owner's computer like the order move: test store first (`--dry-run` first), then the real store with `--confirm-store`.
 
 1. `npx vite build --ssr src/entry-server.tsx --outDir dist-products`
 2. `node scripts/migrate/products.mjs --store midas-print-test --state <folder> --prices <file> --dry-run`, then the same without `--dry-run`.
