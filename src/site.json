@@ -3777,7 +3777,7 @@
               "area": "Catalogue",
               "job": "Custom-size products priced by size",
               "status": "app",
-              "note": "The Price by Formula app works out the price from width and height. All 74 size-priced products have a price rule (18 Dec), with media, size and must-have extras required. One product from each of the 12 rate groups was checked in a real cart against the old store's prices, and all 12 match. The 69 newer products stay Draft until the owner switches them on. The app's Pro plan trial started on 18 Dec; keeping it is Patrick's choice.",
+              "note": "The Price by Formula app works out the price from width and height. All 74 size-priced products have a price rule (18 Dec), with media, size and must-have extras required. One product from each of the 12 rate groups was checked in a real cart against the old store's prices, and all 12 match. All 74 are switched on (18 Dec), behind the store password until the switch. Patrick is keeping the app.",
               "links": [
                 {
                   "label": "Price rules",

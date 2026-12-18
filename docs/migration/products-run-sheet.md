@@ -2,7 +2,7 @@
 
 Who runs it: the owner, on his Windows PC, in PowerShell. Test mode only: steps 4d, 4e and 4f write to Patrick's own store, all behind his store password, and the store takes test payments only. Every product is made as a Draft, published to the Online Store only, behind the store password. Nothing is sent to anyone. The loader prints counts only. Safe to run again.
 
-Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from FormulaPrice Pro once the owner approves it; their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Size add-ons are built (step 4c). Not built yet: a price or item number for the 1 listing with none (it loads at 0.00, tagged needs-price).
+Decided by the PM on midas #969 (15 Dec): the 74 size-priced products are loaded as Drafts at 0.00 (step 4b) and get their price from the Price by Formula app (all 74 switched on 18 Dec; Patrick keeps the app); their formulas are in `pricing-formulas.md`. Also decided: the 10 quantity-break products stay at their single price and 701-1128 goes to Patrick; Patrick ends the sale prices himself. Size add-ons are built (step 4c). Not built yet: a price or item number for the 1 listing with none (it loads at 0.00, tagged needs-price).
 
 Changed 17 Dec: Patrick no longer sells Heat Transfer Graphics or Window Roller Shades, so the site lists 193 products, not 195, and the counts below are for 193. Both stores still hold the two as Drafts from the 15 Dec runs; the loader leaves them alone and never makes them Active. Deleting them in Shopify waits for the owner's yes.
 
