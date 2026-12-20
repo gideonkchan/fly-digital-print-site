@@ -1388,8 +1388,9 @@ const ProductSearch = ({ ctx }: { ctx: Ctx }) => {
         <ul className="search-results">
           {shown.map(({ page, group, item }) => (
             <li key={`${page.path}/${group}/${item.title}`} className="menu-item">
+              {isItemNumber(item.text) && <p className="menu-number">{item.text}</p>}
               <span className="menu-name">{item.title}</span>
-              {item.text && <p>{item.text}</p>}
+              {item.text && !isItemNumber(item.text) && <p>{item.text}</p>}
               <p className="menu-note"><a href={ctx.href(page.path)}>{page.title}</a> · {group}</p>
               <TextLink cta={itemCta(item)} href={ctx.href} />
               <OrderOnline item={item} />
@@ -1401,6 +1402,9 @@ const ProductSearch = ({ ctx }: { ctx: Ctx }) => {
   );
 };
 
+/** A line's text that is only its item number ("Item 101-1001G") shows above the name, as Patrick lists them. */
+const isItemNumber = (text?: string) => !!text && /^Item \S+$/.test(text.trim());
+
 const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
   const groups = (
     <div className="menu">
@@ -1411,8 +1415,9 @@ const MenuView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
           {group.items.map((item) => (
             <div key={item.title} className="menu-item">
               <Ex item={item} ctx={ctx} />
+              {isItemNumber(item.text) && <p className="menu-number">{item.text}</p>}
               <div className="menu-line"><span className="menu-name">{item.title}</span>{(item.price || section.placeholder) && <span className="menu-dots" aria-hidden="true" />}{item.price ? <span className="price">{item.price}</span> : section.placeholder && <PricePending />}</div>
-              {item.text && <p>{item.text}</p>}
+              {item.text && !isItemNumber(item.text) && <p>{item.text}</p>}
               {section.itemLinks && <TextLink cta={itemCta(item)} href={ctx.href} />}
               {section.itemLinks && <OrderOnline item={item} />}
             </div>

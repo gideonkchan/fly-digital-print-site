@@ -194,6 +194,7 @@ a { color: inherit; }
 .menu-group .h3 { padding-bottom: .75rem; margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .menu-item { padding-block: .625rem; }
 .menu-item p { color: var(--muted); font-size: .9375rem; margin-top: .15rem; }
+.menu-item .menu-number { margin: 0 0 .1rem; }
 .menu-line { display: flex; align-items: baseline; gap: .6rem; font-weight: 600; }
 .menu-dots { flex: 1; border-bottom: 1.5px dotted var(--line); transform: translateY(-.25em); }
 .menu-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
