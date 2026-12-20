@@ -85,7 +85,7 @@ Expect `collections: made: 8`, `pictures: added: 169`, no `failed` line. On a st
 ## 4f. Patrick's store: put the priced products on sale behind the password (with the owner's yes)
 Done by hand on 19 Dec with the owner's yes: the 118 priced products were set Active in Shopify admin (after a price read found 118 above 0.00), and their handles were added to `shop.live`. Heat Transfer Graphics and Window Roller Shades (no longer sold) stay Draft until they are deleted. Running this step now would print `already Active: 118` and no `set Active` line (it still prints `price set: 113` once, since the 15 Dec load kept no record of prices; nothing changes on the store).
 
-Switches on the 118 products that have a price, so the site's "Order online" button can lead to them. They stay behind the store password and the store takes test payments only, so nobody outside can buy. This run never switches on size-priced products (the pricing app prices them; all 74 were switched on by hand on 18 Dec), and a product someone set to Archived or Unlisted stays as it is. Build the item list first (step 2).
+Switches on the 118 products that have a price, so the site's "Order Now" button can lead to them. They stay behind the store password and the store takes test payments only, so nobody outside can buy. This run never switches on size-priced products (the pricing app prices them; all 74 were switched on by hand on 18 Dec), and a product someone set to Archived or Unlisted stays as it is. Build the item list first (step 2).
 
 Practice run (changes nothing; it doesn't read the store):
 

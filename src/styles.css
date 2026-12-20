@@ -524,7 +524,11 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .site-notice p { margin: 0; font-weight: 700; font-size: clamp(1.05rem, 2.4vw, 1.5rem); line-height: 1.35; text-wrap: balance; }
 .site-notice .notice-small p { font-weight: 500; font-size: clamp(.875rem, 1.8vw, 1rem); }
 
-.order-online{display:inline-block;margin:.25rem 0 0 .9rem;font-weight:600}
+/* Order Now: a small button in the brand's blue (a darker shade of the cyan stripe, so white text stays readable),
+   so it stands apart from the red quote and sign-up buttons. */
+.order-online{display:inline-flex;align-items:center;margin:.4rem 0 0 .9rem;padding:.45rem 1.1rem;border-radius:var(--radius-btn);background:#0077B6;color:#fff;font-weight:600;text-decoration:none;line-height:1.2;transition:background .2s}
+.order-online:hover{background:#005F8F;color:#fff}
+.order-online:focus-visible{outline:2px solid #0077B6;outline-offset:3px}
 
 .check-result{margin:1rem 0;padding:.1rem 1rem;border-left:.4rem solid var(--line, #bbb)}
 .check-result:empty{display:none;margin:0;padding:0;border:0}
