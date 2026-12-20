@@ -1,0 +1,24 @@
+# Magento 1 to 2 move, run on the owner's computer only (real data never leaves it).
+# Needs Docker Desktop. Put the Magento 1 database export at ./private/m1.sql first.
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MARIADB_ROOT_PASSWORD: localonly
+      MARIADB_DATABASE: magento2
+    volumes:
+      - ./private/db:/var/lib/mysql
+      - ./private/m1.sql:/m1.sql:ro
+    command: --max_allowed_packet=512M --innodb_buffer_pool_size=1G
+  app:
+    image: php:8.3-cli
+    depends_on: [db]
+    working_dir: /work
+    environment:
+      DB_HOST: db
+      DB_PASS: localonly
+    volumes:
+      - ./:/kit:ro
+      - ../app:/fdp-app:ro
+      - ./private/work:/work
+    command: ["bash", "/kit/run.sh"]

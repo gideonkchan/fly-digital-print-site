@@ -32,14 +32,14 @@ class ApplySizePrice implements ObserverInterface
         }
         $request = json_decode((string)$buy->getValue(), true) ?: [];
         $chosen = $request['options'] ?? [];
-        $width = $height = $perSqFt = $percent = $perLine = 0.0;
+        $width = $height = $perSqFt = $percent = $perLine = $perPiece = 0.0;
         $mediaIndex = 0;
         foreach ($product->getOptions() ?: [] as $option) {
             $value = $chosen[$option->getId()] ?? null;
             if ($value === null || $value === '' || $value === []) {
                 continue;
             }
-            $title = (string)$option->getTitle();
+            $title = ltrim((string)$option->getTitle(), '*');
             if (Calculator::isWidth($title)) {
                 $width = (float)$value;
                 continue;
@@ -56,6 +56,8 @@ class ApplySizePrice implements ObserverInterface
                         $mediaIndex = $i;
                     } elseif ($v->getPriceType() === 'percent') {
                         $percent += (float)$v->getPrice();
+                    } elseif ((string)$v->getSku() === Calculator::PER_PIECE_SKU) {
+                        $perPiece += (float)$v->getPrice();
                     } elseif (Calculator::isPerLine($title)) {
                         $perLine += (float)$v->getPrice();
                     } else {
@@ -69,7 +71,7 @@ class ApplySizePrice implements ObserverInterface
         $qty = max(1.0, (float)($eventQty ?: ($request['qty'] ?? 1)));
         $quote = $this->calculator->quote($width, $height, $qty, (float)($rates[$mediaIndex]['rate'] ?? 0),
             (float)$product->getData(Calculator::ATTR_MIN_AREA), $this->calculator->steps($product),
-            $perSqFt, $percent, $perLine);
+            $perSqFt, $percent, $perLine, $perPiece);
         $product->setFinalPrice($quote['unit'] ?? 0.0);
         return $quote['unit'] ?? 0.0;
     }

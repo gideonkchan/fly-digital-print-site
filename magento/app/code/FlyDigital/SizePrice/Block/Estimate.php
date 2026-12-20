@@ -23,7 +23,7 @@ class Estimate extends View
         $calc = new Calculator();
         $options = [];
         foreach ($product->getOptions() ?: [] as $option) {
-            $title = (string)$option->getTitle();
+            $title = ltrim((string)$option->getTitle(), '*');
             $kind = Calculator::isWidth($title) ? 'width' : (Calculator::isHeight($title) ? 'height'
                 : ($title === Calculator::OPT_MEDIA ? 'media' : (Calculator::isPerLine($title) ? 'line' : 'sqft')));
             $values = [];
@@ -33,6 +33,7 @@ class Estimate extends View
                     'i' => $i++,
                     'price' => (float)$v->getPrice(),
                     'percent' => $v->getPriceType() === 'percent',
+                    'piece' => (string)$v->getSku() === Calculator::PER_PIECE_SKU,
                 ];
             }
             $options[] = ['id' => (int)$option->getId(), 'kind' => $kind, 'values' => $values];

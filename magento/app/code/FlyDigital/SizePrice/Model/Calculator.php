@@ -10,7 +10,10 @@ namespace FlyDigital\SizePrice\Model;
  * add-ons  = billed x (sum of chosen add-on prices per sq ft)
  * subtotal = (printed + add-ons) x (1 + sum of chosen percent add-ons / 100)   (Next Day +50%)
  * line     = subtotal + per-line fees (PDF proof)
- * unit     = line / qty, rounded half up to the cent
+ * unit     = line / qty + per-piece add-ons, rounded half up to the cent
+
+ * An add-on value is per square foot unless its option is a per-line fee (PDF proof), its price type is
+ * percent, or its value SKU is "fdp:piece" (per piece, like a D-ring or a banner stand).
  */
 class Calculator
 {
@@ -18,6 +21,7 @@ class Calculator
     public const ATTR_MIN_AREA = 'fdp_min_area';
     public const ATTR_STEPS = 'fdp_area_steps';
     public const OPT_MEDIA = 'Media';
+    public const PER_PIECE_SKU = 'fdp:piece';
 
     public function isSizePriced($product): bool
     {
@@ -62,10 +66,11 @@ class Calculator
      * @param float $perSqFt sum of chosen add-ons charged per square foot
      * @param float $percent sum of chosen percent add-ons
      * @param float $perLine sum of chosen once-per-line fees
+     * @param float $perPiece sum of chosen per-piece add-ons
      * @return array{area:float,billed:float,product:float,options:float,line:float,unit:float}|null
      */
     public function quote(float $width, float $height, float $qty, float $rate, float $minArea, array $steps,
-        float $perSqFt = 0.0, float $percent = 0.0, float $perLine = 0.0): ?array
+        float $perSqFt = 0.0, float $percent = 0.0, float $perLine = 0.0, float $perPiece = 0.0): ?array
     {
         if ($width <= 0 || $height <= 0 || $qty <= 0 || $rate <= 0) {
             return null;
@@ -83,7 +88,7 @@ class Calculator
         $addons = $billed * $perSqFt;
         $subtotal = ($printed + $addons) * (1 + $percent / 100);
         $line = $subtotal + $perLine;
-        $unit = round($line / $qty, 2, PHP_ROUND_HALF_UP);
+        $unit = round($line / $qty + $perPiece, 2, PHP_ROUND_HALF_UP);
         return ['area' => $area, 'billed' => $billed, 'product' => $printed, 'options' => $line - $printed,
             'line' => $unit * $qty, 'unit' => $unit];
     }
