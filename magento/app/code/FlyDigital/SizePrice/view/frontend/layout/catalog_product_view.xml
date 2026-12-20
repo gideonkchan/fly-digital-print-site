@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="product.info.form.content">
+            <block class="FlyDigital\SizePrice\Block\Estimate" name="fdp.size.estimate" before="product.info.addtocart" template="FlyDigital_SizePrice::estimate.phtml"/>
+        </referenceContainer>
+        <referenceBlock name="product.info.options.wrapper.bottom">
+            <block class="FlyDigital\SizePrice\Block\Estimate" name="fdp.size.estimate.configurable" before="-" template="FlyDigital_SizePrice::estimate.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,19 @@
+<?php
+/** @var \FlyDigital\SizePrice\Block\Estimate $block */
+/** @var \Magento\Framework\Escaper $escaper */
+if (!$block->isSizePriced()) {
+    return;
+}
+// Only one copy per page (the block is placed in two containers so it shows for any product layout).
+static $shown = false;
+if ($shown) {
+    return;
+}
+$shown = true;
+?>
+<div class="fdp-size-estimate" data-mage-init='{"FlyDigital_SizePrice/js/estimate": <?= $escaper->escapeHtmlAttr($block->getConfigJson()) ?>}'>
+    <p class="fdp-size-estimate__each"><?= $escaper->escapeHtml(__('Price each:')) ?> <strong data-role="each">&mdash;</strong></p>
+    <p class="fdp-size-estimate__line"><?= $escaper->escapeHtml(__('Total for this item:')) ?> <strong data-role="line">&mdash;</strong></p>
+    <p class="fdp-size-estimate__hint" data-role="hint"><?= $escaper->escapeHtml(__('Enter the width and height in inches to see your price.')) ?></p>
+</div>
+<style>.catalog-product-view .product-info-price .price-box{display:none}</style>
