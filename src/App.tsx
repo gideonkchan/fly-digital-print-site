@@ -2901,7 +2901,7 @@ const SectionView = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
     default: {
       const Title = ctx.level === 1 ? 'h1' : 'h2';
       return (
-        <section id={section.id} className={band(section)}>
+        <section id={section.id} className={`${band(section)}${ctx.level === 1 ? ' page-intro' : ''}`}>
           <div className="wrap wrap-narrow reveal">
             {section.placeholder && <PlaceholderTag label={ctx.labels.placeholder} />}
             {section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}
