@@ -530,6 +530,8 @@ main > .midas-section:first-child > .promo { padding-top: clamp(1rem, 2.5vw, 1.5
 .page-intro .eyebrow { margin-bottom: .5rem; }
 .page-intro .lead { margin-top: .6rem; font-size: clamp(1rem, 1.4vw, 1.0625rem); }
 .page-intro .actions { margin-top: 1rem; }
+/* Section headings on those pages stay below the smaller page title (product and part headings already use .h3). */
+main:has(.page-intro) h2:not(.h3) { font-size: clamp(1.5rem, 2.8vw, 2.125rem); }
 
 /* Order Now: a small button in the brand's blue (a darker shade of the cyan stripe, so white text stays readable),
    so it stands apart from the red quote and sign-up buttons. */
