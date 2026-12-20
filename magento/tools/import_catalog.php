@@ -20,7 +20,7 @@ foreach ($cats as $c) {
   $cat = $catFactory->create();
   $cat->setName($c['title'])->setParentId($rootId)->setIsActive(true)->setIncludeInMenu(true)
       ->setPosition($pos++)->setUrlKey($c['path'])->setDescription($c['intro']['body'] ?? '')
-      ->setMetaDescription($c['description'] ?? '')->setPath('1/2');
+      ->setMetaDescription($c['description'] ?? '');
   $cat = $catRepo->save($cat);
   $catIds[$c['path']] = $cat->getId();
 }
