@@ -160,6 +160,9 @@ a { color: inherit; }
 .product { display: flex; flex-direction: column; gap: 1.125rem; min-width: 0; }
 .product-photo { aspect-ratio: 4 / 5; border-radius: var(--radius); transition: transform .4s ease; }
 .product:hover .product-photo { transform: translateY(-4px); }
+.product-photo-link { display: block; border-radius: var(--radius); }
+.product-title-link { color: inherit; text-decoration: none; }
+.product-title-link:hover { text-decoration: underline; text-underline-offset: .2em; }
 .product-line { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
 .product p { color: var(--muted); margin-top: .5rem; }
 .price { font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

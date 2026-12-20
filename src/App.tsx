@@ -1240,13 +1240,18 @@ const Products = ({ section, ctx }: { section: Section; ctx: Ctx }) => {
             <article key={item.title} className="product reveal">
               {/* Flag guest_card_no_photo (#3389): no photo shows the card's title, so a tinted panel with its icon keeps the
                   list even. Styled inline, so pages without the flag render byte for byte as before. */}
-              {item.noPhoto
-                ? <div className="product-photo product-no-photo" aria-hidden="true" style={{ display: 'grid', placeItems: 'center', background: 'var(--tint)', color: 'var(--primary)', fontSize: '2.5rem' }}><Icon name={item.icon ?? 'spark'} /></div>
-                : <Photo photo={item.photo ?? item.title} n={i} className="product-photo" label={ctx.labels.photo} small />}
+              {(() => {
+                const photo = item.noPhoto
+                  ? <div className="product-photo product-no-photo" aria-hidden="true" style={{ display: 'grid', placeItems: 'center', background: 'var(--tint)', color: 'var(--primary)', fontSize: '2.5rem' }}><Icon name={item.icon ?? 'spark'} /></div>
+                  : <Photo photo={item.photo ?? item.title} n={i} className="product-photo" label={ctx.labels.photo} small />;
+                // The picture opens the same page as the card's own link. It is a second way in for a mouse or a tap only,
+                // so it stays out of the tab order and screen readers, which already have the card's text link.
+                return item.cta ? <a href={ownHref(item.cta, ctx.href)} className="product-photo-link" tabIndex={-1} aria-hidden="true">{photo}</a> : photo;
+              })()}
               <div className="product-text">
                 <Ex item={item} ctx={ctx} />
                 <div className="product-line">
-                  <Sub>{item.title}</Sub>
+                  <Sub>{item.cta ? <a href={ownHref(item.cta, ctx.href)} className="product-title-link">{item.title}</a> : item.title}</Sub>
                   {item.price && <span className="price">{item.price}</span>}
                 </div>
                 {item.text && <p>{item.text}</p>}
