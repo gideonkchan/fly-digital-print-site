@@ -1,0 +1,43 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$u = fn($p) => $escaper->escapeUrl($block->getUrl('', ['_direct' => $p]));
+?>
+<div class="fdp-footer">
+    <div class="fdp-footer__hours"><div class="fdp-wrap"><?= $escaper->escapeHtml(__('Business Hour: Monday - Friday 8:30AM - 6:00PM (PST) // Closed for Lunch: 12:30PM - 1:30PM (PST)')) ?></div></div>
+    <div class="fdp-wrap">
+        <ul class="fdp-footer__contact">
+            <li><span class="fdp-dot fdp-dot--phone" aria-hidden="true"></span><a href="tel:+16264487000">626.448.7000</a></li>
+            <li><span class="fdp-dot fdp-dot--mail" aria-hidden="true"></span><a href="mailto:support@flydigitalprint.com">support@flydigitalprint.com</a></li>
+            <li><span class="fdp-dot fdp-dot--pin" aria-hidden="true"></span>11400 Ramona Blvd. El Monte, CA 91731</li>
+        </ul>
+        <div class="fdp-footer__cols">
+            <div><h4><?= $escaper->escapeHtml(__("FAQ's")) ?></h4><ul>
+                <li><a href="<?= $u('about-us') ?>">About Us</a></li>
+                <li><a href="<?= $u('terms-and-conditions') ?>">Terms and Conditions</a></li>
+                <li><a href="<?= $u('privacy-policy') ?>">Privacy Policy</a></li>
+                <li><a href="<?= $u('rewards-loyalty') ?>">Rewards &amp; Loyalty</a></li></ul></div>
+            <div><h4><?= $escaper->escapeHtml(__('Resources')) ?></h4><ul>
+                <li><a href="<?= $u('artwork-setup') ?>">Artwork Setup</a></li>
+                <li><a href="<?= $u('artwork-guidelines') ?>">Artwork Guidelines</a></li>
+                <li><a href="<?= $u('faq') ?>">FAQ</a></li>
+                <li><a href="<?= $u('sitemap') ?>">Sitemap</a></li>
+                <li><a href="<?= $u('sample-request') ?>">Sample Request</a></li>
+                <li><a href="<?= $u('career') ?>">Career</a></li></ul></div>
+            <div class="fdp-footer__products"><h4><?= $escaper->escapeHtml(__('Products')) ?></h4><ul>
+                <li><a href="<?= $u('banners.html') ?>">Banners</a></li>
+                <li><a href="<?= $u('3m-products.html') ?>">3M Products</a></li>
+                <li><a href="<?= $u('adhesives.html') ?>">Adhesives</a></li>
+                <li><a href="<?= $u('paper-and-other.html') ?>">Paper &amp; Other</a></li>
+                <li><a href="<?= $u('textiles.html') ?>">Textiles</a></li>
+                <li><a href="<?= $u('rigids.html') ?>">Rigids</a></li>
+                <li><a href="<?= $u('displays-and-prints.html') ?>">Displays+Prints</a></li>
+                <li><a href="<?= $u('hardware-only.html') ?>">Hardware Only</a></li>
+                <li><a href="<?= $u('promotions.html') ?>">Promotions</a></li></ul></div>
+        </div>
+        <div class="fdp-footer__bottom">
+            <p>Copyright &copy; 2014 FlyDigitalPrint.com. All Rights Reserved</p>
+            <p class="fdp-cards" aria-label="<?= $escaper->escapeHtmlAttr(__('We accept')) ?>"><span>MasterCard</span><span>VISA</span><span>AMEX</span><span>DISCOVER</span></p>
+        </div>
+    </div>
+</div>

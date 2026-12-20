@@ -1,0 +1,25 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$session = \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\Customer\Model\Session::class);
+$loggedIn = $session->isLoggedIn();
+$name = $loggedIn ? $session->getCustomer()->getName() : '';
+?>
+<div class="fdp-toplinks">
+    <ul class="fdp-toplinks__links">
+        <li class="fdp-call"><a href="tel:+16264487000"><span class="fdp-icon fdp-icon--phone" aria-hidden="true"></span><?= $escaper->escapeHtml(__('Call: 626.448.7000')) ?></a></li>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account')) ?>"><?= $escaper->escapeHtml(__('My Account')) ?></a></li>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('checkout')) ?>"><?= $escaper->escapeHtml(__('Checkout')) ?></a></li>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('sales/order/history')) ?>"><span class="fdp-icon fdp-icon--tag" aria-hidden="true"></span><?= $escaper->escapeHtml(__('My Orders')) ?></a></li>
+        <?php if ($loggedIn): ?>
+            <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/logout')) ?>"><?= $escaper->escapeHtml(__('Log Out')) ?></a></li>
+        <?php else: ?>
+            <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/login')) ?>"><?= $escaper->escapeHtml(__('Login / Create an account')) ?></a></li>
+        <?php endif; ?>
+    </ul>
+    <p class="fdp-toplinks__who">
+        <?= $escaper->escapeHtml(__('Logged in as:')) ?>
+        <strong><?= $escaper->escapeHtml($loggedIn ? $name : __('Not Logged')) ?></strong>
+        <?php if ($loggedIn): ?> - <?= $escaper->escapeHtml(__('Client ID')) ?> <strong><?= (int)$session->getCustomerId() ?></strong><?php endif; ?>
+    </p>
+</div>
