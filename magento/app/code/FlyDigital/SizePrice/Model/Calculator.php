@@ -2,24 +2,42 @@
 namespace FlyDigital\SizePrice\Model;
 
 /**
- * Price per piece for a product priced by width x height.
+ * Price per piece for a product priced by width x height, as on the current site.
  *
- * area   = width x height / 144 x qty           (square feet on the cart line)
- * billed = max(area, minimum area)
- * unit   = billed x rate x (1 - area step percent / 100) / qty, rounded half up to the cent
+ * area     = width x height / 144 x qty                     (square feet on the cart line)
+ * billed   = max(area, minimum area)
+ * printed  = billed x media rate x (1 - area step percent / 100)
+ * add-ons  = billed x (sum of chosen add-on prices per sq ft)
+ * subtotal = (printed + add-ons) x (1 + sum of chosen percent add-ons / 100)   (Next Day +50%)
+ * line     = subtotal + per-line fees (PDF proof)
+ * unit     = line / qty, rounded half up to the cent
  */
 class Calculator
 {
     public const ATTR_RATES = 'fdp_media_rates';
     public const ATTR_MIN_AREA = 'fdp_min_area';
     public const ATTR_STEPS = 'fdp_area_steps';
-    public const OPT_WIDTH = 'Width (in)';
-    public const OPT_HEIGHT = 'Height (in)';
     public const OPT_MEDIA = 'Media';
 
     public function isSizePriced($product): bool
     {
         return (string)$product->getData(self::ATTR_RATES) !== '';
+    }
+
+    public static function isWidth(string $title): bool
+    {
+        return stripos($title, 'Width') === 0;
+    }
+
+    public static function isHeight(string $title): bool
+    {
+        return stripos($title, 'Height') === 0;
+    }
+
+    /** A fee charged once per cart line, not per square foot (the PDF proof). */
+    public static function isPerLine(string $title): bool
+    {
+        return stripos($title, 'PDF Proof') !== false;
     }
 
     /** @return array<int,array{label:string,rate:float}> */
@@ -40,20 +58,39 @@ class Calculator
         return $steps;
     }
 
-    public function unitPrice(float $width, float $height, float $qty, float $rate, float $minArea, array $steps): float
+    /**
+     * @param float $perSqFt sum of chosen add-ons charged per square foot
+     * @param float $percent sum of chosen percent add-ons
+     * @param float $perLine sum of chosen once-per-line fees
+     * @return array{area:float,billed:float,product:float,options:float,line:float,unit:float}|null
+     */
+    public function quote(float $width, float $height, float $qty, float $rate, float $minArea, array $steps,
+        float $perSqFt = 0.0, float $percent = 0.0, float $perLine = 0.0): ?array
     {
         if ($width <= 0 || $height <= 0 || $qty <= 0 || $rate <= 0) {
-            return 0.0;
+            return null;
         }
         $area = $width * $height / 144 * $qty;
         $billed = max($area, $minArea);
         $pct = 0.0;
-        foreach ($steps as [$sqft, $percent]) {
+        foreach ($steps as [$sqft, $p]) {
             if ($billed >= (float)$sqft) {
-                $pct = (float)$percent;
+                $pct = (float)$p;
                 break;
             }
         }
-        return round($billed * $rate * (1 - $pct / 100) / $qty, 2, PHP_ROUND_HALF_UP);
+        $printed = $billed * $rate * (1 - $pct / 100);
+        $addons = $billed * $perSqFt;
+        $subtotal = ($printed + $addons) * (1 + $percent / 100);
+        $line = $subtotal + $perLine;
+        $unit = round($line / $qty, 2, PHP_ROUND_HALF_UP);
+        return ['area' => $area, 'billed' => $billed, 'product' => $printed, 'options' => $line - $printed,
+            'line' => $unit * $qty, 'unit' => $unit];
+    }
+
+    /** Kept for the earlier tests: media only. */
+    public function unitPrice(float $width, float $height, float $qty, float $rate, float $minArea, array $steps): float
+    {
+        return $this->quote($width, $height, $qty, $rate, $minArea, $steps)['unit'] ?? 0.0;
     }
 }

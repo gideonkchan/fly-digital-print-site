@@ -4,16 +4,12 @@
 if (!$block->isSizePriced()) {
     return;
 }
-// Only one copy per page (the block is placed in two containers so it shows for any product layout).
-static $shown = false;
-if ($shown) {
-    return;
-}
-$shown = true;
 ?>
 <div class="fdp-size-estimate" data-mage-init='{"FlyDigital_SizePrice/js/estimate": <?= $escaper->escapeHtmlAttr($block->getConfigJson()) ?>}'>
-    <p class="fdp-size-estimate__each"><?= $escaper->escapeHtml(__('Price each:')) ?> <strong data-role="each">&mdash;</strong></p>
-    <p class="fdp-size-estimate__line"><?= $escaper->escapeHtml(__('Total for this item:')) ?> <strong data-role="line">&mdash;</strong></p>
-    <p class="fdp-size-estimate__hint" data-role="hint"><?= $escaper->escapeHtml(__('Enter the width and height in inches to see your price.')) ?></p>
+    <p><span><?= $escaper->escapeHtml(__('Total area:')) ?></span><span data-role="area">0ft&sup2;</span></p>
+    <p><span class="price-label"><?= $escaper->escapeHtml(__('Product price:')) ?></span><span data-role="product">$0.00</span></p>
+    <p><span class="price-label"><?= $escaper->escapeHtml(__('Option price:')) ?></span><span data-role="options">$0.00</span></p>
+    <p class="fdp-size-estimate__total"><span class="price-label"><?= $escaper->escapeHtml(__('Total:')) ?></span><span data-role="line">$0.00</span></p>
+    <p><span class="price-label"><?= $escaper->escapeHtml(__('Price each:')) ?></span><span data-role="each">$0.00</span></p>
 </div>
 <style>.catalog-product-view .product-info-price .price-box{display:none}</style>

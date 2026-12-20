@@ -6,7 +6,7 @@ $om->get(Magento\Framework\App\State::class)->setAreaCode('frontend');
 $repo = $om->get(Magento\Catalog\Api\ProductRepositoryInterface::class);
 $calc = new FlyDigital\SizePrice\Model\Calculator();
 $ok = 0; $bad = 0;
-foreach ([['101-1001',36,72,1],['101-1001',12,12,1],['101-1001',24,36,25],['601-1022',18,24,10]] as [$sku,$w,$h,$q]) {
+foreach ([['101-1004',36,72,1],['101-1004',12,12,1],['101-1004',24,36,25],['601-1022',18,24,10]] as [$sku,$w,$h,$q]) {
   $quote = $om->create(Magento\Quote\Model\Quote::class); $quote->setStoreId(1);
   $p = $repo->get($sku, false, 1, true);
   $opts = []; $media = null;

@@ -6,8 +6,8 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
 /**
- * Adds the width x height price to the final price Magento has worked out
- * (base price 0 plus any fixed add-on options), for products that carry media rates.
+ * Works out the final price of a product priced by width x height from the customer's choices
+ * (it replaces Magento's own option sum, since add-ons here are per square foot).
  */
 class ApplySizePrice implements ObserverInterface
 {
@@ -17,52 +17,60 @@ class ApplySizePrice implements ObserverInterface
 
     public function execute(Observer $observer)
     {
-        $product = $observer->getEvent()->getProduct();
+        $this->apply($observer->getEvent()->getProduct(), $observer->getEvent()->getQty());
+    }
+
+    /** Works out and sets the final price; returns it, or null for other products. */
+    public function apply($product, $eventQty = null): ?float
+    {
         if (!$product || !$this->calculator->isSizePriced($product)) {
-            return;
+            return null;
         }
         $buy = $product->getCustomOption('info_buyRequest');
         if (!$buy) {
-            return;
+            return null;
         }
         $request = json_decode((string)$buy->getValue(), true) ?: [];
         $chosen = $request['options'] ?? [];
-        $width = $height = 0.0;
+        $width = $height = $perSqFt = $percent = $perLine = 0.0;
         $mediaIndex = 0;
         foreach ($product->getOptions() ?: [] as $option) {
             $value = $chosen[$option->getId()] ?? null;
-            if ($value === null || $value === '') {
+            if ($value === null || $value === '' || $value === []) {
                 continue;
             }
-            switch ($option->getTitle()) {
-                case Calculator::OPT_WIDTH:
-                    $width = (float)$value;
-                    break;
-                case Calculator::OPT_HEIGHT:
-                    $height = (float)$value;
-                    break;
-                case Calculator::OPT_MEDIA:
-                    $i = 0;
-                    foreach ($option->getValues() ?: [] as $v) {
-                        if ((string)$v->getOptionTypeId() === (string)$value) {
-                            $mediaIndex = $i;
-                        }
-                        $i++;
+            $title = (string)$option->getTitle();
+            if (Calculator::isWidth($title)) {
+                $width = (float)$value;
+                continue;
+            }
+            if (Calculator::isHeight($title)) {
+                $height = (float)$value;
+                continue;
+            }
+            $ids = array_map('strval', (array)$value);
+            $i = 0;
+            foreach ($option->getValues() ?: [] as $v) {
+                if (in_array((string)$v->getOptionTypeId(), $ids, true)) {
+                    if ($title === Calculator::OPT_MEDIA) {
+                        $mediaIndex = $i;
+                    } elseif ($v->getPriceType() === 'percent') {
+                        $percent += (float)$v->getPrice();
+                    } elseif (Calculator::isPerLine($title)) {
+                        $perLine += (float)$v->getPrice();
+                    } else {
+                        $perSqFt += (float)$v->getPrice();
                     }
-                    break;
+                }
+                $i++;
             }
         }
         $rates = $this->calculator->rates($product);
-        $rate = (float)($rates[$mediaIndex]['rate'] ?? 0);
-        $qty = (float)($observer->getEvent()->getQty() ?: ($request['qty'] ?? 1));
-        $unit = $this->calculator->unitPrice(
-            $width,
-            $height,
-            max($qty, 1),
-            $rate,
-            (float)$product->getData(Calculator::ATTR_MIN_AREA),
-            $this->calculator->steps($product)
-        );
-        $product->setFinalPrice((float)$product->getData('final_price') + $unit);
+        $qty = max(1.0, (float)($eventQty ?: ($request['qty'] ?? 1)));
+        $quote = $this->calculator->quote($width, $height, $qty, (float)($rates[$mediaIndex]['rate'] ?? 0),
+            (float)$product->getData(Calculator::ATTR_MIN_AREA), $this->calculator->steps($product),
+            $perSqFt, $percent, $perLine);
+        $product->setFinalPrice($quote['unit'] ?? 0.0);
+        return $quote['unit'] ?? 0.0;
     }
 }

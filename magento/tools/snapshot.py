@@ -1,7 +1,7 @@
 """Save guest pages of the local Magento copy as static files (no scripts) for a private preview page."""
 import os, re, sys, hashlib, urllib.request, urllib.parse
 BASE = 'http://localhost:8080'
-OUT = '/home/user/magento/snapshot'
+OUT = '/home/user/magento/snapshot2'
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 seen = {}
 
@@ -34,8 +34,9 @@ def asset(url, kind=''):
     open(os.path.join(OUT, name), 'wb').write(data)
     return name
 
-def page(path, out, title):
-    html = get(BASE + path).decode('utf-8')
+def page(path, out, title, transform=None, fresh=False):
+    html = (urllib.request.build_opener(urllib.request.ProxyHandler({})).open(BASE + path, timeout=120).read() if fresh else get(BASE + path)).decode('utf-8')
+    if transform: html = transform(html)
     html = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
     html = re.sub(r'<link[^>]+rel="(preload|preconnect|alternate|icon|shortcut icon)"[^>]*>', '', html)
     def css(m):
@@ -59,7 +60,7 @@ def page(path, out, title):
     html = re.sub(r'(<a[^>]+href=")([^"]+)(")', href, html)
     html = html.replace('<head>', '<head>\n<link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,700&display=swap" rel="stylesheet">', 1)
     html = re.sub(r'<title>.*?</title>', '<title>%s</title>\n<meta name="claude:search" content="A static preview of the Fly Digital Print store rebuilt on Magento 2.4.9, shown as a guest sees it. It has the header, the black turnaround notice, the blue category menu, product grids with a login-to-view-pricing button, and the grey footer. Links between the preview pages work; other links do nothing.">' % title, html, count=1, flags=re.S)
-    banner = '<div style="background:#FFF7D6;border-bottom:1px solid #E8D48A;padding:8px 14px;font:13px Verdana,sans-serif;color:#333;text-align:center">Preview of the Magento 2.4.9 copy, as a guest sees it. Pages: <a href="index.html">Home</a> &middot; <a href="banners.html">Banners</a> &middot; <a href="product.html">A banner product</a></div>'
+    banner = '<div style="background:#FFF7D6;border-bottom:1px solid #E8D48A;padding:8px 14px;font:13px Verdana,sans-serif;color:#333;text-align:center">Preview of the Magento 2.4.9 copy, as a guest sees it. Pages: <a href="index.html">Home</a> &middot; <a href="banners.html">Banners</a> &middot; <a href="product.html">A banner product</a> &middot; <a href="login.html">Sign in</a> &middot; <a href="product-signed-in.html">The banner, signed in</a> &middot; <a href="account.html">My Account</a> (signed-in pages use a made-up test customer, with every price shown as $0.00)</div>'
     html = re.sub(r'(<body[^>]*>)', r'\1' + banner, html, count=1)
     open(os.path.join(OUT, out), 'w').write(html)
     print('saved', out, len(html))

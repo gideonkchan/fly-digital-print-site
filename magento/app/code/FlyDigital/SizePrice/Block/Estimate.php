@@ -12,28 +12,36 @@ class Estimate extends View
         return $product && (string)$product->getData(Calculator::ATTR_RATES) !== '';
     }
 
+    public function getMinArea(): float
+    {
+        return (float)$this->getProduct()->getData(Calculator::ATTR_MIN_AREA);
+    }
+
     public function getConfigJson(): string
     {
         $product = $this->getProduct();
         $calc = new Calculator();
-        $ids = ['width' => null, 'height' => null, 'media' => null, 'mediaValues' => []];
+        $options = [];
         foreach ($product->getOptions() ?: [] as $option) {
-            if ($option->getTitle() === Calculator::OPT_WIDTH) {
-                $ids['width'] = (int)$option->getId();
-            } elseif ($option->getTitle() === Calculator::OPT_HEIGHT) {
-                $ids['height'] = (int)$option->getId();
-            } elseif ($option->getTitle() === Calculator::OPT_MEDIA) {
-                $ids['media'] = (int)$option->getId();
-                foreach ($option->getValues() ?: [] as $v) {
-                    $ids['mediaValues'][] = (int)$v->getOptionTypeId();
-                }
+            $title = (string)$option->getTitle();
+            $kind = Calculator::isWidth($title) ? 'width' : (Calculator::isHeight($title) ? 'height'
+                : ($title === Calculator::OPT_MEDIA ? 'media' : (Calculator::isPerLine($title) ? 'line' : 'sqft')));
+            $values = [];
+            $i = 0;
+            foreach ($option->getValues() ?: [] as $v) {
+                $values[(string)$v->getOptionTypeId()] = [
+                    'i' => $i++,
+                    'price' => (float)$v->getPrice(),
+                    'percent' => $v->getPriceType() === 'percent',
+                ];
             }
+            $options[] = ['id' => (int)$option->getId(), 'kind' => $kind, 'values' => $values];
         }
         return json_encode([
             'rates' => array_column($calc->rates($product), 'rate'),
-            'minArea' => (float)$product->getData(Calculator::ATTR_MIN_AREA),
+            'minArea' => $this->getMinArea(),
             'steps' => $calc->steps($product),
-            'options' => $ids,
+            'options' => $options,
         ]);
     }
 }

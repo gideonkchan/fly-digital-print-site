@@ -10,7 +10,7 @@ use Magento\Framework\View\Page\Config as PageConfig;
 /** For guests: no add-to-cart or option form on product pages, and a body class for the grids. */
 class GuestLayout implements ObserverInterface
 {
-    private const PRODUCT_BLOCKS = ['product.info.addtocart', 'product.info.addtocart.additional', 'product.info.options.wrapper', 'product.info.options.wrapper.bottom', 'product.info.mailto', 'fdp.size.estimate', 'fdp.size.estimate.configurable'];
+    private const PRODUCT_BLOCKS = ['product.info.addtocart', 'product.info.addtocart.additional', 'product.info.options.wrapper', 'product.info.options.wrapper.bottom', 'product.info.mailto', 'fdp.size.estimate', 'fdp.size.intro'];
 
     public function __construct(private HttpContext $httpContext, private PageConfig $pageConfig)
     {

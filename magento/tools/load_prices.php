@@ -43,6 +43,7 @@ foreach ($coll as $row) {
       $o->setValues($vals);
       $optRepo->save($o);
     }
+    $om->get(Magento\Framework\App\ResourceConnection::class)->getConnection()->update("catalog_product_entity", ["has_options" => 1, "required_options" => 1], ["sku = ?" => $sku]);
     $size++;
   } elseif (isset($prices[$sku])) {
     if (isset($regular[$sku])) { $p->setPrice((float)$regular[$sku])->setSpecialPrice((float)$prices[$sku]); }

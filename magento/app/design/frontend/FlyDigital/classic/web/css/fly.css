@@ -217,3 +217,69 @@ a:hover, .alink:hover { color: var(--fdp-link); }
 .catalog-product-view .product-info-main > .fdp-product-sku { order: 2; }
 .catalog-product-view .product-info-main > .product-social-links { order: 3; }
 .catalog-product-view .product-info-main > * { order: 4; }
+
+/* Signed-in product form, measured from the current site: 11.9px bold labels, 38px fields with a 2px light border */
+.catalog-product-view .product-options-wrapper { margin: 0; }
+.fdp-dimensions-instructions { color: #A0A0A0; font-size: 13.3px; margin: 0 0 15px; }
+.fdp-min-area { font-size: 14px; margin: 0 0 10px; }
+.product-options-wrapper .fieldset > .field { margin: 0 0 14px; }
+.product-options-wrapper .fieldset > .field > .label { font-family: Verdana, sans-serif; font-size: 11.9px; font-weight: 700; color: var(--fdp-text); margin: 0 0 5px; display: block; }
+.product-options-wrapper .fieldset > .field.required > .label::after { content: none; }
+.product-options-wrapper .fieldset > .field.required > .label::before { content: "*"; color: #EB340A; margin-right: 2px; }
+.product-options-wrapper input[type=text], .product-options-wrapper select, .product-options-wrapper textarea, .box-tocart .input-text.qty {
+    height: 38px; border: 2px solid #E0E0E0; border-radius: 0; padding: 8px 16px; font-size: 14px; color: #555; box-shadow: none; box-sizing: border-box; }
+.product-options-wrapper textarea { height: 120px; }
+.product-options-wrapper select { max-width: 230px; padding: 6px 12px; }
+.product-options-wrapper .fieldset { display: flex; flex-wrap: wrap; column-gap: 30px; }
+.product-options-wrapper .fieldset > .field { flex: 0 0 100%; }
+.product-options-wrapper .fieldset > .field:nth-child(-n+2) { flex: 0 0 138px; }
+.product-options-wrapper .fieldset > .field:nth-child(-n+2) input { width: 138px; }
+.product-options-wrapper .options-list .choice { margin: 0 0 3px; display: flex; align-items: flex-start; gap: 6px; }
+.product-options-wrapper .options-list .choice .label { font-size: 12px; font-weight: 400; }
+.product-options-wrapper .price-notice { font-size: 12px; color: var(--fdp-text); }
+.product-options-wrapper .price-notice .price-wrapper, .product-options-wrapper .price-notice .price { font-weight: 400; }
+.fdp-size-estimate { background: transparent; padding: 0; margin: 4px 0 12px; font-size: 14px; }
+.fdp-size-estimate p { margin: 0 0 4px; }
+.fdp-size-estimate p > span:first-child { margin-right: 2px; }
+.fdp-size-estimate__total { color: var(--fdp-blue); font-weight: 700; }
+.box-tocart { display: block; margin: 0; }
+.box-tocart .fieldset { display: block; }
+.box-tocart .field.qty { display: block; padding: 0; margin: 0 0 15px; width: 100%; }
+.box-tocart .field.qty .label { font-size: 14px; font-weight: 700; margin: 0 0 5px; display: block; }
+.box-tocart .field.qty .label span::after { content: ":"; }
+.box-tocart .input-text.qty { width: 100%; text-align: left; }
+.box-tocart .actions { display: block; width: 100%; padding: 0; }
+.box-tocart .action.tocart { width: 100%; height: 38px; font-size: 14px; line-height: 20px; padding: 8px 16px; }
+.box-tocart .action.tocart span { text-transform: none; }
+
+/* Signed-in header: count badge on My Cart */
+.fdp-cart-count:not(:empty) { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; background: var(--fdp-red); color: #fff; font-size: 10px; text-align: center; padding: 0 3px; margin-left: 2px; }
+
+/* Cart page: one column, table with a light header row */
+.checkout-cart-index .page-title-wrapper .page-title { margin-top: 10px; }
+.cart.table-wrapper .cart thead th { font-family: Montserrat, Verdana, sans-serif; font-size: 13px; font-weight: 700; border-bottom: 1px solid #E5E5E5; background: #fff; }
+.cart.table-wrapper .product-item-name a { color: var(--fdp-link); font-size: 12px; }
+.cart-summary { background: #F2F2F2; padding: 10px 15px 25px; }
+.cart-summary > .title { display: none; }
+.checkout-methods-items .action.primary.checkout { font-size: 14px; padding: 8px 16px; line-height: 20px; height: auto; border-radius: 4px; }
+
+/* My Account: right sidebar with a navy title bar */
+.account .sidebar-main .block-collapsible-nav { border: 1px solid var(--fdp-panel); border-radius: 4px; background: #fff; }
+.account .block-collapsible-nav .title { background: var(--fdp-navy); color: #fff; padding: 10px 15px; border-radius: 3px 3px 0 0; }
+.account .block-collapsible-nav .title strong { color: #fff; font-family: Montserrat, Verdana, sans-serif; font-size: 14px; font-weight: 500; }
+.account .block-collapsible-nav .content { background: #fff; padding: 8px 0; }
+.account .block-collapsible-nav .item a, .account .block-collapsible-nav .item > strong { color: var(--fdp-navy); font-size: 12px; padding: 4px 15px; border-left: 0; }
+.account .block-collapsible-nav .item.current > strong, .account .block-collapsible-nav .item.current a { font-weight: 700; border: 0; color: var(--fdp-text); }
+.account .page-title-wrapper .page-title { font-size: 25px; }
+.account .block .block-title { background: var(--fdp-panel); padding: 10px 15px; border: 0; margin: 0 0 10px; }
+.account .block .block-title > strong { font-family: Montserrat, Verdana, sans-serif; font-size: 14px; font-weight: 500; }
+.account .block .block-content { padding: 0 15px; font-size: 12px; }
+.page-layout-2columns-left.account .column.main { float: left; width: 75%; padding-right: 15px; padding-left: 0; order: 1; }
+.page-layout-2columns-left.account .sidebar-main { float: right; width: 25%; padding-left: 15px; padding-right: 0; order: 2; }
+.page-layout-2columns-left.account .sidebar-additional { float: right; width: 25%; padding-left: 15px; clear: right; }
+
+/* Sign-in page: New Customers on the left, Registered Customers on the right */
+.customer-account-login .login-container { display: flex; flex-direction: row-reverse; gap: 30px; }
+.customer-account-login .login-container .block { width: 50%; float: none; }
+.customer-account-login .block .block-title strong { font-family: Montserrat, Verdana, sans-serif; font-size: 20px; font-weight: 400; }
+.customer-account-login .page-title-wrapper .page-title { font-size: 25px; font-weight: 500; }
