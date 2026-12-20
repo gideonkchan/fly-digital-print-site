@@ -1,28 +1,14 @@
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="logo">
-            <arguments>
-                <argument name="logo_file" xsi:type="string">images/logo.png</argument>
-                <argument name="logo_width" xsi:type="number">200</argument>
-                <argument name="logo_height" xsi:type="number">96</argument>
-                <argument name="logo_alt" xsi:type="string">Fly Digital Print</argument>
-            </arguments>
-        </referenceBlock>
-        <!-- Top line of links, as on the current site -->
-        <referenceContainer name="header.panel">
-            <block class="Magento\Framework\View\Element\Template" name="fdp.toplinks" template="Magento_Theme::html/fdp-toplinks.phtml" before="-"/>
+        <!-- One header block with the current site's own layout, in place of Luma's panel and header rows -->
+        <referenceContainer name="header.container">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.header" template="Magento_Theme::html/fdp-header.phtml" before="-"/>
         </referenceContainer>
-        <referenceBlock name="top.links" remove="true"/>
-        <referenceBlock name="header.links" remove="true"/>
+        <referenceContainer name="header.panel.wrapper" remove="true"/>
+        <referenceContainer name="header-wrapper" remove="true"/>
         <referenceBlock name="skip_to_content" remove="true"/>
-        <referenceBlock name="store_language" remove="true"/>
-        <referenceBlock name="currency" remove="true"/>
-        <referenceContainer name="header-wrapper">
-            <block class="Magento\Framework\View\Element\Template" name="fdp.tagline" template="Magento_Theme::html/fdp-tagline.phtml" after="logo"/>
-            <block class="Magento\Framework\View\Element\Template" name="fdp.homelinks" template="Magento_Theme::html/fdp-homelinks.phtml" after="top.search"/>
-        </referenceContainer>
-        <!-- Black turnaround and artwork notice under the header -->
+        <!-- Black turnaround and artwork notice, then the blue menu -->
         <referenceContainer name="page.top">
             <block class="Magento\Cms\Block\Block" name="fdp.notice" before="-">
                 <arguments>
@@ -33,15 +19,18 @@
         <referenceContainer name="footer-container">
             <block class="Magento\Framework\View\Element\Template" name="fdp.footer" template="Magento_Theme::html/fdp-footer.phtml" before="-"/>
         </referenceContainer>
+        <referenceContainer name="sidebar.additional">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.sidebar.cart" template="Magento_Theme::html/fdp-sidebar-cart.phtml" before="-"/>
+        </referenceContainer>
         <referenceBlock name="footer_links" remove="true"/>
         <referenceBlock name="form.subscribe" remove="true"/>
         <referenceBlock name="report.bugs" remove="true"/>
         <referenceBlock name="copyright" remove="true"/>
         <referenceBlock name="store_switcher" remove="true"/>
-        <referenceBlock name="wish-list-link" remove="true"/>
-        <referenceBlock name="catalog.compare.link" remove="true"/>
         <referenceBlock name="catalog.compare.sidebar" remove="true"/>
         <referenceBlock name="sale.reorder.sidebar" remove="true"/>
         <referenceBlock name="wishlist_sidebar" remove="true"/>
+        <referenceBlock name="paypal.partner.right.logo" remove="true"/>
+        <referenceBlock name="bml.right.logo" remove="true"/>
     </body>
 </page>
