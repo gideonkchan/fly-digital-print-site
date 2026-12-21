@@ -22,4 +22,5 @@ services:
       - ./:/kit:ro
       - ../app:/fdp-app:ro
       - ./private/work:/work
+      - ./private/m1.sql:/m1.sql:ro   # run.sh imports it from here
     command: ["bash", "/kit/run.sh"]

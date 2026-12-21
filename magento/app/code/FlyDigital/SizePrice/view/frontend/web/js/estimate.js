@@ -11,8 +11,8 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
             if (billed >= steps[i][0]) { pct = steps[i][1]; break; }
         }
         var printed = billed * rate * (1 - pct / 100);
-        var line = (printed + billed * perSqFt) * (1 + percent / 100) + perLine;
-        var unit = Math.round((line / qty + perPiece + Number.EPSILON) * 100) / 100;
+        var line = (printed + billed * perSqFt + perLine + perPiece * qty) * (1 + percent / 100);
+        var unit = Math.round((line / qty + Number.EPSILON) * 100) / 100;
         return {area: area, product: printed, options: unit * qty - printed, line: unit * qty, unit: unit};
     }
 
