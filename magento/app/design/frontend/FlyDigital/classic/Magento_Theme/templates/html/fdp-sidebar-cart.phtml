@@ -1,0 +1,25 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="block fdp-block-cart">
+    <div class="block-title"><strong><span><?= $escaper->escapeHtml(__('My Cart')) ?></span></strong></div>
+    <div class="block-content">
+        <p class="fdp-block-cart__empty" data-fdp-cart-empty><?= $escaper->escapeHtml(__('You have no items in your shopping cart.')) ?></p>
+        <p class="fdp-block-cart__full" data-fdp-cart-full hidden><a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart')) ?>"></a></p>
+    </div>
+</div>
+<script>
+(function () {
+    try {
+        var data = JSON.parse(localStorage.getItem('mage-cache-storage') || '{}');
+        var n = data.cart && data.cart.summary_count;
+        if (n) {
+            document.querySelector('[data-fdp-cart-empty]').hidden = true;
+            var full = document.querySelector('[data-fdp-cart-full]');
+            full.hidden = false;
+            full.querySelector('a').textContent = 'There ' + (n == 1 ? 'is 1 item' : 'are ' + n + ' items') + ' in your cart.';
+        }
+    } catch (e) {}
+}());
+</script>

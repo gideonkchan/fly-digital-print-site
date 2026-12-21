@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- One header block with the current site's own layout, in place of Luma's panel and header rows -->
+        <referenceContainer name="header.container">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.header" template="Magento_Theme::html/fdp-header.phtml" before="-"/>
+        </referenceContainer>
+        <referenceContainer name="header.panel.wrapper" remove="true"/>
+        <referenceContainer name="header-wrapper" remove="true"/>
+        <referenceBlock name="skip_to_content" remove="true"/>
+        <!-- Black turnaround and artwork notice, then the blue menu -->
+        <referenceContainer name="page.top">
+            <block class="Magento\Cms\Block\Block" name="fdp.notice" before="-">
+                <arguments>
+                    <argument name="block_id" xsi:type="string">fdp-notice</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="footer-container">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.footer" template="Magento_Theme::html/fdp-footer.phtml" before="-"/>
+        </referenceContainer>
+        <referenceContainer name="sidebar.additional">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.sidebar.cart" template="Magento_Theme::html/fdp-sidebar-cart.phtml" before="-"/>
+        </referenceContainer>
+        <referenceBlock name="footer_links" remove="true"/>
+        <referenceBlock name="form.subscribe" remove="true"/>
+        <referenceBlock name="report.bugs" remove="true"/>
+        <referenceBlock name="copyright" remove="true"/>
+        <referenceBlock name="store_switcher" remove="true"/>
+        <referenceBlock name="catalog.compare.sidebar" remove="true"/>
+        <referenceBlock name="sale.reorder.sidebar" remove="true"/>
+        <referenceBlock name="wishlist_sidebar" remove="true"/>
+        <referenceBlock name="paypal.partner.right.logo" remove="true"/>
+        <referenceBlock name="bml.right.logo" remove="true"/>
+    </body>
+</page>

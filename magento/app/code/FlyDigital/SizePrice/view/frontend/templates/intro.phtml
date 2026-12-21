@@ -1,0 +1,12 @@
+<?php
+/** @var \FlyDigital\SizePrice\Block\Estimate $block */
+/** @var \Magento\Framework\Escaper $escaper */
+if (!$block->isSizePriced()) {
+    return;
+}
+$min = $block->getMinArea();
+?>
+<p class="fdp-dimensions-instructions"><?= $escaper->escapeHtml(__('Please enter dimensions in Inches')) ?></p>
+<?php if ($min > 0): ?>
+<p class="fdp-min-area"><?= $escaper->escapeHtml(__('Minimum invoiced for total area selected : %1ft²', rtrim(rtrim(number_format($min, 2, '.', ''), '0'), '.'))) ?></p>
+<?php endif; ?>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="layout_generate_blocks_after">
+        <observer name="fdp_guest_layout" instance="FlyDigital\Storefront\Observer\GuestLayout"/>
+    </event>
+    <event name="controller_action_predispatch_checkout_cart_add">
+        <observer name="fdp_guest_cart_guard" instance="FlyDigital\Storefront\Observer\GuestCartGuard"/>
+    </event>
+</config>

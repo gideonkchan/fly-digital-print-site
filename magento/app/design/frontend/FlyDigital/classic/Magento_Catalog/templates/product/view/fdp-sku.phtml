@@ -1,0 +1,7 @@
+<?php
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$sku = (string)$block->getProduct()->getSku();
+if (str_starts_with($sku, 'NOSKU-')) { return; }
+?>
+<p class="fdp-product-sku"><?= $escaper->escapeHtml($sku) ?></p>
