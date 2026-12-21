@@ -11,7 +11,9 @@ php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && php
 export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1
 
 step "2/8 Load the Magento 1 export into its own database (read-only copy)"
-until mysqladmin -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent; do sleep 2; done
+# The database here has no TLS; newer MariaDB clients insist on it unless told not to.
+printf '[client]\nskip-ssl\n' > /root/.my.cnf
+for i in $(seq 1 60); do mysqladmin -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent && break; [ "$i" = 60 ] && { echo "The database did not answer: stopping"; exit 1; }; sleep 2; done
 mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento1"
 if [ "$(mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")" = "0" ]; then
   mysql -h"$DB_HOST" -uroot -p"$DB_PASS" magento1 < /m1.sql
