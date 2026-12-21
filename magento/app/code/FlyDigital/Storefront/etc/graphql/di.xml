@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Quote\Api\GuestCartManagementInterface">
+        <plugin name="fdp_no_guest_cart" type="FlyDigital\Storefront\Plugin\NoGuestCart"/>
+    </type>
+    <type name="Magento\QuoteGraphQl\Model\Cart\CreateEmptyCartForGuest">
+        <plugin name="fdp_no_guest_cart_gql" type="FlyDigital\Storefront\Plugin\NoGuestCart"/>
+    </type>
+</config>

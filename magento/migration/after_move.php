@@ -7,7 +7,7 @@
 $db = new PDO("mysql:host=$host;dbname=" . (getenv('DB_NAME') ?: 'magento2') . ";charset=utf8", getenv('DB_USER') ?: 'root', $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $attr = fn($code) => $db->query("SELECT attribute_id FROM eav_attribute WHERE entity_type_id=4 AND attribute_code=" . $db->quote($code))->fetchColumn();
 $ratesAttr = $attr('fdp_media_rates'); $minAttr = $attr('fdp_min_area');
-if (!$ratesAttr || !$minAttr) { exit("Our pricing add-on's fields are missing: run setup:upgrade first\n"); }
+if (!$ratesAttr || !$minAttr) { fwrite(STDERR, "Our pricing add-on's fields are missing: run setup:upgrade first\n"); exit(1); }
 
 // The Magento 1 add-on's minimum-area field: the first product attribute whose code mentions min and area or sqft.
 $minSource = getenv('MIN_AREA_ATTRIBUTE') ?: $db->query("SELECT attribute_code FROM eav_attribute WHERE entity_type_id=4 AND attribute_code REGEXP 'min.*(area|sqft|ft)' AND attribute_code<>'fdp_min_area' LIMIT 1")->fetchColumn();
@@ -20,11 +20,12 @@ foreach ($media as $m) {
     $vals = $db->query("SELECT v.option_type_id, tt.title, p.price FROM catalog_product_option_type_value v JOIN catalog_product_option_type_title tt ON tt.option_type_id=v.option_type_id AND tt.store_id=0 LEFT JOIN catalog_product_option_type_price p ON p.option_type_id=v.option_type_id AND p.store_id=0 WHERE v.option_id={$m['option_id']} ORDER BY v.sort_order, v.option_type_id")->fetchAll(PDO::FETCH_ASSOC);
     $rates = [];
     foreach ($vals as $v) {
-        $rates[] = ['label' => trim(preg_replace('/\s*\(\$[\d.]+\/ft²\)\s*$/u', '', $v['title'])), 'rate' => (float)$v['price']];
+        $rates[] = ['id' => (int)$v['option_type_id'], 'label' => trim(preg_replace('/\s*\(\$[\d.]+\/ft²\)\s*$/u', '', $v['title'])), 'rate' => (float)$v['price']];
     }
     if (!array_filter($rates, fn($r) => $r['rate'] > 0)) {
         continue; // already set up (no rate left in the option prices): a second run leaves it alone
     }
+    $db->beginTransaction();
     foreach ($vals as $v) {
         $db->exec("UPDATE catalog_product_option_type_price SET price=0, price_type='fixed' WHERE option_type_id={$v['option_type_id']}");
     }
@@ -37,12 +38,13 @@ foreach ($media as $m) {
             $db->prepare("INSERT INTO catalog_product_entity_decimal (attribute_id, store_id, entity_id, value) VALUES (?,0,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)")->execute([$minAttr, $m['product_id'], (float)$min]);
         }
     }
+    $db->commit();
     $sized++;
 }
 $ids = implode(',', $done) ?: '0';
 // Add-ons on those products: Magento 1 "fixed" (non-zero, not Media) becomes per piece first,
 // then "area" becomes our per-sq-ft (fixed with no marker).
-$piece = $db->exec("UPDATE catalog_product_option_type_value v JOIN catalog_product_option_type_price p ON p.option_type_id=v.option_type_id AND p.store_id=0 JOIN catalog_product_option o ON o.option_id=v.option_id JOIN catalog_product_option_title t ON t.option_id=o.option_id AND t.store_id=0 SET v.sku='fdp:piece' WHERE o.product_id IN ($ids) AND p.price_type='fixed' AND p.price>0 AND TRIM(LEADING '*' FROM t.title)<>'Media' AND (v.sku IS NULL OR v.sku='')");
+$piece = $db->exec("UPDATE catalog_product_option_type_value v JOIN catalog_product_option_type_price p ON p.option_type_id=v.option_type_id AND p.store_id=0 JOIN catalog_product_option o ON o.option_id=v.option_id JOIN catalog_product_option_title t ON t.option_id=o.option_id AND t.store_id=0 SET v.sku='fdp:piece' WHERE o.product_id IN ($ids) AND p.price_type='fixed' AND p.price>0 AND TRIM(LEADING '*' FROM t.title)<>'Media' AND t.title NOT LIKE '%Proof%' AND NOT EXISTS (SELECT 1 FROM catalog_product_option_type_title vt WHERE vt.option_type_id=v.option_type_id AND vt.store_id=0 AND vt.title LIKE '%Fee added at Cart%') AND (v.sku IS NULL OR v.sku='')");
 $area = $db->exec("UPDATE catalog_product_option_type_price p JOIN catalog_product_option_type_value v ON v.option_type_id=p.option_type_id JOIN catalog_product_option o ON o.option_id=v.option_id SET p.price_type='fixed' WHERE o.product_id IN ($ids) AND p.price_type='area'");
 $area += $db->exec("UPDATE catalog_product_option_price p JOIN catalog_product_option o ON o.option_id=p.option_id SET p.price_type='fixed' WHERE o.product_id IN ($ids) AND p.price_type='area'");
 // PDF proof: the fee is in the label; charge it once per cart line.

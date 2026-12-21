@@ -1,9 +1,7 @@
 <?php
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Magento\Framework\Escaper $escaper */
-$om = \Magento\Framework\App\ObjectManager::getInstance();
-$session = $om->get(\Magento\Customer\Model\Session::class);
-$loggedIn = $session->isLoggedIn();
+// Cached pages are the same for everyone, so who is signed in comes from Magento's private customer data in the browser.
 $logo = $block->getViewFileUrl('images/logo.png');
 ?>
 <header class="fdp-header">
@@ -19,15 +17,12 @@ $logo = $block->getViewFileUrl('images/logo.png');
                     <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account')) ?>"><?= $escaper->escapeHtml(__('My Account')) ?></a></li>
                     <li><a href="<?= $escaper->escapeUrl($block->getUrl('checkout')) ?>"><?= $escaper->escapeHtml(__('Checkout')) ?></a></li>
                     <li><a href="<?= $escaper->escapeUrl($block->getUrl('sales/order/history')) ?>"><span class="fdp-i fdp-i--tag" aria-hidden="true"></span><?= $escaper->escapeHtml(__('My Orders')) ?></a></li>
-                    <?php if ($loggedIn): ?>
-                    <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/logout')) ?>"><?= $escaper->escapeHtml(__('Log Out')) ?></a></li>
-                    <?php else: ?>
-                    <li><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/login')) ?>"><?= $escaper->escapeHtml(__('Login / Create an account')) ?></a></li>
-                    <?php endif; ?>
+                    <li data-fdp-signed-in hidden><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/logout')) ?>"><?= $escaper->escapeHtml(__('Log Out')) ?></a></li>
+                    <li data-fdp-signed-out><a href="<?= $escaper->escapeUrl($block->getUrl('customer/account/login')) ?>"><?= $escaper->escapeHtml(__('Login / Create an account')) ?></a></li>
                 </ul>
             </div>
             <div class="fdp-header__who">
-                <p class="fdp-customer-info"><span><?= $escaper->escapeHtml(__('Logged in as:')) ?></span> <strong><?= $escaper->escapeHtml($loggedIn ? $session->getCustomer()->getName() : __('Not Logged')) ?></strong> <span><?= $escaper->escapeHtml(__('- Client ID')) ?></span> <strong><?= $loggedIn ? (int)$session->getCustomerId() : $escaper->escapeHtml(__('None')) ?></strong></p>
+                <p class="fdp-customer-info"><span><?= $escaper->escapeHtml(__('Logged in as:')) ?></span> <strong data-fdp-name><?= $escaper->escapeHtml(__('Not Logged')) ?></strong> <span><?= $escaper->escapeHtml(__('- Client ID')) ?></span> <strong data-fdp-client-id><?= $escaper->escapeHtml(__('None')) ?></strong></p>
             </div>
             <div class="fdp-header__foot">
                 <form class="fdp-search" action="<?= $escaper->escapeUrl($block->getUrl('catalogsearch/result')) ?>" method="get">
@@ -43,12 +38,4 @@ $logo = $block->getViewFileUrl('images/logo.png');
         </div>
     </div>
 </header>
-<script>
-(function () {
-    try {
-        var data = JSON.parse(localStorage.getItem('mage-cache-storage') || '{}');
-        var n = data.cart && data.cart.summary_count;
-        if (n) { document.querySelectorAll('[data-fdp-cart-count]').forEach(function (el) { el.textContent = '(' + n + ')'; }); }
-    } catch (e) {}
-}());
-</script>
+<script type="text/x-magento-init">{"*": {"Magento_Theme/js/fdp-header": {}}}</script>

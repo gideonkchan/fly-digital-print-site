@@ -4,6 +4,7 @@ namespace FlyDigital\SizePrice\Observer;
 use FlyDigital\SizePrice\Model\Calculator;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
+use Magento\Framework\Exception\LocalizedException;
 
 /**
  * Works out the final price of a product priced by width x height from the customer's choices
@@ -34,6 +35,7 @@ class ApplySizePrice implements ObserverInterface
         $chosen = $request['options'] ?? [];
         $width = $height = $perSqFt = $percent = $perLine = $perPiece = 0.0;
         $mediaIndex = 0;
+        $mediaId = null;
         foreach ($product->getOptions() ?: [] as $option) {
             $value = $chosen[$option->getId()] ?? null;
             if ($value === null || $value === '' || $value === []) {
@@ -54,12 +56,13 @@ class ApplySizePrice implements ObserverInterface
                 if (in_array((string)$v->getOptionTypeId(), $ids, true)) {
                     if ($title === Calculator::OPT_MEDIA) {
                         $mediaIndex = $i;
+                        $mediaId = (string)$v->getOptionTypeId();
                     } elseif ($v->getPriceType() === 'percent') {
                         $percent += (float)$v->getPrice();
+                    } elseif (Calculator::isPerLine($title, (string)$v->getTitle())) {
+                        $perLine += (float)$v->getPrice();
                     } elseif ((string)$v->getSku() === Calculator::PER_PIECE_SKU) {
                         $perPiece += (float)$v->getPrice();
-                    } elseif (Calculator::isPerLine($title)) {
-                        $perLine += (float)$v->getPrice();
                     } else {
                         $perSqFt += (float)$v->getPrice();
                     }
@@ -67,12 +70,15 @@ class ApplySizePrice implements ObserverInterface
                 $i++;
             }
         }
-        $rates = $this->calculator->rates($product);
         $qty = max(1.0, (float)($eventQty ?: ($request['qty'] ?? 1)));
-        $quote = $this->calculator->quote($width, $height, $qty, (float)($rates[$mediaIndex]['rate'] ?? 0),
+        $quote = $this->calculator->quote($width, $height, $qty, $this->calculator->rateFor($product, $mediaId, $mediaIndex),
             (float)$product->getData(Calculator::ATTR_MIN_AREA), $this->calculator->steps($product),
             $perSqFt, $percent, $perLine, $perPiece);
-        $product->setFinalPrice($quote['unit'] ?? 0.0);
-        return $quote['unit'] ?? 0.0;
+        if ($quote === null || $quote['unit'] <= 0) {
+            // Never sell a size-priced item at 0: a size or a rate is missing or not a number.
+            throw new LocalizedException(__('Please enter the width and height in inches and choose the media.'));
+        }
+        $product->setFinalPrice($quote['unit']);
+        return $quote['unit'];
     }
 }

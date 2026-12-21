@@ -42,10 +42,12 @@ CFG=vendor/magento/data-migration-tool/etc/opensource-to-opensource/fdp-config.x
 php bin/magento migrate:settings -r "$CFG" || true
 php /kit/add_ignores.php vendor/magento/data-migration-tool var/migration.log
 php bin/magento migrate:settings -r "$CFG"
+moved=0
 for i in 1 2 3; do
-  php bin/magento migrate:data -r "$CFG" && break
+  if php bin/magento migrate:data -r "$CFG"; then moved=1; break; fi
   php /kit/add_ignores.php vendor/magento/data-migration-tool var/migration.log
 done
+[ "$moved" = 1 ] || { echo "The data move failed three times: stopping. Send Claude the last lines above (no customer data is printed)."; exit 1; }
 
 step "6/8 Custom-size settings into our pricing add-on"
 php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront >/dev/null && php bin/magento setup:upgrade >/dev/null
@@ -55,7 +57,7 @@ step "7/8 Upgrade to 2.4.9"
 cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.com/magento/magento2.git m249
 cd m249 && composer install -q --no-dev --ignore-platform-req=ext-redis
 composer require -q --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
-mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php app/etc/env.php
+mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
 php bin/magento setup:upgrade >/dev/null && php bin/magento indexer:reindex >/dev/null
 echo "Upgraded to $(php bin/magento --version)"
 

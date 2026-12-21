@@ -6,4 +6,7 @@
     <type name="Magento\Catalog\Block\Product\ListProduct">
         <plugin name="fdp_item_number" type="FlyDigital\Storefront\Plugin\ItemNumber"/>
     </type>
+    <type name="Magento\Customer\CustomerData\Customer">
+        <plugin name="fdp_client_id" type="FlyDigital\Storefront\Plugin\CustomerSectionId"/>
+    </type>
 </config>

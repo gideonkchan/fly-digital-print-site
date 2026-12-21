@@ -39,9 +39,26 @@ class Calculator
     }
 
     /** A fee charged once per cart line, not per square foot (the PDF proof). */
-    public static function isPerLine(string $title): bool
+    public static function isPerLine(string $title, string $valueTitle = ''): bool
     {
-        return stripos($title, 'PDF Proof') !== false;
+        return stripos($title, 'Proof') !== false || stripos($valueTitle, 'Fee added at Cart') !== false;
+    }
+
+    /**
+     * The rate of the chosen Media value: by its option value id where the rates carry ids
+     * (set by the move from Magento 1), otherwise by its position.
+     */
+    public function rateFor($product, ?string $valueId, int $index): float
+    {
+        $rates = $this->rates($product);
+        if ($valueId !== null) {
+            foreach ($rates as $r) {
+                if (isset($r['id']) && (string)$r['id'] === $valueId) {
+                    return (float)$r['rate'];
+                }
+            }
+        }
+        return (float)($rates[$index]['rate'] ?? 0);
     }
 
     /** @return array<int,array{label:string,rate:float}> */

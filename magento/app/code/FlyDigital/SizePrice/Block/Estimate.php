@@ -25,7 +25,7 @@ class Estimate extends View
         foreach ($product->getOptions() ?: [] as $option) {
             $title = ltrim((string)$option->getTitle(), '*');
             $kind = Calculator::isWidth($title) ? 'width' : (Calculator::isHeight($title) ? 'height'
-                : ($title === Calculator::OPT_MEDIA ? 'media' : (Calculator::isPerLine($title) ? 'line' : 'sqft')));
+                : ($title === Calculator::OPT_MEDIA ? 'media' : 'addon'));
             $values = [];
             $i = 0;
             foreach ($option->getValues() ?: [] as $v) {
@@ -33,13 +33,22 @@ class Estimate extends View
                     'i' => $i++,
                     'price' => (float)$v->getPrice(),
                     'percent' => $v->getPriceType() === 'percent',
+                    'line' => Calculator::isPerLine($title, (string)$v->getTitle()),
                     'piece' => (string)$v->getSku() === Calculator::PER_PIECE_SKU,
                 ];
             }
             $options[] = ['id' => (int)$option->getId(), 'kind' => $kind, 'values' => $values];
         }
+        $rates = $calc->rates($product);
+        $byId = [];
+        foreach ($rates as $r) {
+            if (isset($r['id'])) {
+                $byId[(string)$r['id']] = (float)$r['rate'];
+            }
+        }
         return json_encode([
-            'rates' => array_column($calc->rates($product), 'rate'),
+            'rates' => array_column($rates, 'rate'),
+            'ratesById' => (object)$byId,
             'minArea' => $this->getMinArea(),
             'steps' => $calc->steps($product),
             'options' => $options,
