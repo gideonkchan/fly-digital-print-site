@@ -14,7 +14,7 @@ foreach ([['101-1004',36,72,1],['101-1004',12,12,1],['101-1004',24,36,25],['601-
   $item = $quote->addProduct($p, new Magento\Framework\DataObject(['qty'=>$q,'options'=>$opts]));
   if (is_string($item)) { echo "$sku error: $item\n"; continue; }
   $quote->collectTotals();
-  $expect = $calc->unitPrice($w,$h,$q,$calc->rates($p)[0]['rate'],(float)$p->getData('fdp_min_area'),[]);
+  $expect = $calc->quote($w,$h,$q,$calc->rates($p)[0]['rate'],(float)$p->getData('fdp_min_area'),[],0,0,0,0,$om->get(FlyDigital\SizePrice\Model\OrderRules::class)->get())['unit'];
   $got = round((float)$item->getPrice(),2);
   echo "$sku {$w}x{$h} qty $q: cart price ".($got==$expect?'MATCHES':'DIFFERS')." the formula\n";
 }

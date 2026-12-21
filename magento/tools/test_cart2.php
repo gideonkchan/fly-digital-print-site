@@ -30,7 +30,7 @@ foreach ([[36, 72, 1, 'Hemmed Edges', '2” | Sewn | Top Only', true, false], [2
   $item = $quote->addProduct($p, new Magento\Framework\DataObject(['qty' => $q, 'options' => $opts]));
   if (is_string($item)) { echo "error: $item\n"; continue; }
   $quote->collectTotals();
-  $exp = $calc->quote($w, $h, $q, $calc->rates($p)[0]['rate'], (float)$p->getData('fdp_min_area'), [], $sqft, $pct, $line)['unit'];
+  $exp = $calc->quote($w, $h, $q, $calc->rates($p)[0]['rate'], (float)$p->getData('fdp_min_area'), [], $sqft, $pct, $line, 0, $om->get(FlyDigital\SizePrice\Model\OrderRules::class)->get())['unit'];
   $got = round((float)$item->getPrice(), 2);
   echo "{$w}x{$h} qty $q ($fin, $pocket" . ($proof ? ', proof' : '') . ($nextDay ? ', next day' : '') . "): cart " . ($got == $exp && $got > 0 ? 'MATCHES' : 'DIFFERS') . "\n";
 }

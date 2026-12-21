@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <fdp_sizeprice>
+            <!-- The amounts are set in the admin; until then no discount and no fee apply. -->
+            <order>
+                <bulk_qty>6</bulk_qty>
+                <bulk_percent>0</bulk_percent>
+                <cut_over>50</cut_over>
+                <cut_every>50</cut_every>
+                <cut_fee>0</cut_fee>
+            </order>
+        </fdp_sizeprice>
+    </default>
+</config>

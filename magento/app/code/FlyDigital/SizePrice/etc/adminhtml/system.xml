@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="fdp_sizeprice" translate="label" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Size Pricing</label>
+            <tab>catalog</tab>
+            <resource>FlyDigital_SizePrice::config</resource>
+            <group id="order" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Order rules for items priced by width and height</label>
+                <field id="bulk_qty" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Pieces for the quantity discount</label>
+                    <comment>The discount applies when a cart line has at least this many pieces.</comment>
+                    <validate>validate-zero-or-greater validate-digits</validate>
+                </field>
+                <field id="bulk_percent" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Quantity discount (percent off each piece)</label>
+                    <validate>validate-zero-or-greater validate-number</validate>
+                </field>
+                <field id="cut_over" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cutting fee starts above this many pieces</label>
+                    <validate>validate-zero-or-greater validate-digits</validate>
+                </field>
+                <field id="cut_every" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cutting fee is charged for every started block of this many pieces</label>
+                    <validate>validate-zero-or-greater validate-digits</validate>
+                </field>
+                <field id="cut_fee" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cutting fee per block ($)</label>
+                    <comment>Added after the quantity discount, so it is never discounted.</comment>
+                    <validate>validate-zero-or-greater validate-number</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

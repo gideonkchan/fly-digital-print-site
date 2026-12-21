@@ -8,9 +8,11 @@ namespace FlyDigital\SizePrice\Model;
  * billed   = max(area, minimum area)
  * printed  = billed x media rate x (1 - area step percent / 100)
  * add-ons  = billed x (sum of chosen add-on prices per sq ft)
- * subtotal = (printed + add-ons) x (1 + sum of chosen percent add-ons / 100)   (Next Day +50%)
- * line     = subtotal + per-line fees (PDF proof)
- * unit     = line / qty + per-piece add-ons, rounded half up to the cent
+ * line     = (printed + add-ons + per-line fees (PDF proof) + per-piece add-ons x qty)
+ *            x (1 + sum of chosen percent add-ons / 100)                       (Next Day, on the whole price)
+ * line     = line x (1 - quantity discount / 100) when qty reaches the set quantity
+ * line     = line + cutting fee x ceil(qty / block) when qty is above the set quantity (never discounted)
+ * unit     = line / qty, rounded half up to the cent
 
  * An add-on value is per square foot unless its option is a per-line fee (PDF proof), its price type is
  * percent, or its value SKU is "fdp:piece" (per piece, like a D-ring or a banner stand).
@@ -87,10 +89,11 @@ class Calculator
      * @param float $percent sum of chosen percent add-ons
      * @param float $perLine sum of chosen once-per-line fees
      * @param float $perPiece sum of chosen per-piece add-ons
+     * @param array $order order rules: bulkQty, bulkPercent, cutOver, cutEvery, cutFee (all optional)
      * @return array{area:float,billed:float,product:float,options:float,line:float,unit:float}|null
      */
     public function quote(float $width, float $height, float $qty, float $rate, float $minArea, array $steps,
-        float $perSqFt = 0.0, float $percent = 0.0, float $perLine = 0.0, float $perPiece = 0.0): ?array
+        float $perSqFt = 0.0, float $percent = 0.0, float $perLine = 0.0, float $perPiece = 0.0, array $order = []): ?array
     {
         if ($width <= 0 || $height <= 0 || $qty <= 0 || $rate <= 0) {
             return null;
@@ -109,6 +112,18 @@ class Calculator
         // Turnaround (a percent) is taken on the whole price, fixed extras included: the PDF proof
         // (once per line) and per-piece add-ons (Patrick, 18 Dec; owner's option 2, 20 Dec).
         $line = ($printed + $addons + $perLine + $perPiece * $qty) * (1 + $percent / 100);
+        // Order rules (amounts set in the admin, see OrderRules): a percent off each piece from a set
+        // quantity, then a cutting fee for every started block of pieces once a line passes a set
+        // quantity. The cutting fee is added after the discount, so it is never discounted.
+        $bulkQty = (float)($order['bulkQty'] ?? 0);
+        if ($bulkQty > 0 && $qty >= $bulkQty) {
+            $line *= 1 - (float)($order['bulkPercent'] ?? 0) / 100;
+        }
+        $cutOver = (float)($order['cutOver'] ?? 0);
+        $cutEvery = (float)($order['cutEvery'] ?? 0);
+        if ($cutOver > 0 && $cutEvery > 0 && $qty > $cutOver) {
+            $line += (float)($order['cutFee'] ?? 0) * ceil($qty / $cutEvery);
+        }
         $unit = round($line / $qty, 2, PHP_ROUND_HALF_UP);
         return ['area' => $area, 'billed' => $billed, 'product' => $printed, 'options' => $line - $printed,
             'line' => $unit * $qty, 'unit' => $unit];

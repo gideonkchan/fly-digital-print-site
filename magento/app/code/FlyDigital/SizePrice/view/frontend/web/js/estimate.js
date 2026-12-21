@@ -2,7 +2,7 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
     'use strict';
 
     // Same rule as FlyDigital\SizePrice\Model\Calculator::quote (the server's price is the one charged).
-    function quote(w, h, qty, rate, minArea, steps, perSqFt, percent, perLine, perPiece) {
+    function quote(w, h, qty, rate, minArea, steps, perSqFt, percent, perLine, perPiece, order) {
         if (!(w > 0 && h > 0 && qty > 0 && rate > 0)) {
             return null;
         }
@@ -12,6 +12,9 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
         }
         var printed = billed * rate * (1 - pct / 100);
         var line = (printed + billed * perSqFt + perLine + perPiece * qty) * (1 + percent / 100);
+        order = order || {};
+        if (order.bulkQty > 0 && qty >= order.bulkQty) { line *= 1 - (order.bulkPercent || 0) / 100; }
+        if (order.cutOver > 0 && order.cutEvery > 0 && qty > order.cutOver) { line += (order.cutFee || 0) * Math.ceil(qty / order.cutEvery); }
         var unit = Math.round((line / qty + Number.EPSILON) * 100) / 100;
         return {area: area, product: printed, options: unit * qty - printed, line: unit * qty, unit: unit};
     }
@@ -50,7 +53,7 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
             var rate = (mediaId !== null && config.ratesById && config.ratesById[mediaId] !== undefined) ? config.ratesById[mediaId] : (config.rates[media] || 0);
             var hasMedia = config.options.some(function (o) { return o.kind === 'media'; });
             // Same rule as the server: with a Media option on the form, no price until one is chosen.
-            var q = (hasMedia && mediaId === null) ? null : quote(w, h, qty, rate, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece);
+            var q = (hasMedia && mediaId === null) ? null : quote(w, h, qty, rate, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece, config.order);
             $root.find('[data-role=area]').text((q ? Math.round(q.area * 100) / 100 : 0) + 'ft\u00b2');
             $root.find('[data-role=product]').text(money(q && q.product));
             $root.find('[data-role=options]').text(money(q && q.options));
