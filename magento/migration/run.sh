@@ -3,7 +3,8 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools"
+step "1/8 Tools (kit version 21 Dec, connects without TLS)"
+export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
 docker-php-ext-install -j4 bcmath intl pdo_mysql soap xsl zip gd sockets >/dev/null
@@ -13,12 +14,12 @@ export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1
 step "2/8 Load the Magento 1 export into its own database (read-only copy)"
 # The database here has no TLS; newer MariaDB clients insist on it unless told not to.
 printf '[client]\nskip-ssl\n' > /root/.my.cnf
-for i in $(seq 1 60); do mysqladmin -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent && break; [ "$i" = 60 ] && { echo "The database did not answer: stopping"; exit 1; }; sleep 2; done
-mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento1"
-if [ "$(mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")" = "0" ]; then
-  mysql -h"$DB_HOST" -uroot -p"$DB_PASS" magento1 < /m1.sql
+for i in $(seq 1 60); do mysqladmin --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent && break; [ "$i" = 60 ] && { echo "The database did not answer: stopping"; exit 1; }; sleep 2; done
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento1"
+if [ "$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")" = "0" ]; then
+  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento1 < /m1.sql
 fi
-echo "Magento 1 tables: $(mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")"
+echo "Magento 1 tables: $(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")"
 
 step "3/8 Magento 2.4.8 and the move tool 2.4.8.1 (the tool has no 2.4.9 release yet; step 7 upgrades)"
 [ -d m2 ] || git clone -q --depth 1 --branch 2.4.8-p5 https://github.com/magento/magento2.git m2
@@ -59,10 +60,10 @@ php bin/magento setup:upgrade >/dev/null && php bin/magento indexer:reindex >/de
 echo "Upgraded to $(php bin/magento --version)"
 
 step "8/8 Counts and the result file"
-q() { mysql -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "$1"; }
+q() { mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "$1"; }
 echo "Customers  M1 $(q 'SELECT COUNT(*) FROM magento1.customer_entity')  M2 $(q 'SELECT COUNT(*) FROM magento2.customer_entity')"
 echo "Orders     M1 $(q 'SELECT COUNT(*) FROM magento1.sales_flat_order')  M2 $(q 'SELECT COUNT(*) FROM magento2.sales_order')"
 echo "Products   M1 $(q 'SELECT COUNT(*) FROM magento1.catalog_product_entity')  M2 $(q 'SELECT COUNT(*) FROM magento2.catalog_product_entity')"
 echo "Options    M1 $(q 'SELECT COUNT(*) FROM magento1.catalog_product_option')  M2 $(q 'SELECT COUNT(*) FROM magento2.catalog_product_option')"
-mysqldump -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /work/magento2-moved.sql.gz
+mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /work/magento2-moved.sql.gz
 echo "Done: private/work/magento2-moved.sql.gz (real data: keep it on this computer)"
