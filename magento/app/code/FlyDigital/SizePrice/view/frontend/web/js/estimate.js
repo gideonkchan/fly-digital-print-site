@@ -47,7 +47,9 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
                 });
             });
             var rate = (mediaId !== null && config.ratesById && config.ratesById[mediaId] !== undefined) ? config.ratesById[mediaId] : (config.rates[media] || 0);
-            var q = quote(w, h, qty, rate, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece);
+            var hasMedia = config.options.some(function (o) { return o.kind === 'media'; });
+            // Same rule as the server: with a Media option on the form, no price until one is chosen.
+            var q = (hasMedia && mediaId === null) ? null : quote(w, h, qty, rate, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece);
             $root.find('[data-role=area]').text((q ? Math.round(q.area * 100) / 100 : 0) + 'ft\u00b2');
             $root.find('[data-role=product]').text(money(q && q.product));
             $root.find('[data-role=options]').text(money(q && q.options));

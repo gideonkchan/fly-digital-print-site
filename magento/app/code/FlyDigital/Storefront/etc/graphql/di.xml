@@ -21,4 +21,7 @@
     <type name="Magento\CatalogCustomerGraphQl\Model\Resolver\TierPrices">
         <plugin name="fdp_no_guest_price_3" type="FlyDigital\Storefront\Plugin\NoGuestPricesGraphQl"/>
     </type>
+    <type name="Magento\BundleGraphQl\Model\Resolver\PriceRange">
+        <plugin name="fdp_no_guest_price_bundle" type="FlyDigital\Storefront\Plugin\NoGuestPricesGraphQl"/>
+    </type>
 </config>
