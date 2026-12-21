@@ -3,4 +3,7 @@
     <type name="Magento\Catalog\Model\Product\Type\Price">
         <plugin name="fdp_size_final_price" type="FlyDigital\SizePrice\Plugin\FinalPrice"/>
     </type>
+    <type name="Magento\Catalog\Model\Product\Type\AbstractType">
+        <plugin name="fdp_size_option_sku" type="FlyDigital\SizePrice\Plugin\OptionSku"/>
+    </type>
 </config>

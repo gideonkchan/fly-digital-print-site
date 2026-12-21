@@ -7,10 +7,10 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\View\Page\Config as PageConfig;
 
-/** For guests: no add-to-cart or option form on product pages, and a body class for the grids. */
+/** For guests: no product form (its price config), price meta tag, add-to-cart or options on product pages, and a body class for the grids. */
 class GuestLayout implements ObserverInterface
 {
-    private const PRODUCT_BLOCKS = ['product.info.addtocart', 'product.info.addtocart.additional', 'product.info.options.wrapper', 'product.info.options.wrapper.bottom', 'product.info.mailto', 'fdp.size.estimate', 'fdp.size.intro'];
+    private const PRODUCT_BLOCKS = ['product.info', 'opengraph.general', 'product.info.addtocart', 'product.info.addtocart.additional', 'product.info.options.wrapper', 'product.info.options.wrapper.bottom', 'product.info.mailto', 'fdp.size.estimate', 'fdp.size.intro'];
 
     public function __construct(private HttpContext $httpContext, private PageConfig $pageConfig)
     {

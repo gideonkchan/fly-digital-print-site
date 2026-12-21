@@ -26,7 +26,8 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
             if ($f.is(':radio') || $f.is(':checkbox')) {
                 return $f.filter(':checked').map(function () { return this.value; }).get();
             }
-            return [$f.val()];
+            var v = $f.val();
+            return Array.isArray(v) ? v : [v]; // a multi-select gives a list
         }
 
         function update() {
