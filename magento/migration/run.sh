@@ -3,7 +3,7 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 21 Dec, connects without TLS)"
+step "1/8 Tools (kit version 21 Dec B, imports from /m1.sql in the app)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null

@@ -106,9 +106,10 @@ class Calculator
         }
         $printed = $billed * $rate * (1 - $pct / 100);
         $addons = $billed * $perSqFt;
-        $subtotal = ($printed + $addons) * (1 + $percent / 100);
-        $line = $subtotal + $perLine;
-        $unit = round($line / $qty + $perPiece, 2, PHP_ROUND_HALF_UP);
+        // Turnaround (a percent) is taken on the whole price, fixed extras included: the PDF proof
+        // (once per line) and per-piece add-ons (Patrick, 18 Dec; owner's option 2, 20 Dec).
+        $line = ($printed + $addons + $perLine + $perPiece * $qty) * (1 + $percent / 100);
+        $unit = round($line / $qty, 2, PHP_ROUND_HALF_UP);
         return ['area' => $area, 'billed' => $billed, 'product' => $printed, 'options' => $line - $printed,
             'line' => $unit * $qty, 'unit' => $unit];
     }
