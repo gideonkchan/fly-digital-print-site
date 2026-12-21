@@ -2,6 +2,7 @@
 namespace FlyDigital\SizePrice\Observer;
 
 use FlyDigital\SizePrice\Model\Calculator;
+use FlyDigital\SizePrice\Model\OrderRules;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Exception\LocalizedException;
@@ -14,7 +15,7 @@ class ApplySizePrice implements ObserverInterface
 {
     public const MESSAGE = 'Please enter the width and height in inches and choose the media.';
 
-    public function __construct(private Calculator $calculator)
+    public function __construct(private Calculator $calculator, private OrderRules $orderRules)
     {
     }
 
@@ -107,7 +108,7 @@ class ApplySizePrice implements ObserverInterface
         $qty = max(1.0, $qty ?: (float)($request['qty'] ?? 1));
         $quote = $this->calculator->quote($width, $height, $qty, $this->calculator->rateFor($product, $mediaId, $mediaIndex),
             (float)$product->getData(Calculator::ATTR_MIN_AREA), $this->calculator->steps($product),
-            $perSqFt, $percent, $perLine, $perPiece);
+            $perSqFt, $percent, $perLine, $perPiece, $this->orderRules->get());
         if ($quote === null || $quote['unit'] <= 0) {
             return null;
         }

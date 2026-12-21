@@ -52,6 +52,7 @@ class Estimate extends View
             'minArea' => $this->getMinArea(),
             'steps' => $calc->steps($product),
             'options' => $options,
+            'order' => \Magento\Framework\App\ObjectManager::getInstance()->get(\FlyDigital\SizePrice\Model\OrderRules::class)->get(),
         ]);
     }
 }
