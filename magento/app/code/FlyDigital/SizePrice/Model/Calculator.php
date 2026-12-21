@@ -38,10 +38,13 @@ class Calculator
         return stripos($title, 'Height') === 0;
     }
 
-    /** A fee charged once per cart line, not per square foot (the PDF proof). */
+    /**
+     * A fee charged once per cart line, not per square foot: the PDF proof option, or any value
+     * labelled as a fee added at the cart. ("Waterproof" and the like are not fees.)
+     */
     public static function isPerLine(string $title, string $valueTitle = ''): bool
     {
-        return stripos($title, 'Proof') !== false || stripos($valueTitle, 'Fee added at Cart') !== false;
+        return stripos($title, 'PDF Proof') !== false || stripos($valueTitle, 'Fee added at Cart') !== false;
     }
 
     /**

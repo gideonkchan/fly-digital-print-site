@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Catalog:etc/catalog_attributes.xsd">
+    <!-- A cart line needs the size-pricing fields when the cart is loaded again, not only when the item is added. -->
+    <group name="quote_item">
+        <attribute name="fdp_media_rates"/>
+        <attribute name="fdp_min_area"/>
+        <attribute name="fdp_area_steps"/>
+    </group>
+</config>
