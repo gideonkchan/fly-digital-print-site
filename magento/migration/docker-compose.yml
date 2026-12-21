@@ -17,6 +17,7 @@ services:
     environment:
       DB_HOST: db
       DB_PASS: localonly
+      M1_VERSION: "1.9.2.0"   # from app/Mage.php on his server (20 Dec)
     volumes:
       - ./:/kit:ro
       - ../app:/fdp-app:ro
