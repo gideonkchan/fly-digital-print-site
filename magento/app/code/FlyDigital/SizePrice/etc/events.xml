@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_product_type_prepare_full_options">
+        <observer name="fdp_size_check_add" instance="FlyDigital\SizePrice\Observer\ApplySizePrice"/>
+    </event>
+    <event name="sales_quote_collect_totals_after">
+        <observer name="fdp_size_check_cart" instance="FlyDigital\SizePrice\Observer\CheckCart"/>
+    </event>
+</config>

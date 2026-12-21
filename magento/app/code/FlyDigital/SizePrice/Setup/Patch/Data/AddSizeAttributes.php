@@ -25,7 +25,7 @@ class AddSizeAttributes implements DataPatchInterface
             'user_defined' => true,
             'global' => ScopedAttributeInterface::SCOPE_GLOBAL,
             'visible_on_front' => false,
-            'used_in_product_listing' => true,
+            'used_in_product_listing' => false, // keeps the rates out of listings and GraphQL; cart lines load them through catalog_attributes.xml
             'searchable' => false,
             'filterable' => false,
             'comparable' => false,

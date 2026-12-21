@@ -26,11 +26,12 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
             if ($f.is(':radio') || $f.is(':checkbox')) {
                 return $f.filter(':checked').map(function () { return this.value; }).get();
             }
-            return [$f.val()];
+            var v = $f.val();
+            return Array.isArray(v) ? v : [v]; // a multi-select gives a list
         }
 
         function update() {
-            var w = 0, h = 0, media = 0, perSqFt = 0, percent = 0, perLine = 0, perPiece = 0;
+            var w = 0, h = 0, media = 0, mediaId = null, perSqFt = 0, percent = 0, perLine = 0, perPiece = 0;
             var qty = parseFloat($form.find('[name="qty"]').val()) || 1;
             config.options.forEach(function (o) {
                 var vals = chosen(o.id);
@@ -39,14 +40,17 @@ define(['jquery', 'Magento_Catalog/js/price-utils'], function ($, priceUtils) {
                 vals.forEach(function (id) {
                     var v = o.values[id];
                     if (!v) { return; }
-                    if (o.kind === 'media') { media = v.i; }
+                    if (o.kind === 'media') { media = v.i; mediaId = id; }
                     else if (v.percent) { percent += v.price; }
+                    else if (v.line) { perLine += v.price; }
                     else if (v.piece) { perPiece += v.price; }
-                    else if (o.kind === 'line') { perLine += v.price; }
                     else { perSqFt += v.price; }
                 });
             });
-            var q = quote(w, h, qty, config.rates[media] || 0, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece);
+            var rate = (mediaId !== null && config.ratesById && config.ratesById[mediaId] !== undefined) ? config.ratesById[mediaId] : (config.rates[media] || 0);
+            var hasMedia = config.options.some(function (o) { return o.kind === 'media'; });
+            // Same rule as the server: with a Media option on the form, no price until one is chosen.
+            var q = (hasMedia && mediaId === null) ? null : quote(w, h, qty, rate, config.minArea || 0, config.steps || [], perSqFt, percent, perLine, perPiece);
             $root.find('[data-role=area]').text((q ? Math.round(q.area * 100) / 100 : 0) + 'ft\u00b2');
             $root.find('[data-role=product]').text(money(q && q.product));
             $root.find('[data-role=options]').text(money(q && q.options));
