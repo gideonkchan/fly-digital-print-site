@@ -14,7 +14,7 @@
                 </field>
                 <field id="bulk_percent" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Quantity discount (percent off each piece)</label>
-                    <validate>validate-zero-or-greater validate-number</validate>
+                    <validate>validate-number validate-number-range number-range-0-99</validate>
                 </field>
                 <field id="cut_over" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Cutting fee starts above this many pieces</label>
