@@ -5,7 +5,11 @@
             <block class="FlyDigital\SizePrice\Block\Estimate" name="fdp.size.intro" before="-" template="FlyDigital_SizePrice::intro.phtml"/>
         </referenceBlock>
         <referenceBlock name="product.info.options.wrapper.bottom">
-            <block class="FlyDigital\SizePrice\Block\Estimate" name="fdp.size.estimate" before="-" template="FlyDigital_SizePrice::estimate.phtml"/>
+            <block class="FlyDigital\SizePrice\Block\Estimate" name="fdp.size.estimate" before="-" template="FlyDigital_SizePrice::estimate.phtml">
+                <arguments>
+                    <argument name="order_rules" xsi:type="object">FlyDigital\SizePrice\Model\OrderRules</argument>
+                </arguments>
+            </block>
         </referenceBlock>
     </body>
 </page>
