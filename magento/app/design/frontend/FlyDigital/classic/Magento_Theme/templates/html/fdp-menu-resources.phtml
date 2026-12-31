@@ -2,12 +2,13 @@
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Magento\Framework\Escaper $escaper */
 // Last item of the top menu, after the categories: "FAQ/Resources" with the same four links as the current site.
-// Old page names map to the new ones in docs/redirects.md; the old Templates link was broken, so it goes to Artwork Setup.
+// Same links as the current site's menu. The page addresses are the moved store's own CMS pages. The current
+// site's Templates link leads nowhere (/templates/ is missing there), so it goes to Help with Artwork Setup.
 $links = [
-    'Templates' => 'artwork-setup',
-    'FAQ’s in Printing' => 'faq',
-    'Help with Artwork Setup' => 'artwork-setup',
-    'Reprint Policy' => 'reprint-policy',
+    'Templates' => 'artwork_setup_fly_dp',
+    'FAQ’s in Printing' => 'faqs_in_printing_fly_dp',
+    'Help with Artwork Setup' => 'artwork_setup_fly_dp',
+    'Reprint Policy' => 'reprint_policy_fly_dp',
 ];
 ?>
 <li class="level0 level-top parent fdp-menu-resources" role="presentation">
