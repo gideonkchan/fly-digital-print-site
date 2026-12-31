@@ -3,11 +3,12 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 30 Dec, imports without foreign key checks)"
+step "1/8 Tools (kit version 30 Dec B, adds PHP ftp for Magento 2.4.8)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
-docker-php-ext-install -j4 bcmath intl pdo_mysql soap xsl zip gd sockets >/dev/null
+# Magento 2.4.8 also requires ext-ftp, which the php image leaves out.
+docker-php-ext-install -j4 bcmath ftp intl pdo_mysql soap xsl zip gd sockets >/dev/null
 php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && php composer-setup.php --quiet && mv composer.phar /usr/local/bin/composer
 export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1
 
@@ -33,7 +34,7 @@ echo "Magento 1 tables: $(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -
 step "3/8 Magento 2.4.8 and the move tool 2.4.8.1 (the tool has no 2.4.9 release yet; step 7 upgrades)"
 [ -d m2 ] || git clone -q --depth 1 --branch 2.4.8-p5 https://github.com/magento/magento2.git m2
 cd m2
-composer install -q --no-dev --ignore-platform-req=ext-redis
+composer install --no-dev --no-progress --ignore-platform-req=ext-redis
 composer config repositories.dmt vcs https://github.com/magento/data-migration-tool
 composer require -q --update-no-dev --ignore-platform-req=ext-redis magento/data-migration-tool:2.4.8.1 swissup/module-search-mysql-legacy paradoxlabs/authnetcim
 mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/
@@ -64,7 +65,7 @@ php /kit/after_move.php "$DB_HOST" "$DB_PASS"
 
 step "7/8 Upgrade to 2.4.9"
 cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.com/magento/magento2.git m249
-cd m249 && composer install -q --no-dev --ignore-platform-req=ext-redis
+cd m249 && composer install --no-dev --no-progress --ignore-platform-req=ext-redis
 composer require -q --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
 mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
 php bin/magento setup:upgrade >/dev/null && php bin/magento indexer:reindex >/dev/null
