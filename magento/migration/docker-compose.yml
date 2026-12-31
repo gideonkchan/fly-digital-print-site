@@ -12,6 +12,7 @@ services:
       - dbdata:/var/lib/mysql
       - ./private/m1.sql:/m1.sql:ro
     command: --max_allowed_packet=512M --innodb_buffer_pool_size=1G
+    networks: [default, nonet]
   app:
     image: php:8.3-cli
     depends_on: [db]
@@ -32,8 +33,9 @@ services:
     command: ["bash", "/kit/run.sh"]
   # Preview of the moved store at http://localhost:8080/ (only when asked: docker compose up web).
   fpm:
-    image: php:8.3-fpm
+    build: ./preview
     profiles: ["preview"]
+    networks: [nonet]   # no internet: the preview can't email anyone or call any outside service
     depends_on: [db]
     environment:
       DB_HOST: db
@@ -49,6 +51,7 @@ services:
     image: nginx:1.27
     profiles: ["preview"]
     depends_on: [fpm]
+    networks: [default, nonet]
     ports:
       - "127.0.0.1:8080:80"
     volumes:
@@ -57,3 +60,7 @@ services:
 volumes:
   work:
   dbdata:
+networks:
+  default:
+  nonet:
+    internal: true

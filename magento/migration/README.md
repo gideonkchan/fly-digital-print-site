@@ -25,9 +25,9 @@ It takes an hour or more. If it stops after the data move (step 7 or 8), a rerun
 
 After a finished move, in the same folder:
 
-    docker compose up web
+    docker compose up fpm web
 
-When it prints "Preview 3/3", open http://localhost:8080/ in your browser. It only answers on this computer. Pages build slowly the first time. Prices show only to signed-in customers, so use Create an Account with made-up details. The preview sends no email. It changes the moved database inside Docker (web address, theme, home page); the saved copy in `private/out` stays as it was. Product pictures aren't there yet: they are files on the old server, not in the database. Stop it with Ctrl+C, then `docker compose down`.
+The first time it builds PHP for the preview, a few minutes. When it prints "Preview 2/2", open http://localhost:8080/ in your browser. It only answers on this computer, and the preview has no internet connection, so it can't email anyone or reach a payment service. Pages build slowly the first time. Prices show only to signed-in customers, so use Create an Account with made-up details; checkout offers only "Check / Money order". It changes the moved database inside Docker (web address, theme, home page, payments and email off). The saved copy in `private/out` stays as it was, and the next move run starts the move over rather than reuse the previewed database. Product pictures aren't there yet: they are files on the old server, not in the database. Stop it with Ctrl+C, then `docker compose --profile preview down`.
 
 ## What each step does
 
