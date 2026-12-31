@@ -30,12 +30,16 @@ cfg customer/create_account/confirm 0
 sql "DELETE FROM core_config_data WHERE scope<>'default' AND path IN ('design/theme/theme_id','web/default/cms_home_page','design/head/default_title','design/head/title_suffix')"
 # Old-theme leftovers (also removed by the move from now on): they stop every page.
 sql "DELETE FROM design_change; DELETE FROM core_config_data WHERE path='design/theme/ua_regexp'; UPDATE cms_page SET custom_theme=NULL, custom_theme_from=NULL, custom_theme_to=NULL WHERE custom_theme REGEXP '[^0-9]'"
+# The admin's two-step sign-in sends its setup link by email, which the preview can't send: off here only.
+php bin/magento module:disable Magento_AdminAdobeImsTwoFactorAuth Magento_TwoFactorAuth >/dev/null
 php bin/magento deploy:mode:set developer --skip-compilation >/dev/null
 php bin/magento setup:upgrade >/dev/null
 MAGENTO_ROOT=/work/m249 SITE_JSON=/fdp-src/site.json php /fdp-tools/setup_store.php
 php bin/magento cache:flush >/dev/null
-chown -R www-data:www-data var generated pub/static pub/media
+chown -R www-data:www-data var generated pub/static pub/media app/etc
 
 echo "== Preview 2/2: open http://localhost:8080/ in your browser (pages build slowly the first time) =="
 echo "Prices show only when signed in: use Create an Account with made-up details. Stop with Ctrl+C."
+echo "Admin: make your own account with: docker compose exec fpm php /work/m249/bin/magento admin:user:create"
+echo "then open http://localhost:8080$(php bin/magento info:adminuri | sed -n 's/^Admin URI: //p')"
 exec php-fpm
