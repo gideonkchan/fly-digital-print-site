@@ -31,7 +31,7 @@ services:
       - ./private/out:/out
       - ./private/m1.sql:/m1.sql:ro   # run.sh imports it from here
     command: ["bash", "/kit/run.sh"]
-  # Preview of the moved store at http://localhost:8080/ (only when asked: docker compose up web).
+  # Preview of the moved store at http://localhost:8080/ (only when asked: docker compose up fpm web).
   fpm:
     build: ./preview
     profiles: ["preview"]
