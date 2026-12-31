@@ -21,6 +21,11 @@ services:
     volumes:
       - ./:/kit:ro
       - ../app:/fdp-app:ro
-      - ./private/work:/work
+      # Magento's code (tens of thousands of small files) lives in a Docker volume: unpacking it onto a
+      # Windows folder is so slow that composer gave up. Only the finished store is saved to private/out.
+      - work:/work
+      - ./private/out:/out
       - ./private/m1.sql:/m1.sql:ro   # run.sh imports it from here
     command: ["bash", "/kit/run.sh"]
+volumes:
+  work:

@@ -18,7 +18,7 @@ In a terminal, in `magento/migration`:
 
     docker compose up --abort-on-container-exit
 
-It takes an hour or more. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/work/magento2-moved.sql.gz`. Send Claude only those count lines.
+It takes an hour or more. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/out/magento2-moved.sql.gz`. Magento's own code is kept in a Docker volume named `migration_work`, because unpacking it onto a Windows folder is too slow; `docker volume rm migration_work` frees that space when the move is done. Send Claude only those count lines.
 
 ## What each step does
 

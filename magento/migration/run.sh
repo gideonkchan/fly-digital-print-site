@@ -3,14 +3,16 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 30 Dec B, adds PHP ftp for Magento 2.4.8)"
+step "1/8 Tools (kit version 30 Dec D, Magento code in a Docker volume)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
 # Magento 2.4.8 also requires ext-ftp, which the php image leaves out.
 docker-php-ext-install -j4 bcmath ftp intl pdo_mysql soap xsl zip gd sockets >/dev/null
 php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && php composer-setup.php --quiet && mv composer.phar /usr/local/bin/composer
-export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1
+# The php image has no php.ini, so PHP would stop at 128 MB; Magento's install and move need more.
+echo 'memory_limit=-1' > /usr/local/etc/php/conf.d/zz-kit.ini
+export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1 COMPOSER_PROCESS_TIMEOUT=3600
 
 step "2/8 Load the Magento 1 export into its own database (read-only copy)"
 # The database here has no TLS; newer MariaDB clients insist on it unless told not to.
@@ -35,9 +37,11 @@ step "3/8 Magento 2.4.8 and the move tool 2.4.8.1 (the tool has no 2.4.9 release
 [ -d m2 ] || git clone -q --depth 1 --branch 2.4.8-p5 https://github.com/magento/magento2.git m2
 cd m2
 composer install --no-dev --no-progress --ignore-platform-req=ext-redis
-composer config repositories.dmt vcs https://github.com/magento/data-migration-tool
-composer require -q --update-no-dev --ignore-platform-req=ext-redis magento/data-migration-tool:2.4.8.1 swissup/module-search-mysql-legacy paradoxlabs/authnetcim
-mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/
+# no-api: plain git, so GitHub's 60-calls-an-hour limit for visitors without a token doesn't stop it.
+composer config repositories.dmt '{"type":"vcs","url":"https://github.com/magento/data-migration-tool","no-api":true}'
+composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis magento/data-migration-tool:2.4.8.1 swissup/module-search-mysql-legacy paradoxlabs/authnetcim
+# Our two add-ons come in after the move (step 6), so their setup runs on the moved data.
+rm -rf app/code/FlyDigital
 
 step "4/8 Empty Magento 2 store"
 php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
@@ -54,19 +58,29 @@ php /kit/add_ignores.php vendor/magento/data-migration-tool var/migration.log
 php bin/magento migrate:settings -r "$CFG"
 moved=0
 for i in 1 2 3; do
-  if php bin/magento migrate:data -r "$CFG"; then moved=1; break; fi
+  # The last try uses -a, which passes over old add-on data the tool can't place instead of stopping.
+  AUTO=""; [ "$i" = 3 ] && AUTO="-a"
+  if php bin/magento migrate:data -r $AUTO "$CFG"; then moved=1; break; fi
   php /kit/add_ignores.php vendor/magento/data-migration-tool var/migration.log
 done
 [ "$moved" = 1 ] || { echo "The data move failed three times: stopping. Send Claude the last lines above (no customer data is printed)."; exit 1; }
 
 step "6/8 Custom-size settings into our pricing add-on"
-php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront >/dev/null && php bin/magento setup:upgrade >/dev/null
+mkdir -p app/code && rm -rf app/code/FlyDigital && cp -r /fdp-app/code/FlyDigital app/code/
+php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront >/dev/null
+# Search without OpenSearch: the MySQL search add-on (the old store's search setting doesn't exist in 2.4).
+php bin/magento config:set catalog/search/engine lmysql >/dev/null
+php bin/magento setup:upgrade >/dev/null
 php /kit/after_move.php "$DB_HOST" "$DB_PASS"
+# A copy of the moved store now, so a problem in the upgrade below doesn't cost the whole move.
+mkdir -p /out
+mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /out/magento2-after-move-2.4.8.sql.gz
+echo "Saved private/out/magento2-after-move-2.4.8.sql.gz"
 
 step "7/8 Upgrade to 2.4.9"
 cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.com/magento/magento2.git m249
 cd m249 && composer install --no-dev --no-progress --ignore-platform-req=ext-redis
-composer require -q --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
+composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
 mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
 php bin/magento setup:upgrade >/dev/null && php bin/magento indexer:reindex >/dev/null
 echo "Upgraded to $(php bin/magento --version)"
@@ -77,5 +91,6 @@ echo "Customers  M1 $(q 'SELECT COUNT(*) FROM magento1.customer_entity')  M2 $(q
 echo "Orders     M1 $(q 'SELECT COUNT(*) FROM magento1.sales_flat_order')  M2 $(q 'SELECT COUNT(*) FROM magento2.sales_order')"
 echo "Products   M1 $(q 'SELECT COUNT(*) FROM magento1.catalog_product_entity')  M2 $(q 'SELECT COUNT(*) FROM magento2.catalog_product_entity')"
 echo "Options    M1 $(q 'SELECT COUNT(*) FROM magento1.catalog_product_option')  M2 $(q 'SELECT COUNT(*) FROM magento2.catalog_product_option')"
-mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /work/magento2-moved.sql.gz
-echo "Done: private/work/magento2-moved.sql.gz (real data: keep it on this computer)"
+mkdir -p /out
+mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /out/magento2-moved.sql.gz
+echo "Done: private/out/magento2-moved.sql.gz (real data: keep it on this computer)"
