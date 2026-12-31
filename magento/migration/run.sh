@@ -3,7 +3,7 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 30 Dec F, crypt key checked first)"
+step "1/8 Tools (kit version 30 Dec G, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -48,6 +48,9 @@ composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis m
 rm -rf app/code/FlyDigital
 
 step "4/8 Empty Magento 2 store"
+# A rerun keeps Magento's code in the work volume, including the old install's settings file. With it,
+# Magento acts as if installed and looks for a website in the new, empty database, so remove it first.
+rm -f app/etc/env.php && rm -rf generated/code generated/metadata var/cache var/page_cache var/di
 php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
   --admin-firstname=Move --admin-lastname=Admin --admin-email=move@example.test --admin-user=moveadmin --admin-password="Move$(date +%s)a1" \
   --language=en_US --currency=USD --timezone=America/Los_Angeles --use-rewrites=1 --cleanup-database \
