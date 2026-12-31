@@ -15,7 +15,7 @@ quiet() {
   fi
 }
 
-step "1/8 Tools (kit version 31 Dec K, crypt key checked first)"
+step "1/8 Tools (kit version 31 Dec L, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -108,6 +108,9 @@ quiet php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront
 quiet php bin/magento config:set catalog/search/engine lmysql
 quiet php bin/magento setup:upgrade
 php /kit/after_move.php "$DB_HOST" "$DB_PASS"
+# Magento 1's scheduled design changes and CMS pages' own themes name its old theme ("boilerplate/default"),
+# which doesn't exist in Magento 2 and stops the page. The Fly theme replaces them.
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "DELETE FROM design_change; DELETE FROM core_config_data WHERE path='design/theme/ua_regexp'; UPDATE cms_page SET custom_theme=NULL, custom_theme_from=NULL, custom_theme_to=NULL WHERE custom_theme REGEXP '[^0-9]'"
 # A copy of the moved store now, so a problem in the upgrade below doesn't cost the whole move.
 mkdir -p /out
 mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /out/magento2-after-move-2.4.8.sql.gz
