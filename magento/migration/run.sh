@@ -6,16 +6,16 @@ step() { echo; echo "== $* =="; }
 # (Some Magento commands print their error to the normal output, which would otherwise be hidden.)
 quiet() {
   if ! "$@" > /tmp/kit-cmd.log 2>&1; then
-    # Stack-trace lines are dropped so the message itself fits, and email addresses and the value in a
+    # Stack-trace and option-list lines are dropped so the message itself fits, and email addresses and the value in a
     # "Duplicate entry" error are masked, so no customer detail is printed.
     echo "This command failed: ${*:1:3}"
-    grep -vE '^#[0-9]+ ' /tmp/kit-cmd.log | tail -n 25 \
+    grep -vE '^#[0-9]+ |\[--' /tmp/kit-cmd.log | tail -n 25 \
       | sed -E "s/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]+/[email]/g; s/(Duplicate entry )'[^']*'/\1'...'/g" || true
     exit 1
   fi
 }
 
-step "1/8 Tools (kit version 30 Dec H, crypt key checked first)"
+step "1/8 Tools (kit version 30 Dec I, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -63,9 +63,15 @@ step "4/8 Empty Magento 2 store"
 # A rerun keeps Magento's code in the work volume, including the old install's settings file. With it,
 # Magento acts as if installed and looks for a website in the new, empty database, so remove it first.
 rm -f app/etc/env.php && rm -rf generated/code generated/metadata var/cache var/page_cache var/di
+# Empty the database table by table. Magento's --cleanup-database drops the whole database, which fails
+# on a Windows folder when stray files are left in it ("Directory not empty").
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento2"
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT CONCAT('DROP ', IF(table_type='VIEW','VIEW','TABLE'), ' IF EXISTS \`', table_name, '\`;') FROM information_schema.tables WHERE table_schema='magento2'" > /tmp/kit-drop.sql
+{ echo "SET FOREIGN_KEY_CHECKS=0;"; cat /tmp/kit-drop.sql; } | mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2
+echo "Magento 2 database emptied"
 quiet php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
   --admin-firstname=Move --admin-lastname=Admin --admin-email=move@example.test --admin-user=moveadmin --admin-password="Move$(date +%s)a1" \
-  --language=en_US --currency=USD --timezone=America/Los_Angeles --use-rewrites=1 --cleanup-database \
+  --language=en_US --currency=USD --timezone=America/Los_Angeles --use-rewrites=1 \
   --disable-modules=Magento_Elasticsearch,Magento_Elasticsearch8,Magento_OpenSearch
 echo "Magento 2 installed"
 
