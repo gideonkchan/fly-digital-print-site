@@ -6,7 +6,12 @@ step() { echo; echo "== $* =="; }
 # (Some Magento commands print their error to the normal output, which would otherwise be hidden.)
 quiet() {
   if ! "$@" > /tmp/kit-cmd.log 2>&1; then
-    echo "This command failed: ${*:1:3}"; tail -n 25 /tmp/kit-cmd.log; exit 1
+    # Stack-trace lines are dropped so the message itself fits, and email addresses and the value in a
+    # "Duplicate entry" error are masked, so no customer detail is printed.
+    echo "This command failed: ${*:1:3}"
+    grep -vE '^#[0-9]+ ' /tmp/kit-cmd.log | tail -n 25 \
+      | sed -E "s/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]+/[email]/g; s/(Duplicate entry )'[^']*'/\1'...'/g" || true
+    exit 1
   fi
 }
 
