@@ -63,6 +63,8 @@ rm -rf app/code/FlyDigital
 # stops goes straight to step 7. Loading a new export clears it; REDO_MOVE=1 forces the move again.
 MOVED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fdp_kit' AND table_name='move_done'")
 if [ "${REDO_MOVE:-}" = 1 ]; then MOVED=0; fi
+# The move also needs the 2.4.8 settings files in the work volume (gone if that volume was removed).
+[ -f app/etc/env.php ] && [ -f app/etc/config.php ] || MOVED=0
 if [ "$MOVED" = 1 ]; then
   echo; echo "== Steps 4 to 6 already done on this export: going on to step 7 (set REDO_MOVE=1 to redo them) =="
 else
@@ -118,9 +120,9 @@ cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.
 cd m249 && composer install --no-dev --no-progress --ignore-platform-req=ext-redis
 composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
 mkdir -p app/code && rm -rf app/code/FlyDigital && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
-# 2.4.9's FedEx update reads these two settings as text; the old store has them saved as empty (NULL)
-# rows, which stops the upgrade. An empty row means the same as no row, so remove those.
-mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "DELETE FROM core_config_data WHERE path IN ('carriers/fedex/allowed_methods','carriers/fedex/free_method') AND value IS NULL"
+# 2.4.9's FedEx update reads these two settings as text; the old store has them saved as NULL ("none
+# selected"), which stops the upgrade. An empty text keeps "none selected" and lets the update run.
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "UPDATE core_config_data SET value='' WHERE path IN ('carriers/fedex/allowed_methods','carriers/fedex/free_method') AND value IS NULL"
 quiet php bin/magento setup:upgrade && quiet php bin/magento indexer:reindex
 echo "Upgraded to $(php bin/magento --version)"
 

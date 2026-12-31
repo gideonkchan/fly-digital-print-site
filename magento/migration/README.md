@@ -19,7 +19,7 @@ In a terminal, in `magento/migration`:
 
     docker compose up --abort-on-container-exit
 
-It takes an hour or more. If it stops after the data move (step 7 or 8), a rerun skips steps 4 to 6 and picks up at step 7; to redo the move anyway, run `$env:REDO_MOVE=1` in PowerShell before starting it. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/out/magento2-moved.sql.gz`. Magento's own code is kept in a Docker volume named `migration_work`, because unpacking it onto a Windows folder is too slow; `docker volume rm migration_work migration_dbdata` frees that space when the move is done (the second one holds both databases). Send Claude only those count lines.
+It takes an hour or more. If it stops after the data move (step 7 or 8), a rerun skips steps 4 to 6 and picks up at step 7; to redo the move anyway, run `$env:REDO_MOVE=1` in PowerShell before starting it, and `Remove-Item Env:REDO_MOVE` afterwards so later runs don't redo it too. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/out/magento2-moved.sql.gz`. Magento's own code is kept in a Docker volume named `migration_work`, because unpacking it onto a Windows folder is too slow; `docker volume rm migration_work migration_dbdata` frees that space when the move is done (the second one holds both databases). Send Claude only those count lines.
 
 ## What each step does
 
