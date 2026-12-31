@@ -7,7 +7,9 @@ services:
       MARIADB_ROOT_PASSWORD: localonly
       MARIADB_DATABASE: magento2
     volumes:
-      - ./private/db:/var/lib/mysql
+      # The database files live in a Docker volume, not a Windows folder: on a Windows folder MariaDB lost
+      # track of tables that Magento renames ("doesn't exist in engine").
+      - dbdata:/var/lib/mysql
       - ./private/m1.sql:/m1.sql:ro
     command: --max_allowed_packet=512M --innodb_buffer_pool_size=1G
   app:
@@ -29,3 +31,4 @@ services:
     command: ["bash", "/kit/run.sh"]
 volumes:
   work:
+  dbdata:

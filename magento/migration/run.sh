@@ -15,7 +15,7 @@ quiet() {
   fi
 }
 
-step "1/8 Tools (kit version 30 Dec I, crypt key checked first)"
+step "1/8 Tools (kit version 31 Dec J, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -63,18 +63,11 @@ step "4/8 Empty Magento 2 store"
 # A rerun keeps Magento's code in the work volume, including the old install's settings file. With it,
 # Magento acts as if installed and looks for a website in the new, empty database, so remove it first.
 rm -f app/etc/env.php && rm -rf generated/code generated/metadata var/cache var/page_cache var/di
-# Empty the database table by table. Magento's --cleanup-database drops the whole database, which fails
-# on a Windows folder when stray files are left in it ("Directory not empty").
+# Empty the database table by table. (Magento's --cleanup-database drops the whole database, which failed
+# when the database files were on a Windows folder.)
 mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento2"
 mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT CONCAT('DROP ', IF(table_type='VIEW','VIEW','TABLE'), ' IF EXISTS \`', table_name, '\`;') FROM information_schema.tables WHERE table_schema='magento2'" > /tmp/kit-drop.sql
 { echo "SET FOREIGN_KEY_CHECKS=0;"; cat /tmp/kit-drop.sql; } | mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2
-# Files MariaDB no longer owns (a delete that failed on the Windows folder) would block creating a table of
-# the same name. The kit sees that folder read-only, so it can only say what to delete.
-stray=$(find /kit/private/db/magento2 -maxdepth 1 -type f ! -name db.opt -printf '%f\n' 2>/dev/null | head -n 20 || true)
-if [ -n "$stray" ]; then
-  echo "Leftover files in private/db/magento2 that the database no longer uses:"; echo "$stray"
-  echo "Run 'docker compose down', delete the folder private\\db\\magento2, then start again."; exit 1
-fi
 echo "Magento 2 database emptied"
 quiet php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
   --admin-firstname=Move --admin-lastname=Admin --admin-email=move@example.test --admin-user=moveadmin --admin-password="Move$(date +%s)a1" \

@@ -8,7 +8,7 @@ What moves: products with every option and its price rule, descriptions and pict
 
 1. **Docker Desktop** installed and running.
 2. **This folder** on your computer: download `main` of `gideonkchan/fly-digital-print-site` (Code > Download ZIP) and unzip it to a folder of its own such as `C:\fdp`, not Downloads, because Windows' Disk Cleanup can empty the Downloads folder. Keep the folder name `migration`, since Docker names the kit's saved volume after it.
-3. **Disk space:** about 25 GB free if the kit is on C:, as `C:\fdp` is. That covers Docker's own data, which stays on C: wherever the kit is, plus the kit's `private` folder (the export, both databases in `private/db` and the saved copies in `private/out`, together about 4 times the export's size). With the kit on another drive, that drive needs the `private` share. The run stops in the middle if the disk fills up. Start with an empty `private` folder; don't carry over `private/db` from an earlier copy of the kit, and delete any old copy, since its `private/db` holds several GB.
+3. **Disk space:** about 25 GB free on C:. Docker keeps its own data there wherever the kit is: Magento's code (volume `migration_work`) and both databases (volume `migration_dbdata`). The kit's `private` folder holds the export and the saved copies in `private/out`. The run stops in the middle if the disk fills up. Older versions of the kit kept the databases in `private/db`; delete that folder if it's there, since it holds several GB.
 4. **The Magento 1 database export** (needs your yes; it now includes customers' password hashes so they keep their passwords): in the hosting control panel open phpMyAdmin, pick the live store database, Export > Quick > SQL, and save the file as `magento/migration/private/m1.sql`.
 5. **The Magento 1 crypt key** (a secret; never paste it in a chat): in the control panel's File Manager open `app/etc/local.xml`, copy the text between `<key><![CDATA[` and `]]></key>`, and save it alone in `magento/migration/private/crypt_key.txt`. The move tool won't start without it, so the kit checks for it first and stops at step 1 with a clear message if it's missing.
 6. **The Magento 1 version** is 1.9.2.0 (read from `app/Mage.php` on his server on 20 Dec; his admin footer shows Caldera's name instead). It's set in `docker-compose.yml` as `M1_VERSION`.
@@ -19,7 +19,7 @@ In a terminal, in `magento/migration`:
 
     docker compose up --abort-on-container-exit
 
-It takes an hour or more. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/out/magento2-moved.sql.gz`. Magento's own code is kept in a Docker volume named `migration_work`, because unpacking it onto a Windows folder is too slow; `docker volume rm migration_work` frees that space when the move is done. Send Claude only those count lines.
+It takes an hour or more. When it ends, the last lines show counts side by side, like `Customers  M1 2734  M2 2734`, and the moved store is saved as `private/out/magento2-moved.sql.gz`. Magento's own code is kept in a Docker volume named `migration_work`, because unpacking it onto a Windows folder is too slow; `docker volume rm migration_work migration_dbdata` frees that space when the move is done (the second one holds both databases). Send Claude only those count lines.
 
 ## What each step does
 
