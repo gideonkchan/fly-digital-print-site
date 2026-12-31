@@ -24,15 +24,16 @@ for i in $(seq 1 60); do mysqladmin --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" 
 # sees it). Without it (first run, a load that stopped part way, or a new m1.sql), start the copy over.
 # The old store has rows its own foreign keys don't allow (Magento 1 ran with checks off), so the load
 # runs with foreign key checks off, as the old store did.
-# Visitor logs and report rows are left out (skip_logs.awk): the move tool skips them and they take space.
+# Visitor logs, report events and old sessions are left out (skip_logs.awk) to save disk space; they have little
+# value in the new store. The marker is load_done_v2 so a copy loaded before this filter is loaded again.
 M1_SIZE=$(stat -c %s /m1.sql)
-LOADED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fdp_kit' AND table_name='load_done'")
-[ "$LOADED" = "1" ] && LOADED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM fdp_kit.load_done WHERE m1_bytes=$M1_SIZE")
+LOADED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fdp_kit' AND table_name='load_done_v2'")
+[ "$LOADED" = "1" ] && LOADED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM fdp_kit.load_done_v2 WHERE m1_bytes=$M1_SIZE")
 if [ "$LOADED" != "1" ]; then
   mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP DATABASE IF EXISTS fdp_kit; DROP DATABASE IF EXISTS magento1; CREATE DATABASE magento1"
   { echo "SET FOREIGN_KEY_CHECKS=0;"; awk -f /kit/skip_logs.awk /m1.sql; echo "SET FOREIGN_KEY_CHECKS=1;"; } \
     | mysql --skip-ssl --max-allowed-packet=512M -h"$DB_HOST" -uroot -p"$DB_PASS" magento1
-  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP DATABASE IF EXISTS fdp_kit; CREATE DATABASE fdp_kit; CREATE TABLE fdp_kit.load_done (m1_bytes BIGINT, done_at DATETIME); INSERT INTO fdp_kit.load_done VALUES ($M1_SIZE, NOW())"
+  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP DATABASE IF EXISTS fdp_kit; CREATE DATABASE fdp_kit; CREATE TABLE fdp_kit.load_done_v2 (m1_bytes BIGINT, done_at DATETIME); INSERT INTO fdp_kit.load_done_v2 VALUES ($M1_SIZE, NOW())"
 fi
 echo "Magento 1 tables: $(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")"
 

@@ -8,7 +8,7 @@ What moves: products with every option and its price rule, descriptions and pict
 
 1. **Docker Desktop** installed and running.
 2. **This folder** on your computer: download `main` of `gideonkchan/fly-digital-print-site` (Code > Download ZIP) and unzip it to a folder of its own such as `C:\fdp`, not Downloads, because Windows' Disk Cleanup can empty the Downloads folder. Keep the folder name `migration`, since Docker names the kit's saved volume after it.
-3. **Disk space:** about 25 GB free on that drive. The run stops in the middle if the disk fills up.
+3. **Disk space:** about 25 GB free on C: (Docker Desktop keeps its data there whatever folder the kit is in), and room for the export on the kit's drive. The run stops in the middle if the disk fills up. Start with an empty `private` folder; don't carry over `private/db` from an earlier copy of the kit, and delete any old copy, since its `private/db` holds several GB.
 4. **The Magento 1 database export** (needs your yes; it now includes customers' password hashes so they keep their passwords): in the hosting control panel open phpMyAdmin, pick the live store database, Export > Quick > SQL, and save the file as `magento/migration/private/m1.sql`.
 5. **The Magento 1 crypt key** (a secret; never paste it in a chat): in the control panel's File Manager open `app/etc/local.xml`, copy the text between `<key><![CDATA[` and `]]></key>`, and save it alone in `magento/migration/private/crypt_key.txt`. The move tool won't start without it, so the kit checks for it first and stops at step 1 with a clear message if it's missing.
 6. **The Magento 1 version** is 1.9.2.0 (read from `app/Mage.php` on his server on 20 Dec; his admin footer shows Caldera's name instead). It's set in `docker-compose.yml` as `M1_VERSION`.
@@ -24,7 +24,7 @@ It takes an hour or more. When it ends, the last lines show counts side by side,
 ## What each step does
 
 1. Installs PHP's tools inside the container.
-2. Loads `m1.sql` into a database called `magento1` (a copy; the live store is never touched). Rows of visitor logs, report events, old sessions and import batches are left out (`skip_logs.awk`), since the move tool doesn't bring them over; their tables stay, empty. The main thing lost is each customer's last sign-in time.
+2. Loads `m1.sql` into a database called `magento1` (a copy; the live store is never touched). Rows of visitor logs, report events, old sessions and import batches are left out (`skip_logs.awk`) to save disk space; their tables stay, empty. What this gives up is low value: visitor records, customers' recently viewed and compared products, and the raw product-view events behind the view reports (the totals already counted are kept).
 3. Gets Magento 2.4.8 and Magento's move tool 2.4.8.1 (the tool has no 2.4.9 release yet), plus the MySQL search and Authorize.net add-ons. Our own two add-ons come in at step 6, after the move.
 4. Installs an empty Magento 2 store.
 5. Moves settings, then data. The first try stops at every Magento 1 add-on table Magento 2 doesn't know; `add_ignores.php` tells the tool to skip those and the step runs again (up to three times).
