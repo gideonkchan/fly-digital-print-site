@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Preview: opens the moved 2.4.9 store with the Fly theme at http://localhost:8080/ on this computer only.
+# Runs in the "fpm" container, which has no internet (see docker-compose.yml), after a finished move.
+# It changes the moved database in Docker (web address, theme, home page, email and payments off); the
+# saved copy in private/out stays as it was, and the next move run redoes the move instead of reusing this.
+set -euo pipefail
+cd /work/m249 2>/dev/null && [ -f app/etc/env.php ] || { echo "No moved store yet: run the move first (docker compose up --abort-on-container-exit)"; exit 1; }
+for i in $(seq 1 60); do mysqladmin --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent && break; [ "$i" = 60 ] && { echo "The database did not answer: stopping"; exit 1; }; sleep 2; done
+sql() { mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "$1"; }
+cfg() { sql "DELETE FROM core_config_data WHERE path='$1'"; php bin/magento config:set "$1" "$2" >/dev/null; }
+
+echo "== Preview 1/2: web address, no email, no payments, theme, home page =="
+# The next move run starts the move over, so the saved copy never holds these preview changes.
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP TABLE IF EXISTS fdp_kit.move_done"
+rm -rf app/code/FlyDigital app/design/frontend/FlyDigital && mkdir -p app/design/frontend
+cp -r /fdp-app/code/FlyDigital app/code/ && cp -r /fdp-app/design/frontend/FlyDigital app/design/frontend/
+# The old store's web addresses, cookie domain and admin address point at flydigitalprint.com.
+sql "DELETE FROM core_config_data WHERE path IN ('web/unsecure/base_url','web/secure/base_url','web/unsecure/base_link_url','web/secure/base_link_url','web/unsecure/base_static_url','web/secure/base_static_url','web/unsecure/base_media_url','web/secure/base_media_url','web/cookie/cookie_domain','web/cookie/cookie_path','web/secure/use_in_frontend','web/secure/use_in_adminhtml','web/url/redirect_to_base','admin/url/use_custom','admin/url/custom','admin/url/use_custom_path','admin/url/custom_path')"
+php bin/magento config:set web/unsecure/base_url http://localhost:8080/ >/dev/null
+php bin/magento config:set web/secure/base_url http://localhost:8080/ >/dev/null
+# Real customers are in this copy: no email at any scope, no live payment or shipping-rate services,
+# no extra scripts in the page head, and new test accounts work without an emailed confirmation.
+cfg system/smtp/disable 1
+sql "UPDATE core_config_data SET value='0' WHERE path LIKE 'payment/%/active' OR path LIKE 'carriers/%/active'"
+cfg payment/checkmo/active 1
+cfg carriers/flatrate/active 1
+sql "DELETE FROM core_config_data WHERE path='design/head/includes'"
+cfg customer/create_account/confirm 0
+# Narrower (website or store) rows would override the theme, home page and titles set below.
+sql "DELETE FROM core_config_data WHERE scope<>'default' AND path IN ('design/theme/theme_id','web/default/cms_home_page','design/head/default_title','design/head/title_suffix')"
+php bin/magento deploy:mode:set developer --skip-compilation >/dev/null
+php bin/magento setup:upgrade >/dev/null
+MAGENTO_ROOT=/work/m249 SITE_JSON=/fdp-src/site.json php /fdp-tools/setup_store.php
+php bin/magento cache:flush >/dev/null
+chown -R www-data:www-data var generated pub/static pub/media
+
+echo "== Preview 2/2: open http://localhost:8080/ in your browser (pages build slowly the first time) =="
+echo "Prices show only when signed in: use Create an Account with made-up details. Stop with Ctrl+C."
+exec php-fpm
