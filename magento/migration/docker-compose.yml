@@ -47,6 +47,18 @@ services:
       - ../../src:/fdp-src:ro
       - work:/work
     command: ["bash", "/kit/preview.sh"]
+  # Copies the product pictures from the current site's public addresses (only when asked: docker compose run --rm media).
+  media:
+    build: ./preview
+    profiles: ["media"]
+    depends_on: [db]
+    environment:
+      DB_HOST: db
+      DB_PASS: localonly
+    volumes:
+      - ./:/kit:ro
+      - work:/work
+    command: ["bash", "-c", "php /kit/get_images.php \"$$DB_HOST\" \"$$DB_PASS\" && chown -R www-data:www-data /work/m249/pub/media"]
   web:
     image: nginx:1.27
     profiles: ["preview"]
