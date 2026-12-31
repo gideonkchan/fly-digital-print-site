@@ -15,7 +15,7 @@ quiet() {
   fi
 }
 
-step "1/8 Tools (kit version 31 Dec J, crypt key checked first)"
+step "1/8 Tools (kit version 31 Dec K, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -59,6 +59,14 @@ composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis m
 # Our two add-ons come in after the move (step 6), so their setup runs on the moved data.
 rm -rf app/code/FlyDigital
 
+# A finished move (steps 4 to 6) leaves a marker next to the load marker, so a rerun after a later step
+# stops goes straight to step 7. Loading a new export clears it; REDO_MOVE=1 forces the move again.
+MOVED=$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fdp_kit' AND table_name='move_done'")
+if [ "${REDO_MOVE:-}" = 1 ]; then MOVED=0; fi
+if [ "$MOVED" = 1 ]; then
+  echo; echo "== Steps 4 to 6 already done on this export: going on to step 7 (set REDO_MOVE=1 to redo them) =="
+else
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP TABLE IF EXISTS fdp_kit.move_done"
 step "4/8 Empty Magento 2 store"
 # A rerun keeps Magento's code in the work volume, including the old install's settings file. With it,
 # Magento acts as if installed and looks for a website in the new, empty database, so remove it first.
@@ -102,12 +110,17 @@ php /kit/after_move.php "$DB_HOST" "$DB_PASS"
 mkdir -p /out
 mysqldump --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" --single-transaction magento2 | gzip > /out/magento2-after-move-2.4.8.sql.gz
 echo "Saved private/out/magento2-after-move-2.4.8.sql.gz"
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE TABLE IF NOT EXISTS fdp_kit.move_done (done_at DATETIME); INSERT INTO fdp_kit.move_done VALUES (NOW())"
+fi
 
 step "7/8 Upgrade to 2.4.9"
 cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.com/magento/magento2.git m249
 cd m249 && composer install --no-dev --no-progress --ignore-platform-req=ext-redis
 composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
 mkdir -p app/code && rm -rf app/code/FlyDigital && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
+# 2.4.9's FedEx update reads these two settings as text; the old store has them saved as empty (NULL)
+# rows, which stops the upgrade. An empty row means the same as no row, so remove those.
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "DELETE FROM core_config_data WHERE path IN ('carriers/fedex/allowed_methods','carriers/fedex/free_method') AND value IS NULL"
 quiet php bin/magento setup:upgrade && quiet php bin/magento indexer:reindex
 echo "Upgraded to $(php bin/magento --version)"
 
