@@ -27,8 +27,8 @@ function fdp_crypt_key(): string
         exit(1);
     }
     fwrite(STDERR, $found
-        ? "The crypt key file is empty: copy the key from app/etc/local.xml into private\\crypt_key.txt (README step 4), then run again.\n"
-        : "The Magento 1 crypt key was not found: save it alone in private\\crypt_key.txt (README step 4), then run again.\n");
+        ? "The crypt key file is empty: copy the key from app/etc/local.xml into private\\crypt_key.txt (README step 5), then run again.\n"
+        : "The Magento 1 crypt key was not found: save it alone in private\\crypt_key.txt (README step 5), then run again.\n");
     exit(1);
 }
 
