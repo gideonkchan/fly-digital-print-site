@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- Only what differs from Luma (Magento merges the parent theme's view.xml). -->
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <media>
+        <images module="Magento_Catalog">
+            <!-- Product page picture: most old pictures are under 300px, so let them grow to fill a wide frame
+                 (about 1.6 : 1 like the current site) instead of sitting small in the middle of a 700px white square -->
+            <image id="product_page_image_medium" type="image">
+                <width>700</width>
+                <height>440</height>
+                <constrain>false</constrain>
+                <frame>false</frame>
+            </image>
+        </images>
+    </media>
+</view>

@@ -1,0 +1,6 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+// The theme's own stylesheet, last in the head so its rules win over Luma's.
+?>
+<link rel="stylesheet" type="text/css" media="all" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/fly.css')) ?>">

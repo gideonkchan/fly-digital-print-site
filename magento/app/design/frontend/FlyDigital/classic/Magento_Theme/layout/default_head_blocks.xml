@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <head>
-        <css src="css/fly.css"/>
-    </head>
+    <body>
+        <!-- fly.css is linked from head.additional so it comes after Luma's desktop styles-l.css and wins over it
+             (a <css> entry in <head> is grouped with styles-m.css, before styles-l.css) -->
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.css" template="Magento_Theme::html/fdp-css.phtml"/>
+        </referenceBlock>
+    </body>
 </page>

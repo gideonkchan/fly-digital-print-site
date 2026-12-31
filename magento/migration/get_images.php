@@ -57,7 +57,7 @@ foreach ($files as $rel) {
     $inARow = 0;
     @mkdir(dirname($dest), 0775, true);
     // Written to a .part file first, so a run that stops half way never leaves a broken picture behind.
-    if (file_put_contents($dest . '.part', $data) === false || !rename($dest . '.part', $dest)) { $failed++; continue; }
+    if (file_put_contents($dest . '.part', $data) !== strlen($data) || !rename($dest . '.part', $dest)) { $failed++; continue; }
     $got++;
 }
 $report();

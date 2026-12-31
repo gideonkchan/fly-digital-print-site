@@ -1,0 +1,19 @@
+<?php
+/** @var \Magento\Catalog\Block\Product\ProductList\Toolbar $block */
+// Category toolbar as on the current site: item count on the left, then "Sort By" and "Show 12 per page"
+// on the right, above and below the grid (pages too, below). Luma shows the per-page box only at the bottom.
+if (!$block->getCollection()->getSize()) { return; }
+$json = $this->helper(\Magento\Framework\Json\Helper\Data::class);
+$options = $json->jsonEncode($json->jsonDecode($block->getWidgetOptionsJson())['productListToolbarForm']);
+$part = fn($name) => $block->fetchView($block->getTemplateFile('Magento_Catalog::product/list/toolbar/' . $name . '.phtml'));
+?>
+<div class="toolbar toolbar-products fdp-toolbar" data-mage-init='{"productListToolbarForm":<?= /* @noEscape */ $options ?>}'>
+    <?php if ($block->getIsBottom()): ?>
+        <?= $block->getPagerHtml() ?>
+    <?php endif ?>
+    <?= /* @noEscape */ $part('amount') ?>
+    <?= /* @noEscape */ $part('limiter') ?>
+    <?php if ($block->isExpanded()): ?>
+        <?= /* @noEscape */ $part('sorter') ?>
+    <?php endif ?>
+</div>

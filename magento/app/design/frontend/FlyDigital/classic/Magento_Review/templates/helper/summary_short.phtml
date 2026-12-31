@@ -1,0 +1,19 @@
+<?php
+/** @var \Magento\Review\Block\Product\ReviewRenderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+// Category grid: five stars (empty with no reviews) and "N Review(s)" linking to the product, as on the current site.
+if (!$block->isReviewEnabled()) { return; }
+$count = (int)$block->getReviewsCount();
+$rating = (int)$block->getRatingSummary();
+?>
+<div class="product-reviews-summary short<?= $count ? '' : ' empty' ?>">
+    <div class="rating-summary">
+        <span class="label"><span><?= $escaper->escapeHtml(__('Rating')) ?>:</span></span>
+        <div class="rating-result" title="<?= $escaper->escapeHtmlAttr($rating) ?>%">
+            <span style="width: <?= $escaper->escapeHtmlAttr($rating) ?>%;"><span><?= $escaper->escapeHtml($rating) ?>%</span></span>
+        </div>
+    </div>
+    <div class="reviews-actions">
+        <a class="action view" href="<?= $escaper->escapeUrl($block->getProduct()->getProductUrl()) ?>"><?= $escaper->escapeHtml(__('%1 Review(s)', $count)) ?></a>
+    </div>
+</div>

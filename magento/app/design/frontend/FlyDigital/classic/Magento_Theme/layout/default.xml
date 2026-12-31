@@ -16,6 +16,10 @@
                 </arguments>
             </block>
         </referenceContainer>
+        <!-- "FAQ/Resources" drop-down after the category items (the menu template prints its children last) -->
+        <referenceBlock name="catalog.topnav">
+            <block class="Magento\Framework\View\Element\Template" name="fdp.menu.resources" template="Magento_Theme::html/fdp-menu-resources.phtml"/>
+        </referenceBlock>
         <referenceContainer name="footer-container">
             <block class="Magento\Framework\View\Element\Template" name="fdp.footer" template="Magento_Theme::html/fdp-footer.phtml" before="-"/>
         </referenceContainer>

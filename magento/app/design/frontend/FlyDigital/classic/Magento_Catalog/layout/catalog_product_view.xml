@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <page layout="2columns-right" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="fdp_catalog_sidebar"/>
     <body>
         <!-- One "Details" panel under the picture, as on the current site -->
         <referenceBlock name="product.attributes" remove="true"/>
@@ -15,6 +16,8 @@
         <referenceContainer name="product.info.main">
             <block class="Magento\Catalog\Block\Product\View" name="fdp.product.sku" template="Magento_Catalog::product/view/fdp-sku.phtml" after="page.main.title"/>
         </referenceContainer>
+        <!-- Description followed by the oversize shipping note, in the same Details panel -->
+        <referenceBlock name="product.info.description" template="Magento_Catalog::product/view/fdp-description.phtml"/>
         <move element="page.main.title" destination="product.info.main" before="-"/>
     </body>
 </page>

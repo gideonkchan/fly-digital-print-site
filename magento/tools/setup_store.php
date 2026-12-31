@@ -13,7 +13,10 @@ $cfg->save('design/theme/theme_id', $theme->getId());
 $cfg->save('general/store_information/name', 'Fly Digital Print');
 $cfg->save('design/head/default_title', 'Fly Digital Print');
 $cfg->save('design/head/title_suffix', ' | Fly Digital Print');
-$cfg->save('catalog/frontend/grid_per_page_values', '12,24,36');
+// Category pages as on the current site: Show 12 / 24 / 48 / All per page, sorted by name
+$cfg->save('catalog/frontend/grid_per_page_values', '12,24,48');
+$cfg->save('catalog/frontend/list_allow_all', '1');
+$cfg->save('catalog/frontend/default_sort_by', 'name');
 $cfg->save('catalog/frontend/grid_per_page', '12');
 $cfg->save('catalog/frontend/list_mode', 'grid');
 $cfg->save('web/default/cms_home_page', 'home');

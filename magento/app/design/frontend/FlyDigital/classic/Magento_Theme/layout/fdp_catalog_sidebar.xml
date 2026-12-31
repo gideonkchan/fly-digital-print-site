@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Right sidebar of category and product pages, in the current site's order: My Cart, Sale, then Browse By -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <move element="fdp.sidebar.cart" destination="sidebar.main" before="-"/>
+        <referenceContainer name="sidebar.main">
+            <!-- The two products the current site's Sale box shows (8 ft and 6 ft four-sided table throws), picked by SKU -->
+            <block class="Magento\CatalogWidget\Block\Product\ProductsList" name="fdp.sidebar.sale" template="Magento_CatalogWidget::product/widget/fdp-sale.phtml">
+                <arguments>
+                    <argument name="products_count" xsi:type="number">2</argument>
+                    <argument name="show_pager" xsi:type="boolean">false</argument>
+                    <argument name="conditions_encoded" xsi:type="string">^[`1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Combine`,`aggregator`:`all`,`value`:`1`,`new_child`:``^],`1--1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Product`,`attribute`:`sku`,`operator`:`()`,`value`:`701-1032B, 701-1033B`^]^]</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <move element="fdp.sidebar.sale" destination="sidebar.main" after="fdp.sidebar.cart"/>
+    </body>
+</page>
