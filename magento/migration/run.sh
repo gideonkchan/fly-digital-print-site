@@ -10,6 +10,8 @@ docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
 # Magento 2.4.8 also requires ext-ftp, which the php image leaves out.
 docker-php-ext-install -j4 bcmath ftp intl pdo_mysql soap xsl zip gd sockets >/dev/null
 php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && php composer-setup.php --quiet && mv composer.phar /usr/local/bin/composer
+# The php image has no php.ini, so PHP would stop at 128 MB; Magento's install and move need more.
+echo 'memory_limit=-1' > /usr/local/etc/php/conf.d/zz-kit.ini
 export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1 COMPOSER_PROCESS_TIMEOUT=3600
 
 step "2/8 Load the Magento 1 export into its own database (read-only copy)"
