@@ -3,7 +3,7 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 30 Dec E, crypt key checked)"
+step "1/8 Tools (kit version 30 Dec E, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -12,6 +12,8 @@ docker-php-ext-install -j4 bcmath ftp intl pdo_mysql soap xsl zip gd sockets >/d
 php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && php composer-setup.php --quiet && mv composer.phar /usr/local/bin/composer
 # The php image has no php.ini, so PHP would stop at 128 MB; Magento's install and move need more.
 echo 'memory_limit=-1' > /usr/local/etc/php/conf.d/zz-kit.ini
+# Check the crypt key now rather than after an hour of downloads (it is never printed).
+php /kit/prepare_config.php --check-key
 export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1 COMPOSER_PROCESS_TIMEOUT=3600
 
 step "2/8 Load the Magento 1 export into its own database (read-only copy)"
