@@ -58,7 +58,7 @@ services:
     volumes:
       - ./:/kit:ro
       - work:/work
-    command: ["bash", "-c", "for i in $$(seq 1 30); do php -r 'new PDO(\"mysql:host=db\", \"root\", getenv(\"DB_PASS\"));' 2>/dev/null && break; sleep 2; done; php /kit/get_images.php \"$$DB_HOST\" \"$$DB_PASS\" && chown -R www-data:www-data /work/m249/pub/media"]
+    command: ["bash", "-c", "for i in $$(seq 1 30); do php -r 'new PDO(\"mysql:host=\".getenv(\"DB_HOST\"), \"root\", getenv(\"DB_PASS\"));' >/dev/null 2>&1 && break; sleep 2; done; php /kit/get_images.php \"$$DB_HOST\" \"$$DB_PASS\"; rc=$$?; chown -R www-data:www-data /work/m249/pub/media; exit $$rc"]
   web:
     image: nginx:1.27
     profiles: ["preview"]
