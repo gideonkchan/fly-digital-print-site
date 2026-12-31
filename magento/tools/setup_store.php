@@ -1,7 +1,8 @@
 <?php
-// Local demo: switch on the Fly theme, the notice block and the home page.
+// Switches on the Fly theme, the notice block and the home page. Paths come from MAGENTO_ROOT and SITE_JSON
+// (defaults: the local demo on this computer); the move kit's preview sets both.
 use Magento\Framework\App\Bootstrap;
-require '/home/user/magento/src/app/bootstrap.php';
+require (getenv('MAGENTO_ROOT') ?: '/home/user/magento/src') . '/app/bootstrap.php';
 $om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
 $om->get(Magento\Framework\App\State::class)->setAreaCode('adminhtml');
 $themes = $om->create(Magento\Theme\Model\ResourceModel\Theme\Collection::class)->addFieldToFilter('theme_path', 'FlyDigital/classic');
@@ -16,7 +17,7 @@ $cfg->save('catalog/frontend/grid_per_page_values', '12,24,36');
 $cfg->save('catalog/frontend/grid_per_page', '12');
 $cfg->save('catalog/frontend/list_mode', 'grid');
 $cfg->save('web/default/cms_home_page', 'home');
-$site = json_decode(file_get_contents('/home/user/site/src/site.json'), true);
+$site = json_decode(file_get_contents(getenv('SITE_JSON') ?: '/home/user/site/src/site.json'), true);
 $n = $site['notice']['groups'];
 $e = fn($s) => htmlspecialchars($s, ENT_QUOTES);
 $notice = '<div class="fdp-notice">'

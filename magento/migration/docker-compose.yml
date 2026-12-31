@@ -30,6 +30,30 @@ services:
       - ./private/out:/out
       - ./private/m1.sql:/m1.sql:ro   # run.sh imports it from here
     command: ["bash", "/kit/run.sh"]
+  # Preview of the moved store at http://localhost:8080/ (only when asked: docker compose up web).
+  fpm:
+    image: php:8.3-fpm
+    profiles: ["preview"]
+    depends_on: [db]
+    environment:
+      DB_HOST: db
+      DB_PASS: localonly
+    volumes:
+      - ./:/kit:ro
+      - ../app:/fdp-app:ro
+      - ../tools:/fdp-tools:ro
+      - ../../src:/fdp-src:ro
+      - work:/work
+    command: ["bash", "/kit/preview.sh"]
+  web:
+    image: nginx:1.27
+    profiles: ["preview"]
+    depends_on: [fpm]
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./preview/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - work:/work:ro
 volumes:
   work:
   dbdata:
