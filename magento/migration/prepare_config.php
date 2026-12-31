@@ -11,7 +11,19 @@ if (!is_file("$base/$ver/fdp-map.xml")) {
     copy("$base/$ver/map.xml.dist", "$base/$ver/fdp-map.xml");
 }
 $xml = str_replace("$ver/map.xml.dist", "$ver/fdp-map.xml", $xml);
-$key = is_file('/kit/private/crypt_key.txt') ? trim(file_get_contents('/kit/private/crypt_key.txt')) : '';
-$xml = preg_replace('#<crypt_key\s*/>#', '<crypt_key>' . htmlspecialchars($key) . '</crypt_key>', $xml);
+// Windows hides known extensions, so Notepad may have saved crypt_key.txt.txt; it may also add a BOM.
+$key = '';
+foreach (['/kit/private/crypt_key.txt', '/kit/private/crypt_key.txt.txt', '/kit/private/crypt_key'] as $f) {
+    if (is_file($f)) {
+        $key = trim(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents($f)));
+        break;
+    }
+}
+if (!preg_match('/^[A-Za-z0-9]{16,64}$/', $key)) {
+    // The move tool refuses to start without it, so stop here with a clear message (the key is never printed).
+    fwrite(STDERR, "The Magento 1 crypt key was not found: save it alone in private\\crypt_key.txt (see README step 4), then run again.\n");
+    exit(1);
+}
+$xml = preg_replace('#<crypt_key\s*/>|<crypt_key>\s*</crypt_key>#', '<crypt_key>' . $key . '</crypt_key>', $xml);
 file_put_contents("$base/fdp-config.xml", $xml);
-echo "Settings written for Magento $ver" . ($key === '' ? ' (no crypt key found: encrypted settings will not move)' : '') . "\n";
+echo "Settings written for Magento $ver, with the crypt key\n";

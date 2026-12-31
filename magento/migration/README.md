@@ -9,7 +9,7 @@ What moves: products with every option and its price rule, descriptions and pict
 1. **Docker Desktop** installed and running.
 2. **This folder** on your computer: download the branch `claude/project-thread-hd0phx` of `gideonkchan/fly-digital-print-site` (Code > Download ZIP) and unzip it.
 3. **The Magento 1 database export** (needs your yes; it now includes customers' password hashes so they keep their passwords): in the hosting control panel open phpMyAdmin, pick the live store database, Export > Quick > SQL, and save the file as `magento/migration/private/m1.sql`.
-4. **The Magento 1 crypt key** (a secret; never paste it in a chat): in the control panel's File Manager open `app/etc/local.xml`, copy the text between `<key><![CDATA[` and `]]></key>`, and save it alone in `magento/migration/private/crypt_key.txt`. Without it the move still runs, but encrypted settings don't come over.
+4. **The Magento 1 crypt key** (a secret; never paste it in a chat): in the control panel's File Manager open `app/etc/local.xml`, copy the text between `<key><![CDATA[` and `]]></key>`, and save it alone in `magento/migration/private/crypt_key.txt`. The move tool won't start without it, so the kit stops at step 5 with a clear message if it's missing.
 5. **The Magento 1 version** is 1.9.2.0 (read from `app/Mage.php` on his server on 20 Dec; his admin footer shows Caldera's name instead). It's set in `docker-compose.yml` as `M1_VERSION`.
 
 ## Run it

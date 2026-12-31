@@ -3,7 +3,7 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 30 Dec D, Magento code in a Docker volume)"
+step "1/8 Tools (kit version 30 Dec E, crypt key checked)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
