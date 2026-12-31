@@ -2,8 +2,20 @@
 # Runs inside the "app" container. Each step prints counts and pass/fail only, never a customer record.
 set -euo pipefail
 step() { echo; echo "== $* =="; }
+# Runs a command with its output kept out of view, and shows the end of it if the command fails.
+# (Some Magento commands print their error to the normal output, which would otherwise be hidden.)
+quiet() {
+  if ! "$@" > /tmp/kit-cmd.log 2>&1; then
+    # Stack-trace lines are dropped so the message itself fits, and email addresses and the value in a
+    # "Duplicate entry" error are masked, so no customer detail is printed.
+    echo "This command failed: ${*:1:3}"
+    grep -vE '^#[0-9]+ ' /tmp/kit-cmd.log | tail -n 25 \
+      | sed -E "s/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]+/[email]/g; s/(Duplicate entry )'[^']*'/\1'...'/g" || true
+    exit 1
+  fi
+}
 
-step "1/8 Tools (kit version 30 Dec G, crypt key checked first)"
+step "1/8 Tools (kit version 30 Dec H, crypt key checked first)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -51,13 +63,14 @@ step "4/8 Empty Magento 2 store"
 # A rerun keeps Magento's code in the work volume, including the old install's settings file. With it,
 # Magento acts as if installed and looks for a website in the new, empty database, so remove it first.
 rm -f app/etc/env.php && rm -rf generated/code generated/metadata var/cache var/page_cache var/di
-php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
+quiet php bin/magento setup:install --base-url=http://localhost/ --db-host="$DB_HOST" --db-name=magento2 --db-user=root --db-password="$DB_PASS" \
   --admin-firstname=Move --admin-lastname=Admin --admin-email=move@example.test --admin-user=moveadmin --admin-password="Move$(date +%s)a1" \
   --language=en_US --currency=USD --timezone=America/Los_Angeles --use-rewrites=1 --cleanup-database \
-  --disable-modules=Magento_Elasticsearch,Magento_Elasticsearch8,Magento_OpenSearch >/dev/null
+  --disable-modules=Magento_Elasticsearch,Magento_Elasticsearch8,Magento_OpenSearch
 echo "Magento 2 installed"
 
 step "5/8 Move settings, then data"
+rm -f var/migration.log   # a rerun reads only this run's messages
 php /kit/prepare_config.php vendor/magento/data-migration-tool "$DB_HOST" "$DB_PASS"
 CFG=vendor/magento/data-migration-tool/etc/opensource-to-opensource/fdp-config.xml
 php bin/magento migrate:settings -r "$CFG" || true
@@ -74,10 +87,10 @@ done
 
 step "6/8 Custom-size settings into our pricing add-on"
 mkdir -p app/code && rm -rf app/code/FlyDigital && cp -r /fdp-app/code/FlyDigital app/code/
-php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront >/dev/null
+quiet php bin/magento module:enable FlyDigital_SizePrice FlyDigital_Storefront
 # Search without OpenSearch: the MySQL search add-on (the old store's search setting doesn't exist in 2.4).
-php bin/magento config:set catalog/search/engine lmysql >/dev/null
-php bin/magento setup:upgrade >/dev/null
+quiet php bin/magento config:set catalog/search/engine lmysql
+quiet php bin/magento setup:upgrade
 php /kit/after_move.php "$DB_HOST" "$DB_PASS"
 # A copy of the moved store now, so a problem in the upgrade below doesn't cost the whole move.
 mkdir -p /out
@@ -88,8 +101,8 @@ step "7/8 Upgrade to 2.4.9"
 cd /work && [ -d m249 ] || git clone -q --depth 1 --branch 2.4.9 https://github.com/magento/magento2.git m249
 cd m249 && composer install --no-dev --no-progress --ignore-platform-req=ext-redis
 composer require --no-progress --update-no-dev --ignore-platform-req=ext-redis swissup/module-search-mysql-legacy paradoxlabs/authnetcim
-mkdir -p app/code && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
-php bin/magento setup:upgrade >/dev/null && php bin/magento indexer:reindex >/dev/null
+mkdir -p app/code && rm -rf app/code/FlyDigital && cp -r /fdp-app/code/FlyDigital app/code/ && cp ../m2/app/etc/env.php ../m2/app/etc/config.php app/etc/
+quiet php bin/magento setup:upgrade && quiet php bin/magento indexer:reindex
 echo "Upgraded to $(php bin/magento --version)"
 
 step "8/8 Counts and the result file"
