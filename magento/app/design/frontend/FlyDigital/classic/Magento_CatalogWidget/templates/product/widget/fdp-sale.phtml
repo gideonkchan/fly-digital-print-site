@@ -1,0 +1,19 @@
+<?php
+/** @var \Magento\CatalogWidget\Block\Product\ProductsList $block */
+/** @var \Magento\Framework\Escaper $escaper */
+// "Sale" box in the right sidebar: picture and name of each product, no prices, as on the current site.
+$products = $block->getProductCollection();
+if (!$products || !$products->count()) { return; }
+?>
+<div class="block fdp-block-sale">
+    <div class="block-title"><strong><span><?= $escaper->escapeHtml(__('Sale')) ?></span></strong></div>
+    <div class="block-content">
+        <?php foreach ($products as $product): ?>
+            <?php $url = $block->getProductUrl($product); ?>
+            <div class="fdp-sale-item">
+                <a class="fdp-sale-item__photo" href="<?= $escaper->escapeUrl($url) ?>" tabindex="-1"><?= $block->getImage($product, 'category_page_grid')->toHtml() ?></a>
+                <h3 class="fdp-sale-item__name"><a href="<?= $escaper->escapeUrl($url) ?>"><?= $escaper->escapeHtml($product->getName()) ?></a></h3>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>

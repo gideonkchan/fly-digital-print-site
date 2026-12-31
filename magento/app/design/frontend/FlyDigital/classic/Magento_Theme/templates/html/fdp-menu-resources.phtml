@@ -1,0 +1,20 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+// Last item of the top menu, after the categories: "FAQ/Resources" with the same four links as the current site.
+// Old page names map to the new ones in docs/redirects.md; the old Templates link was broken, so it goes to Artwork Setup.
+$links = [
+    'Templates' => 'artwork-setup',
+    'FAQ’s in Printing' => 'faq',
+    'Help with Artwork Setup' => 'artwork-setup',
+    'Reprint Policy' => 'reprint-policy',
+];
+?>
+<li class="level0 level-top parent fdp-menu-resources" role="presentation">
+    <a href="#" class="level-top" role="menuitem"><span><?= $escaper->escapeHtml(__('FAQ/Resources')) ?></span></a>
+    <ul class="level0 submenu">
+        <?php foreach ($links as $label => $path): ?>
+            <li class="level1" role="presentation"><a href="<?= $escaper->escapeUrl($block->getUrl('', ['_direct' => $path])) ?>" role="menuitem"><span><?= $escaper->escapeHtml(__($label)) ?></span></a></li>
+        <?php endforeach; ?>
+    </ul>
+</li>

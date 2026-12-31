@@ -1,0 +1,8 @@
+<?php
+/** @var \Magento\Catalog\Block\Product\View\Description $block */
+/** @var \Magento\Framework\Escaper $escaper */
+// The "Details" panel: Magento's own description, then the oversize shipping note that the current site's
+// product page template prints under every product's description.
+?>
+<?= /* @noEscape */ $block->fetchView($block->getTemplateFile('Magento_Catalog::product/view/attribute.phtml')) ?>
+<p class="fdp-oversize-note"><?= $escaper->escapeHtml(__('Shipping packages')) ?> <strong><?= $escaper->escapeHtml(__('greater than 48"')) ?></strong> <strong><u><?= $escaper->escapeHtml(__('on any side')) ?></u></strong> <?= $escaper->escapeHtml(__('is considered to be OVERSIZED by Fedex and UPS. Additional shipping charges will be calculated after packing and will need to be paid for prior to shipping.')) ?></p>

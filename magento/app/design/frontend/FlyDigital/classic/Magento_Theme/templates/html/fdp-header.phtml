@@ -23,6 +23,12 @@ $logo = $block->getViewFileUrl('images/logo.png');
             </div>
             <div class="fdp-header__who">
                 <p class="fdp-customer-info"><span><?= $escaper->escapeHtml(__('Logged in as:')) ?></span> <strong data-fdp-name><?= $escaper->escapeHtml(__('Not Logged')) ?></strong> <span><?= $escaper->escapeHtml(__('- Client ID')) ?></span> <strong data-fdp-client-id><?= $escaper->escapeHtml(__('None')) ?></strong></p>
+                <?php /* Round social icons, as on the current site; its Yelp icon has no address, so it is not a link here */ ?>
+                <ul class="fdp-social">
+                    <li><a class="fdp-social__fb" href="https://www.facebook.com/flydigitalprint/" target="_blank" rel="noopener" title="Facebook"><span aria-hidden="true">f</span><span class="fdp-sr">Facebook</span></a></li>
+                    <li><span class="fdp-social__yelp" title="Yelp"><span aria-hidden="true">&#x2731;</span><span class="fdp-sr">Yelp</span></span></li>
+                    <li><a class="fdp-social__tw" href="https://twitter.com/flydigitalprint" target="_blank" rel="noopener" title="Twitter"><span aria-hidden="true">t</span><span class="fdp-sr">Twitter</span></a></li>
+                </ul>
             </div>
             <div class="fdp-header__foot">
                 <form class="fdp-search" action="<?= $escaper->escapeUrl($block->getUrl('catalogsearch/result')) ?>" method="get">
@@ -32,6 +38,8 @@ $logo = $block->getViewFileUrl('images/logo.png');
                 </form>
                 <ul class="fdp-header-foot-list">
                     <li><a href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>"><span class="fdp-i fdp-i--home" aria-hidden="true"></span><?= $escaper->escapeHtml(__('Home')) ?></a></li>
+                    <?php /* The old Estimates page was removed (owner, 17 Dec); its address now goes to the contact form, see docs/redirects.md */ ?>
+                    <li><a href="<?= $escaper->escapeUrl($block->getUrl('contact')) ?>"><?= $escaper->escapeHtml(__('Estimates')) ?></a></li>
                     <li><a class="fdp-header-cart" href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart')) ?>"><span class="fdp-i fdp-i--cart" aria-hidden="true"></span><?= $escaper->escapeHtml(__('My Cart')) ?> <span class="fdp-cart-count" data-fdp-cart-count></span></a></li>
                 </ul>
             </div>
