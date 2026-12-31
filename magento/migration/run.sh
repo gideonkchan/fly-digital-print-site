@@ -3,7 +3,7 @@
 set -euo pipefail
 step() { echo; echo "== $* =="; }
 
-step "1/8 Tools (kit version 21 Dec B, imports from /m1.sql in the app)"
+step "1/8 Tools (kit version 30 Dec, imports without foreign key checks)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git unzip mariadb-client libicu-dev libxslt1-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev >/dev/null
 docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
@@ -15,9 +15,14 @@ step "2/8 Load the Magento 1 export into its own database (read-only copy)"
 # The database here has no TLS; newer MariaDB clients insist on it unless told not to.
 printf '[client]\nskip-ssl\n' > /root/.my.cnf
 for i in $(seq 1 60); do mysqladmin --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" ping --silent && break; [ "$i" = 60 ] && { echo "The database did not answer: stopping"; exit 1; }; sleep 2; done
-mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS magento1"
-if [ "$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")" = "0" ]; then
-  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento1 < /m1.sql
+# A finished load leaves a marker table (in its own database, so the move tool never sees it). Without it (first run, or a load that stopped part way),
+# start the copy over. The old store has rows its own foreign keys don't allow (Magento 1 ran with
+# checks off), so the load runs with foreign key checks off, as the old store did.
+if [ "$(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fdp_kit' AND table_name='load_done'")" != "1" ]; then
+  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "DROP DATABASE IF EXISTS magento1; CREATE DATABASE magento1"
+  { echo "SET FOREIGN_KEY_CHECKS=0; SET UNIQUE_CHECKS=0;"; cat /m1.sql; echo "SET FOREIGN_KEY_CHECKS=1; SET UNIQUE_CHECKS=1;"; } \
+    | mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento1
+  mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -e "CREATE DATABASE IF NOT EXISTS fdp_kit; CREATE TABLE IF NOT EXISTS fdp_kit.load_done (done_at DATETIME)"
 fi
 echo "Magento 1 tables: $(mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento1'")"
 
