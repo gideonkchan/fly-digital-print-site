@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- The old store's sign-up fields (seller's permit, company details): see Magento_Customer/templates/form/register.phtml -->
+        <referenceBlock name="customer_form_register">
+            <arguments>
+                <argument name="fdp_register_fields" xsi:type="object">FlyDigital\Storefront\ViewModel\RegisterFields</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>
