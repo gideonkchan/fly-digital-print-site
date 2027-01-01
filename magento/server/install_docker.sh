@@ -67,6 +67,12 @@ else
     yum -y -q install "${DOCKER_PKGS[@]}" >/dev/null
   fi
 fi
+# The firewall first: reloading it after Docker starts can drop Docker's own rules.
+if systemctl is-active --quiet firewalld; then
+  say "Opening port 80 (web) in the firewall"
+  firewall-cmd -q --permanent --add-service=http
+  firewall-cmd -q --reload
+fi
 systemctl enable docker >/dev/null 2>&1
 systemctl start docker
 docker compose version >/dev/null || { echo "Docker Compose didn't install: stopping."; exit 1; }
@@ -81,15 +87,13 @@ if [ "$MEM_KB" -lt 6291456 ] && [ "$SWAP_KB" -lt 1048576 ] && [ ! -e /swapfile ]
   mkswap /swapfile >/dev/null
   swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+elif [ -e /swapfile ] && [ "$SWAP_KB" -lt 1048576 ]; then
+  say "/swapfile exists but isn't on: turning it on"
+  swapon /swapfile 2>/dev/null || echo "Couldn't turn on /swapfile: check it with  swapon --show"
 else
   say "Swap: $((SWAP_KB / 1024)) MB already, nothing to add"
 fi
 
-if systemctl is-active --quiet firewalld; then
-  say "Opening port 80 (web) in the firewall"
-  firewall-cmd -q --permanent --add-service=http
-  firewall-cmd -q --reload
-fi
 
 # Where the two files from the laptop go (scp them here).
 mkdir -p /opt/fdp/incoming && chmod 700 /opt/fdp/incoming

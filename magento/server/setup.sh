@@ -58,7 +58,7 @@ docker compose up -d db
 dbq() { docker compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -h127.0.0.1 -uroot "$@"' sh "$@"; }
 for i in $(seq 1 90); do
   dbq -N -e "SELECT 1" >/dev/null 2>&1 && break
-  [ "$i" = 90 ] && { echo "The database did not answer: see  docker compose logs db"; exit 1; }
+  [ "$i" = 90 ] && { echo "The database did not answer: see  docker compose logs db  (if private/ was deleted after an earlier setup, the old database has another password: run  docker compose down -v  and this again)"; exit 1; }
   sleep 2
 done
 TABLES=$(dbq -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento2'")

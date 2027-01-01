@@ -28,7 +28,8 @@ echo "== Export 3/3: store files into private/out/m249.tgz (a few minutes) =="
 # Caches, logs, sessions and generated files are left out: Magento makes them again on the server.
 tar -C /work --anchored \
   --exclude=m249/var/cache --exclude=m249/var/page_cache --exclude=m249/var/view_preprocessed \
-  --exclude=m249/var/session --exclude=m249/var/log \
+  --exclude=m249/var/session --exclude=m249/var/log --exclude=m249/var/report --exclude=m249/var/tmp \
+  --exclude=m249/var/backups --exclude=m249/var/export \
   --exclude=m249/generated/code --exclude=m249/generated/metadata \
   --exclude=m249/pub/static/frontend --exclude=m249/pub/static/adminhtml --exclude=m249/pub/static/deployed_version.txt \
   --exclude=m249/pub/media/catalog/product/cache \
