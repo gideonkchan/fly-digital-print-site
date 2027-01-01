@@ -12,3 +12,4 @@ magento/server/incoming/
 incoming/
 store.sql.gz
 m249.tgz
+magento/server/.env

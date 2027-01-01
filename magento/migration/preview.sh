@@ -33,6 +33,8 @@ cfg payment/checkmo/active 1
 cfg carriers/flatrate/active 1
 sql "DELETE FROM core_config_data WHERE path='design/head/includes'"
 cfg customer/create_account/confirm 0
+# A test copy: every page asks search engines not to list it.
+sql "DELETE FROM core_config_data WHERE path='design/search_engine_robots/default_robots'; INSERT INTO core_config_data (scope, scope_id, path, value) VALUES ('default', 0, 'design/search_engine_robots/default_robots', 'NOINDEX,NOFOLLOW')"
 # Narrower (website or store) rows would override the theme, home page and titles set below.
 sql "DELETE FROM core_config_data WHERE scope<>'default' AND path IN ('design/theme/theme_id','web/default/cms_home_page','design/head/default_title','design/head/title_suffix')"
 # Custom-size products with the old add-on's own type (also switched by the move from now on): Magento 2 skips them.
