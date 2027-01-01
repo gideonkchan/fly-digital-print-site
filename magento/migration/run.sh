@@ -111,6 +111,7 @@ php /kit/after_move.php "$DB_HOST" "$DB_PASS"
 # The old custom-size add-on gave its products its own type ("customsize"), which Magento 2 doesn't know, so it
 # leaves them out of every listing. Our pricing add-on works on plain simple products.
 mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "UPDATE catalog_product_entity SET type_id='simple' WHERE type_id='customsize'"
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N magento2 < /kit/fix_attributes.sql
 # Magento 1's scheduled design changes and CMS pages' own themes name its old theme ("boilerplate/default"),
 # which doesn't exist in Magento 2 and stops the page. The Fly theme replaces them.
 mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" magento2 -e "DELETE FROM design_change; DELETE FROM core_config_data WHERE path='design/theme/ua_regexp'; UPDATE cms_page SET custom_theme=NULL, custom_theme_from=NULL, custom_theme_to=NULL WHERE custom_theme REGEXP '[^0-9]'"
