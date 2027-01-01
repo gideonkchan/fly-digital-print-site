@@ -36,6 +36,9 @@ php bin/magento deploy:mode:set developer --skip-compilation >/dev/null
 php bin/magento setup:upgrade >/dev/null
 MAGENTO_ROOT=/work/m249 SITE_JSON=/fdp-src/site.json php /fdp-tools/setup_store.php
 php bin/magento indexer:reindex >/dev/null
+# Full-page cache off: with it on, Magento tells the browser to keep each page for a day, so a restart with
+# new theme files still shows the old pages in the browser.
+php bin/magento cache:disable full_page >/dev/null
 php bin/magento cache:flush >/dev/null
 ADMIN_URI=$(php bin/magento info:adminuri | sed -n 's/^Admin URI: //p')
 chown -R www-data:www-data var generated pub/static pub/media app/etc
