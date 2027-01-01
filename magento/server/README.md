@@ -45,6 +45,22 @@ What to know while testing:
 
 If you use a Linode Cloud Firewall, allow incoming TCP port 80 there too.
 
+## Open the site without the login
+
+The site login keeps strangers out while the store holds real customer accounts. To let anyone with the address in, in `/opt/fdp/site/magento/server`:
+
+    git pull
+    echo NGINX_CONF=nginx-open.conf > .env
+    docker compose up -d --force-recreate fpm web
+
+The store restarts, which takes a few minutes ("502 Bad Gateway" until then). To put the login back: `rm .env`, then `docker compose up -d --force-recreate web`.
+
+Before you open it, know that:
+- **Real customers' accounts are in this copy.** Anyone who finds the address can sign in with their real password, over plain http (not encrypted) until HTTPS is added.
+- **Orders can be placed** with "Check / Money order". Nobody is emailed about them, and they don't reach the live store.
+- **Search engines are asked to stay away** (robots.txt and a noindex tag on every page), but the address still works for anyone who has it.
+- **The admin sign-in** is at its printed address, also over plain http.
+
 ## Day to day
 
 All of these run in `/opt/fdp/site/magento/server`:
