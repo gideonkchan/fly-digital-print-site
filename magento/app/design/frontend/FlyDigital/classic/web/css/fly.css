@@ -130,6 +130,7 @@ a:hover, .alink:hover { color: var(--fdp-link); }
 .products-grid .product-item-photo { display: block; }
 .product-item-name { margin: 10px 0 0; min-height: 50px; font-family: Montserrat, Verdana, sans-serif; font-size: 12px; font-weight: 500; line-height: 17px; }
 .product-item-name a.product-item-link, a.product-item-link, a.product-item-link:visited { color: var(--fdp-link); font-family: Montserrat, Verdana, sans-serif; font-size: 12px; font-weight: 500; }
+.products-grid .product-item-name a.product-item-link { display: block; } /* the whole name area opens the product, not only the words */
 .fdp-sku { display: flex; justify-content: space-between; align-items: center; margin: 0 0 7px; font-size: 11.9px; color: var(--fdp-navy); }
 .fdp-sku::after { content: "\2665"; color: var(--fdp-navy); font-size: 15px; }
 .products-grid .product-item-details { padding: 0; }
