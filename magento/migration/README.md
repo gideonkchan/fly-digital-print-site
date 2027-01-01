@@ -58,3 +58,11 @@ It starts the database if it isn't running, waits for it, and writes two files i
 
 - Claude checks the counts, then the moved store is loaded on the new host (to be chosen) with the Fly theme, and checked page by page against the current site before any switch.
 - Still to settle: where the area discounts (250 sq ft and up) live in the Magento 1 add-on, and the Magento 2 add-ons for one-step checkout, store credit and reward points.
+
+## Store credit balances
+
+The old store's store credit balances (Magestore Customer Credit) don't move with the rest. To make a file of them for the new store's store credit add-on, in PowerShell in this folder, after a finished move:
+
+    docker compose run --rm --entrypoint bash app /kit/credit_balances.sh
+
+It writes `private\out\store-credit-balances.csv` (customer emails and balances: keep it private like the other files there) and prints one line with the count and total. Send Claude only that line. The file is loaded into the add-on's import page once the add-on is installed.
