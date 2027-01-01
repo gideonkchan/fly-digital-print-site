@@ -6,3 +6,9 @@ dist-ssr/
 *.token.json
 dist-products
 __pycache__/
+# Test server kit (magento/server): its passwords, site login and the store's data never go to GitHub
+magento/server/private/
+magento/server/incoming/
+incoming/
+store.sql.gz
+m249.tgz

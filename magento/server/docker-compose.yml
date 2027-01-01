@@ -1,0 +1,60 @@
+# Test server: runs the moved Magento 2.4.9 store on the owner's rented Linode at http://SERVER_IP/ ,
+# behind a site login. Set up with install_docker.sh and setup.sh first (see README.md).
+# Passwords and the site login are made by setup.sh in ./private, which git ignores.
+name: fdp
+x-logs: &logs
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }   # keeps Docker's logs from filling the disk
+services:
+  db:
+    image: mariadb:10.6
+    restart: unless-stopped
+    env_file: ./private/.env   # MARIADB_ROOT_PASSWORD (made by setup.sh)
+    environment:
+      MARIADB_DATABASE: magento2
+    command: --max_allowed_packet=512M --innodb_buffer_pool_size=512M
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks: [nonet]   # not published: only the store reaches it
+    <<: *logs
+  fpm:
+    build: ../migration/preview
+    restart: unless-stopped
+    depends_on: [db]
+    env_file: ./private/.env   # DB_PASS and BASE_URL (made by setup.sh)
+    environment:
+      DB_HOST: db
+    volumes:
+      - ../migration:/kit:ro
+      - ../app:/fdp-app:ro
+      - ../tools:/fdp-tools:ro
+      - ../../src:/fdp-src:ro
+      - work:/work
+    # Same start-up as the laptop preview: web address, email and live payments off, our theme copied in.
+    command: ["bash", "/kit/preview.sh"]
+    networks: [nonet]   # no internet: the store can't email anyone or call any outside service
+    <<: *logs
+  web:
+    image: nginx:1.27
+    restart: unless-stopped
+    depends_on: [fpm]
+    ports:
+      - "0.0.0.0:80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - type: bind
+        source: ./private/htpasswd
+        target: /etc/nginx/htpasswd
+        read_only: true
+        bind: { create_host_path: false }   # run setup.sh first
+      - work:/work:ro
+    networks: [default, nonet]
+    <<: *logs
+volumes:
+  work:
+  dbdata:
+networks:
+  default:
+  nonet:
+    internal: true

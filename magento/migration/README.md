@@ -29,6 +29,20 @@ After a finished move, in the same folder:
 
 The first time it builds PHP for the preview, a few minutes. When it prints "Preview 2/2", open http://localhost:8080/ in your browser. It only answers on this computer, and the preview has no internet connection, so it can't email anyone or reach a payment service. Pages build slowly the first time. Prices show only to signed-in customers, so use Create an Account with made-up details; checkout offers only "Check / Money order". It changes the moved database inside Docker (web address, theme, home page, payments and email off). The saved copy in `private/out` stays as it was, and the next move run starts the move over rather than reuse the previewed database. For the admin, make your own account with `docker compose exec -u www-data fpm php /work/m249/bin/magento admin:user:create` (it asks for a user name and password) and open the admin address the preview prints. Product pictures are files on the old server, not in the database: `docker compose run --rm media` copies them from the current site's public picture addresses (it only reads the site, a tenth of a second apart, stops if the site pushes back, and can be run again). Then, with the preview running, clear Magento's caches with `docker compose exec -u www-data fpm php /work/m249/bin/magento cache:flush` and reload the page. Stop it with Ctrl+C, then `docker compose --profile preview down`.
 
+## Copy the moved store to the test server
+
+The test server (the rented Linode; steps in `magento/server/README.md`) runs the same moved store. To pack it, in PowerShell in this folder, after a finished move:
+
+    docker compose run --rm --entrypoint bash app /kit/export_for_server.sh
+
+It starts the database if it isn't running, waits for it, and writes two files into `private\out`: `store.sql.gz` (the moved database) and `m249.tgz` (the store's code, settings and pictures, without caches and logs, which the server makes again). It prints their sizes at the end. The files are written inside Docker, so nothing passes through a PowerShell redirect (which would break them).
+
+**These two files hold customer data and the store's secret key** (`app/etc/env.php` is inside `m249.tgz`, because the store can't read its saved settings without it). Copy them only to your own server, with `scp`, never by email or any upload site. Windows has `scp` built in:
+
+    scp private\out\store.sql.gz private\out\m249.tgz root@SERVER_IP:/opt/fdp/incoming/
+
+(`SERVER_IP` is the Linode's IP address; `/opt/fdp/incoming` is made by the server's `install_docker.sh`.)
+
 ## What each step does
 
 1. Installs PHP's tools inside the container.
