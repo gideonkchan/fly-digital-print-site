@@ -39,6 +39,7 @@ sql "DELETE FROM core_config_data WHERE path='design/search_engine_robots/defaul
 sql "DELETE FROM core_config_data WHERE scope<>'default' AND path IN ('design/theme/theme_id','web/default/cms_home_page','design/head/default_title','design/head/title_suffix')"
 # Custom-size products with the old add-on's own type (also switched by the move from now on): Magento 2 skips them.
 sql "UPDATE catalog_product_entity SET type_id='simple' WHERE type_id='customsize'"
+mysql --skip-ssl -h"$DB_HOST" -uroot -p"$DB_PASS" -N magento2 < /kit/fix_attributes.sql
 # Old-theme leftovers (also removed by the move from now on): they stop every page.
 sql "DELETE FROM design_change; DELETE FROM core_config_data WHERE path='design/theme/ua_regexp'; UPDATE cms_page SET custom_theme=NULL, custom_theme_from=NULL, custom_theme_to=NULL WHERE custom_theme REGEXP '[^0-9]'"
 php bin/magento deploy:mode:set developer --skip-compilation >/dev/null
