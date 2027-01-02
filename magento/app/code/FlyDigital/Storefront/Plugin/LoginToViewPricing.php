@@ -39,7 +39,8 @@ class LoginToViewPricing
     {
         try {
             $item = $subject->getSaleableItem();
-            if (!$item || $item->getTypeId() !== 'simple') {
+            // A configured item (wishlist, cart edit) shows the price of the chosen size, so leave it alone.
+            if (!$item || $item->getTypeId() !== 'simple' || $subject instanceof \Magento\Catalog\Pricing\Render\ConfiguredPriceBox) {
                 return false;
             }
             return (float)$item->getPriceInfo()->getPrice('final_price')->getAmount()->getValue() <= 0.0;
