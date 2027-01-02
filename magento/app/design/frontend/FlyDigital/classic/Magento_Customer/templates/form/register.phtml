@@ -34,10 +34,16 @@ $fdpHas = $fdpFields instanceof \FlyDigital\Storefront\ViewModel\RegisterFields;
 $fdpSellerFields = $fdpHas ? $fdpFields->getFields(
     ['seller_permit_number', 'seller_permit_state', 'seller_permit_document']
 ) : [];
-$fdpMoreFields = $fdpHas ? $fdpFields->getFields([
+$fdpSellerCodes = ['seller_permit_number', 'seller_permit_state', 'seller_permit_document'];
+$fdpMoreCodes = [
     'website_social_media_address', 'company_name', 'address', 'city', 'state', 'postal_code', 'country',
     'phone_number', 'type_of_business', 'how_did_you_hear_about_us',
-]) : [];
+];
+// Any other required field the store added goes after these, so a new account never fails on a field it can't see.
+$fdpMoreFields = $fdpHas ? array_merge(
+    $fdpFields->getFields($fdpMoreCodes),
+    $fdpFields->getOtherRequiredFields(array_merge($fdpSellerCodes, $fdpMoreCodes))
+) : [];
 // Notes as on the old form, used only where the attribute has no note or allowed-extensions rule of its own.
 $fdpFallbackNotes = [
     'seller_permit_document' => __('Allowed extensions: jpg, jpeg, pdf, doc, docx'),
@@ -59,6 +65,9 @@ $fdpRenderField = function (array $field) use ($escaper, $formData, $fdpFallback
     $validate = $required ? ($input === 'select' || $input === 'boolean'
         ? ' data-validate="{\'validate-select\':true}"' : ' data-validate="{required:true}"') : '';
     $extraClass = trim($field['class']);
+    if (($input === 'select' || $input === 'boolean') && !$field['options'] && !$required) {
+        return; // a drop-down with no choices: a typed answer would be refused, so leave it off the form
+    }
     ?>
     <div class="field <?= $escaper->escapeHtmlAttr($code) ?><?= $required ? ' required' : '' ?>">
         <label for="<?= $escaper->escapeHtmlAttr($id) ?>" class="label">

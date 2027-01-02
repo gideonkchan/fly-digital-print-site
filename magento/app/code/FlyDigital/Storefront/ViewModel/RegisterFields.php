@@ -94,6 +94,32 @@ class RegisterFields implements ArgumentInterface
         }
     }
 
+    /**
+     * Required fields added by the store (not Magento's own) that are on the sign-up form but not in $listed.
+     * The store checks every required field when it saves a new account, so any such field must be shown.
+     *
+     * @param string[] $listed
+     * @return array[]
+     */
+    public function getOtherRequiredFields(array $listed): array
+    {
+        $fields = [];
+        foreach ($this->getFormAttributes() as $code => $meta) {
+            try {
+                if (in_array($code, $listed, true) || !$meta->isUserDefined() || !$meta->isRequired()) {
+                    continue;
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+            $field = $this->getField((string)$code);
+            if ($field !== null) {
+                $fields[] = $field;
+            }
+        }
+        return $fields;
+    }
+
     /** @return \Magento\Customer\Api\Data\AttributeMetadataInterface[] keyed by attribute code */
     private function getFormAttributes(): array
     {
