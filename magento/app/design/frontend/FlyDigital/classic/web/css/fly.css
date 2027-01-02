@@ -138,6 +138,7 @@ a:hover, .alink:hover { color: var(--fdp-link); }
 .fdp-login-price { display: block; text-align: center; border: 1px solid #CCCCCC; border-radius: 3px; font-size: 10px; color: var(--fdp-text) !important; padding: 5px 4px; margin-top: 10px; text-decoration: none; background: #fff; line-height: 15px; }
 .fdp-login-price::before { content: "\1F512\00a0"; font-size: 8px; filter: grayscale(1); }
 .fdp-login-price:hover { background: #E6E6E6; text-decoration: none; }
+.fdp-size-priced { display: block; margin-top: 10px; font-size: 12px; color: var(--fdp-text); }
 .fdp-guest .product-item-actions .actions-primary, .fdp-guest .product-item-actions .actions-secondary { display: none; }
 .products-grid .product-item-actions { margin: 10px 0 0; }
 .products-grid .price-box { margin: 6px 0; font-size: 13px; }
